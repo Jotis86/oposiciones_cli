@@ -161,4 +161,5 @@ def test_ficha_boe_sin_red(auditar):
         "grupos": ["C1"],
         "grupo_incompleto": False,
         "plazo": {"dias": 20, "tipo": "hábiles"},
+        "plazo_desde": "BOE",
     }

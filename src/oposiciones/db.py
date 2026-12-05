@@ -1016,6 +1016,11 @@ def _marcar_origen(record: dict[str, Any]) -> dict[str, Any]:
     """Añade de dónde viene la ficha y si su cierre es una estimación del BOE."""
     record["fuente"] = "BOE" if str(record.get("referencia") or "").startswith("BOE-") else "PAG"
     record["grupo_origen"] = grupo_origen(record)
+    raw = record.get("raw") or {}
+    if raw.get("grupos") and (len(raw["grupos"]) > 1 or raw.get("grupo_incompleto")):
+        record["grupos"] = raw["grupos"]
+    if raw.get("grupo_incompleto"):
+        record["grupo_incompleto"] = True
     record["cierre_estimado"] = any(
         plazo.get("plazo_id") == PLAZO_ESTIMADO and plazo.get("fin") == record.get("cierre")
         for plazo in record.get("plazos") or []

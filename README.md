@@ -229,11 +229,15 @@ del 16 % de las locales que se anunciaron en el BOE, y tardaba de 1 a 3 días en
 estatales. Por eso el BOE es ahora la fuente de lo nuevo y el PAG la complementa.
 
 Las convocatorias que vienen solo del BOE llevan `"fuente": "BOE"`. Su organismo, provincia,
-plazas y plazo salen del anuncio; la fecha de cierre es **estimada** (`"cierre_estimado":
-true`): cuenta los días hábiles o naturales desde la publicación descontando fines de semana y
-festivos nacionales, pero no los autonómicos ni locales. Compruébala siempre en las bases.
-Cuando el anuncio no permite extraer un dato (plazas, grupo, provincia), se deja vacío: no se
-rellena por suposición.
+plazas y plazo salen del anuncio. Si el anuncio da las fechas del plazo («del 19 de noviembre
+al 2 de diciembre»), se usan tal cual. Si da días o meses, la fecha de cierre es **estimada**
+(`"cierre_estimado": true`): se cuenta desde la publicación que indica el anuncio, que casi
+siempre es el BOE pero a veces es el boletín provincial o autonómico (entonces se usa la fecha
+de ese boletín que da el texto; si no la da, no se estima el cierre). Se descuentan fines de
+semana y festivos nacionales, pero no los autonómicos ni locales. Compruébala siempre en las
+bases. Cuando el anuncio no permite extraer un dato (plazas, grupo, provincia), se deja vacío:
+no se rellena por suposición. Las **reaperturas de plazo** por rectificación de las bases se
+marcan en `observaciones`; los avisos de rectificación sin plazo nuevo no se incorporan.
 
 No cubre lo que no se publica en el BOE ni en el PAG (muchas bolsas y contrataciones
 temporales, que solo salen en boletines provinciales o webs municipales). Más detalles en
@@ -354,9 +358,10 @@ La skill para agentes está en [`skills/oposiciones/SKILL.md`](skills/oposicione
   queda vacío, `grupos` lista los conocidos y `grupo_incompleto: true` avisa de que falta
   alguno. Los filtros la encuentran por cualquiera de los grupos conocidos y, con
   `--incluir-sin-grupo`, también por los que faltan.
-  Auditado a mano con los 116 anuncios de una semana del BOE (14 de control, anotados antes
-  de ejecutar el código): organismo, ámbito, provincia, comunidad, plazas, grupo y plazo
-  coinciden en todos.
+  Auditado a mano con 147 anuncios del BOE: la semana del 28-11 al 5-12 completa y una muestra
+  al azar de los 38 días anteriores. En la muestra al azar (25, valores anotados antes de
+  ejecutar el código) aparecieron 2 errores, ya corregidos: plazos que contaban desde otro
+  boletín. Hoy coinciden todos los campos en los 147.
 - **Grupo orientativo**: la conversión a A1/A2/C1/C2 se basa en la titulación declarada por
   el PAG; no es una clasificación oficial. El PAG no distingue el grupo **B**: `--grupo B`
   muestra las de nivel C1 (que incluyen las del grupo B) y lo avisa por stderr.

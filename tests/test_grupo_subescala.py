@@ -258,6 +258,10 @@ def test_plazos_y_calendario_por_grupo(index_boe):
 
 def test_ficha_dice_de_donde_sale_el_grupo(index_boe):
     assert index_boe.get("BOE-A-2026-10")["grupo_origen"] == "subescala"
+    assert "grupos" not in index_boe.get("BOE-A-2026-10")
+    assert index_boe.get("BOE-A-2026-11")["grupos"] == ["A1", "A2"]
+    mezclada = index_boe.get("BOE-A-2026-13")
+    assert mezclada["grupos"] == ["A1"] and mezclada["grupo_incompleto"] is True
     assert index_boe.get("BOE-A-2026-12")["grupo_origen"] is None
     pag = next(r for r in index_boe.search(limit=100)[0] if not r["referencia"].startswith("BOE"))
     assert pag["grupo_origen"] == ("PAG" if pag.get("grupo_codigo") else None)

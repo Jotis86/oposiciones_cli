@@ -1,0 +1,269 @@
+"""Formatos de anuncio del BOE encontrados al revisar 45 días (octubre-diciembre de 2026):
+plazos que cuentan desde otro boletín, fechas explícitas, totales de plazas, grupos que dice el
+anuncio, reaperturas y rectificaciones, organismos dependientes."""
+
+from __future__ import annotations
+
+from datetime import date
+from typing import Any
+
+import pytest
+
+from oposiciones.providers import boe_convocatorias as bc
+from oposiciones.providers.pag import compact
+
+PUBLICADO = date(2026, 11, 25)  # miércoles
+
+
+def _item(titulo: str = "Resolución de 20 de noviembre de 2026, del Ayuntamiento de Vic "
+                        "(Barcelona), referente a la convocatoria para proveer una plaza.",
+          departamento: str = "ADMINISTRACIÓN LOCAL") -> dict[str, Any]:
+    return {"boe_id": "BOE-A-2026-1", "titulo": titulo, "departamento": departamento}
+
+
+def _registro(texto: str, **item: Any) -> dict[str, Any]:
+    return bc.registro(_item(**item), {"texto": texto}, PUBLICADO)
+
+
+PLAZA = ("Una plaza de Auxiliar Administrativo/a, perteneciente a la escala de Administración "
+         "General, subescala Auxiliar, por el sistema de oposición, en turno libre.")
+
+
+# --- desde cuándo cuenta el plazo -------------------------------------------------------------
+
+
+def test_plazo_desde_el_boe():
+    r = _registro(PLAZA + "\n\nEl plazo de presentación de solicitudes será de veinte días "
+                  "hábiles a contar desde el siguiente al de la publicación de esta resolución en "
+                  "el «Boletín Oficial del Estado».")
+    assert r["raw"]["plazo_desde"] == "BOE"
+    assert r["plazos"][0]["inicio"] == "2026-11-26"
+    assert "publicación en el BOE" in r["plazos"][0]["mas_informacion"]
+
+
+def test_plazo_desde_otro_boletin_con_fecha():
+    # 24740: contaba desde el BOCM (10-09) y el índice lo daba por abierto hasta diciembre.
+    texto = ("En el «Boletín Oficial de la Comunidad de Madrid» número 216, de 10 de septiembre "
+             "de 2026, se han publicado las bases que han de regir la convocatoria para proveer:"
+             "\n\n" + PLAZA + "\n\nEl plazo de presentación de solicitudes será de veinte días "
+             "hábiles a contar desde el siguiente al de la publicación en el «Boletín Oficial de "
+             "la Comunidad de Madrid».")
+    r = _registro(texto)
+    assert r["raw"]["plazo_desde"] == "2026-09-10"
+    assert r["plazos"][0]["inicio"] == "2026-09-11"
+    assert r["plazos"][0]["fin"] == "2026-10-08"  # 20 días hábiles desde el 11-09
+    assert "«Boletín Oficial de la Comunidad de Madrid»" in r["plazos"][0]["mas_informacion"]
+
+
+def test_plazo_desde_otro_boletin_con_de_fecha():
+    texto = ("Que en el «Boletín Oficial del País Vasco» de fecha 23 de noviembre de 2026 se "
+             "publicará la Orden. Que el plazo de presentación de solicitudes será de veinte "
+             "días hábiles contados a partir del día siguiente al de la publicación de la "
+             "convocatoria en el «Boletín Oficial del País Vasco».")
+    assert _registro(texto)["raw"]["plazo_desde"] == "2026-11-23"
+
+
+def test_plazo_desde_otro_boletin_sin_fecha_no_se_estima():
+    texto = (PLAZA + "\n\nEl plazo de presentación de solicitudes será de veinte días hábiles "
+             "a contar desde el siguiente al de la publicación en el «Diari Oficial de la "
+             "Generalitat de Catalunya».")
+    r = _registro(texto)
+    assert r["raw"]["plazo"] == {"dias": 20, "tipo": "hábiles"}
+    assert r["raw"]["plazo_desde"] is None and r["plazos"] == []
+
+
+def test_ultima_publicacion_cuenta_desde_el_boe():
+    texto = (PLAZA + "\n\nEl plazo de presentación de solicitudes será de veinte días hábiles "
+             "a contar desde el siguiente al de la última publicación en el «Diari Oficial de "
+             "la Generalitat de Catalunya» o en el «Boletín Oficial del Estado».")
+    assert _registro(texto)["raw"]["plazo_desde"] == "BOE"
+
+
+def test_plazo_en_meses_desde_otro_boletin():
+    texto = ("En el «Boletín Oficial de la Provincia de Teruel» número 207, de 28 de octubre de "
+             "2026, se han publicado las bases.\n\nEl plazo de presentación de solicitudes será "
+             "de un mes a contar desde el siguiente al de la publicación en el «Boletín Oficial "
+             "de la Provincia de Teruel».")
+    r = _registro(texto)
+    assert r["raw"]["plazo"] == {"meses": 1} and r["raw"]["plazo_desde"] == "2026-10-28"
+    assert r["plazos"][0]["fin"] == "2026-11-30"  # 28-11 es sábado
+
+
+# --- fechas explícitas y total de plazas (convocatorias docentes) ------------------------------
+
+
+@pytest.mark.parametrize(
+    ("frase", "inicio", "fin"),
+    [
+        ("El plazo de presentación de solicitudes es del 28 de octubre al 16 de noviembre de "
+         "2026, ambos inclusive.", "2026-10-28", "2026-11-16"),
+        ("El plazo para la presentación de solicitudes de participación es del 19 de noviembre "
+         "al 2 de diciembre de 2026, ambos incluidos.", "2026-11-19", "2026-12-02"),
+        ("El plazo de presentación de solicitudes es el comprendido entre los días 19 de "
+         "noviembre y 18 de diciembre 2026, ambos inclusive.", "2026-11-19", "2026-12-18"),
+    ],
+)
+def test_plazo_con_fechas(frase, inicio, fin):
+    r = _registro("El número de plazas convocadas es de 1.140. " + frase,
+                  departamento="COMUNIDAD AUTÓNOMA DE CATALUÑA",
+                  titulo="Resolución de 16 de noviembre de 2026, de la Dirección General, por "
+                         "la que se publica la convocatoria de concurso oposición.")
+    assert r["raw"]["plazo"] == {"inicio": inicio, "fin": fin}
+    assert r["raw"]["plazo_desde"] == "fechas"
+    assert (r["plazos"][0]["inicio"], r["plazos"][0]["fin"]) == (inicio, fin)
+    assert r["plazas"]["convocadas"] == 1140
+    r["cierre"] = fin
+    assert compact(r)["cierre_estimado"] is False  # fechas del anuncio: no es una estimación
+
+
+def test_total_de_plazas_antes_que_el_primer_numero():
+    texto = ("El número de plazas convocadas es de 1.140. La distribución es: Cuerpo de "
+             "profesores de enseñanza secundaria: 946 plazas. Cuerpo de maestros: 168 plazas.")
+    assert bc._total_plazas(texto) == 1140
+    assert bc._total_plazas("En ejecución de la sentencia, se convocan 222 plazas.") == 222
+    assert bc._total_plazas("Una plaza de Conserje.") is None
+
+
+def test_fechas_imposibles_no_dan_plazo():
+    assert bc._plazo_por_fechas("El plazo de presentación de solicitudes es del 30 de "
+                                "noviembre al 2 de noviembre de 2026.", PUBLICADO) is None
+    assert bc._fecha("31", "febrero", "2026", PUBLICADO) is None
+
+
+# --- grupo que dice el anuncio -------------------------------------------------------------
+
+
+def test_grupo_del_anuncio_solo_si_es_explicito():
+    # Navarra: la "titulación" detectada era la frase del boletín y daba C2 (confianza 0,55).
+    assert bc._grupos_del_anuncio({"grupo": {"valor": "C2", "confianza": 0.55,
+                                             "evidencia": "«En el Boletín…»"}}) == []
+    assert bc._grupos_del_anuncio({}) == []
+
+
+def test_grupo_del_anuncio_encadenado():
+    evidencia = ("se convocan 222 plazas que corresponden al Grupo A subgrupo A1 (Cuerpo de "
+                 "Profesores de Enseñanza Secundaria) y A2 (Cuerpo de Maestras y Maestros).")
+    grupos = bc._grupos_del_anuncio({"grupo": {"valor": "A1", "confianza": 0.85,
+                                               "evidencia": evidencia}})
+    assert grupos == ["A1", "A2"]
+    r = _registro(evidencia, departamento="COMUNIDAD AUTÓNOMA DEL PAÍS VASCO",
+                  titulo="Resolución, por la que se publica la convocatoria del proceso "
+                         "excepcional de estabilización.")
+    assert r["grupo_codigo"] is None
+    assert r["raw"]["grupo_origen"] == "anuncio" and r["raw"]["grupos"] == ["A1", "A2"]
+
+
+# --- reaperturas, rectificaciones y anuncios que no son convocatorias ---------------------------
+
+
+REAPERTURA = (
+    "En el «Boletín Oficial del Estado» número 161, de 3 de julio de 2026 (BOE-A-2026-14464), se "
+    "ha publicado la Resolución de 29 de junio de 2026, referente a la convocatoria para proveer "
+    "una plaza.\n\nEn el «Boletín Oficial de la Provincia de Las Palmas» número 134, de 9 de "
+    "noviembre de 2026, se ha publicado anuncio de rectificación de dichas bases.\n\nSe abre un "
+    "nuevo plazo de presentación de instancias, exclusivamente para las plazas o puestos objeto "
+    "de esta rectificación, de veinte días hábiles a partir del siguiente a la publicación de la "
+    "presente resolución en el «Boletín Oficial del Estado»."
+)
+
+
+def test_reapertura_se_marca():
+    r = _registro(REAPERTURA)
+    assert r["raw"]["reapertura"] is True
+    assert r["observaciones"].startswith("Reapertura del plazo")
+    assert r["raw"]["plazo_desde"] == "BOE"
+    assert _registro(PLAZA)["raw"]["reapertura"] is False
+
+
+def test_sincronizar_omite_rectificaciones_sin_plazo(monkeypatch):
+    solo_rectificacion = REAPERTURA.split("\n\nSe abre")[0]
+    textos = {"BOE-A-1": solo_rectificacion, "BOE-A-2": REAPERTURA}
+    items = [{"boe_id": i, "titulo": "Resolución, del Ayuntamiento de X (Las Palmas), "
+                                     "referente a la convocatoria para proveer una plaza."}
+             for i in textos]
+    monkeypatch.setattr(bc.boe, "fetch_sumario", lambda f, d: _Sumario())
+    monkeypatch.setattr(bc.boe, "items", lambda s: items)
+    monkeypatch.setattr(bc.boe, "fetch_document", lambda f, i: {"texto": textos[i]})
+    registros, _ = bc.sincronizar(None, date(2026, 12, 1), date(2026, 12, 1), set())  # type: ignore[arg-type]
+    assert [r["referencia"] for r in registros] == ["BOE-A-2"]
+
+
+def test_dudosos_no_incluye_lo_que_ya_tiene_el_pag(monkeypatch):
+    items = [{"boe_id": "BOE-A-1", "titulo": "Resolución, por la que se aprueban las bases y se "
+                                             "convoca la provisión de plaza de Coordinador."}]
+    monkeypatch.setattr(bc.boe, "fetch_sumario", lambda f, d: _Sumario())
+    monkeypatch.setattr(bc.boe, "items", lambda s: items)
+    dudosos: list[dict[str, Any]] = []
+    bc.sincronizar(None, date(2026, 12, 1), date(2026, 12, 1), {"BOE-A-1"}, dudosos=dudosos)  # type: ignore[arg-type]
+    assert dudosos == []
+    bc.sincronizar(None, date(2026, 12, 1), date(2026, 12, 1), set(), dudosos=dudosos)  # type: ignore[arg-type]
+    assert [d["boe_id"] for d in dudosos] == ["BOE-A-1"]
+
+
+class _Sumario:
+    parsed = {"sumario": True}
+    body = b""
+
+
+@pytest.mark.parametrize(
+    ("titulo", "nueva"),
+    [
+        ("Resolución 253/2026, del Departamento de Educación, por la que se publican los "
+         "procedimientos selectivos de ingreso y de acceso al Cuerpo de Profesores.", True),
+        ("Resolución de la Dirección General, por la que se publica la convocatoria de concurso "
+         "oposición para el ingreso a la función pública docente.", True),
+        ("Resolución, por la que se publica la convocatoria del proceso excepcional de "
+         "estabilización de empleo temporal.", True),
+        ("Resolución, por la que se convoca concurso oposición libre.", True),
+        ("Resolución del Ayuntamiento de Bonares (Huelva), que deja parcialmente sin efecto la "
+         "de 6 de noviembre de 2026, referente a la convocatoria para proveer varias plazas.",
+         False),
+    ],
+)
+def test_formulas_de_convocatoria(titulo, nueva):
+    assert bc.es_convocatoria_nueva({"titulo": titulo}) is nueva
+
+
+@pytest.mark.parametrize(
+    "titulo",
+    [
+        "Acuerdo del Tribunal calificador número uno del proceso selectivo de acceso.",
+        "Resolución, por la que se anuncia la celebración del sorteo de las pruebas selectivas.",
+        "Resolución, por la que se establecen las bases comunes de determinados procesos "
+        "selectivos.",
+        "Resolución, por la que se convoca vacante en los órganos judiciales.",
+        "Orden, por la que se convoca concurso para la provisión de plaza de notario/a.",
+        "Resolución, por la que se convoca concurso ordinario n.º 326, para proveer Registros.",
+        "Resolución de la Universidad de Girona, por la que se convoca concurso para la "
+        "provisión de plazas de cuerpos docentes universitarios.",
+    ],
+)
+def test_no_son_descartes_dudosos(titulo):
+    assert bc.descarte_dudoso({"titulo": titulo}) is False
+
+
+# --- organismo y comunidad ----------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("titulo", "organismo"),
+    [
+        ("Resolución, del Ayuntamiento de Santa Cruz de Tenerife, Fiestas de Santa Cruz de "
+         "Tenerife, EPEL, M.P., referente a la convocatoria para proveer varias plazas.",
+         "Ayuntamiento de Santa Cruz de Tenerife"),
+        ("Resolución, del Ayuntamiento de Castell d'Aro, Platja d'Aro i s'Agaró (Girona), "
+         "referente a la convocatoria para proveer tres plazas.",
+         "Ayuntamiento de Castell d'Aro, Platja d'Aro i s'Agaró"),
+        ("Resolución, del Ayuntamiento de Haro (La Rioja), que deja parcialmente sin efecto la "
+         "de 20 de abril, referente a la convocatoria.", "Ayuntamiento de Haro"),
+    ],
+)
+def test_organismo(titulo, organismo):
+    assert bc._organismo(titulo, "ADMINISTRACIÓN LOCAL") == organismo
+
+
+def test_comunidad_entre_parentesis_sin_provincia():
+    r = _registro(PLAZA, titulo="Resolución, de la Agrupación Secretarial de los Ayuntamientos "
+                                "de Benabarre y Tolva (Aragón), referente a la convocatoria "
+                                "para proveer una plaza.")
+    assert r["provincia"] == "" and r["comunidad"] == "ARAGÓN"

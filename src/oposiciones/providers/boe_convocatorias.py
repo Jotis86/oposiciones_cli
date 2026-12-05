@@ -34,15 +34,19 @@ from .pdf import analyze_text
 _NUEVA = re.compile(
     r"referente a la convocatoria para proveer|"
     r"por la que se convoca\w* (?:el |los |un |una )?(?:proceso|procesos|pruebas|"
-    r"concurso-oposici|oposici)|"
+    r"concurso[- ]oposici|oposici)|"
     r"se convoca\w* (?:proceso|procesos|pruebas) selectiv|"
-    r"se publica la convocatoria de(?:l)? (?:proceso|procedimiento)s? selectiv",
+    # Convocatorias publicadas en un boletín autonómico y anunciadas en el BOE: "se publica la
+    # convocatoria del proceso selectivo / de concurso oposición / del proceso excepcional de
+    # estabilización", "se publican los procedimientos selectivos de ingreso".
+    r"se publica\w* (?:la convocatoria de(?:l)? |los )(?:proceso|procedimiento|"
+    r"concurso[- ]oposici|oposici)",
     re.IGNORECASE,
 )
 # Lo que no es una convocatoria nueva de acceso: correcciones, listas de un proceso en
 # marcha, provisión de puestos entre funcionarios (libre designación, traslados).
 _NO_NUEVA = re.compile(
-    r"correcci|corrigen|modifica|rectifica|deja sin efecto|anula|"
+    r"correcci|corrigen|modifica|rectifica|deja\w*(?: parcialmente)? sin efecto|anula|"
     r"relaci[oó]n (?:provisional |definitiva )?de|admitidas y excluidas|puestos? de trabajo|"
     r"libre designaci|traslados|provisi[oó]n de puestos|concurso de m[eé]ritos|"
     r"concurso espec[ií]fico|comisi[oó]n de servicios|vocales",
@@ -50,8 +54,15 @@ _NO_NUEVA = re.compile(
 )
 # Exclusiones decididas: los concursos de acceso a cuerpos docentes universitarios exigen
 # acreditación previa y el PAG tampoco los recoge.
-_EXCLUIDA = re.compile(
-    r"concurso de acceso a (?:la |las )?plazas? (?:vinculadas? )?de (?:los )?cuerpos docentes",
+_EXCLUIDA = re.compile(r"cuerpos docentes universitarios", re.IGNORECASE)
+# Anuncios que no son convocatorias de acceso pero tienen palabras de convocatoria: tribunales,
+# sorteos, bases comunes, concursos entre quienes ya son del cuerpo (notarías, registros,
+# cargos judiciales, vacantes de la jurisdicción militar). Solo evitan el aviso de descarte
+# dudoso: no cambian qué se incorpora.
+_SIN_ACCESO = re.compile(
+    r"tribunal calificador|sorteo|bases comunes|puntuaci[oó]n m[ií]nima|"
+    r"renovaci[oó]n de director|curso de inspecci|convoca vacante|"
+    r"concurso (?:ordinario )?(?:n\.?\s?º\s?\d+,?\s)?para (?:la provisi[oó]n|proveer)",
     re.IGNORECASE,
 )
 # Palabras de convocatoria. Un anuncio descartado que las tiene sin que lo explique ninguna
@@ -69,7 +80,7 @@ _ORGANISMOS = (
 _ORGANISMO = re.compile(
     rf",\s+(?:(?:de la|del|de los|de las|de|da|do|das|dos)\s+)?"
     rf"((?:Presidencia de la\s+)?(?:{_ORGANISMOS}).*?)"
-    rf"(?=,\s+(?:{_ORGANISMOS})\b|,?\s+referente|,?\s+por la que)",
+    rf"(?=,\s+(?:{_ORGANISMOS})\b|,?\s+referente|,?\s+por la que|,\s+que\s)",
     re.IGNORECASE,
 )
 # Organismo -> provincia cuando el título no la trae entre paréntesis.
@@ -187,6 +198,7 @@ def descarte_dudoso(item: dict[str, Any]) -> bool:
         not es_convocatoria_nueva(item)
         and not _NO_NUEVA.search(titulo)
         and not _EXCLUIDA.search(titulo)
+        and not _SIN_ACCESO.search(titulo)
         and bool(_PARECE_CONVOCATORIA.search(titulo))
     )
 
@@ -269,11 +281,32 @@ def _ambito(departamento: str, titulo: str = "") -> str:
     return "AUTONÓMICO"
 
 
+# Tras una coma, una entidad dependiente ("…, Fiestas de Santa Cruz de Tenerife, EPEL, M.P."):
+# el organismo es el principal. Sin estas marcas, la coma es parte del nombre del municipio.
+_DEPENDIENTE = re.compile(
+    r"\b(?:EPEL|E\.P\.E\.L\.|O\.A\.L?\.?|M\.P\.|S\.A\.|S\.L\.|Fundaci[oó]n|Empresa|"
+    r"Sociedad|Entidad P[uú]blica|Patronato|Instituto|Organismo|Agencia|Servicio|Consorcio)",
+    re.IGNORECASE,
+)
+
+
 def _organismo(titulo: str, departamento: str) -> str:
     match = _ORGANISMO.search(titulo)
     if match:
-        return clean_text(re.sub(r"\s*\([^)]*\)\s*$", "", match.group(1)))
+        nombre = clean_text(re.sub(r"\s*\([^)]*\)\s*$", "", match.group(1)))
+        principal, _, resto = nombre.partition(",")
+        return clean_text(principal) if resto and _DEPENDIENTE.search(resto) else nombre
     return _capitalizar(departamento) if departamento.isupper() else departamento
+
+
+def _comunidad_del_titulo(titulo: str) -> str | None:
+    """Comunidad entre paréntesis cuando no hay provincia: "…de Benabarre y Tolva (Aragón)"."""
+    antes = re.split(r",\s+referente|,\s+por la que", titulo, maxsplit=1)[0]
+    for contenido in reversed(re.findall(r"\(([^()]+)\)", antes)):
+        comunidad = geografia.comunidad_de_departamento(contenido)
+        if comunidad:
+            return comunidad
+    return None
 
 
 _MINUSCULAS = {"de", "del", "la", "las", "los", "y", "e", "el", "para", "a", "en"}
@@ -341,6 +374,117 @@ def _titulo(item: dict[str, Any], categorias: list[tuple[int, str]]) -> str:
     return clean_text(resto[-1]).rstrip(".")[:300]
 
 
+_MESES = (
+    "enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre",
+    "octubre", "noviembre", "diciembre",
+)
+_FECHA = r"(\d{1,2}) de (" + "|".join(_MESES) + r")(?:,? (?:de )?(\d{4}))?"
+
+
+def _fecha(dia: str, mes: str, anio: str | None, referencia: date) -> date | None:
+    try:
+        return date(int(anio) if anio else referencia.year, _MESES.index(mes.lower()) + 1,
+                    int(dia))
+    except ValueError:
+        return None
+
+
+# "El número de plazas convocadas es de 722", "se convocan 222 plazas": el total, por delante
+# del primer "N plazas" suelto (que puede ser solo un cuerpo de la convocatoria).
+_PLAZAS_TOTAL = re.compile(
+    r"n[uú]mero (?:total )?de plazas convocadas es de ([\d.]+)|se convocan ([\d.]+) plazas",
+    re.IGNORECASE,
+)
+# "El plazo de presentación de solicitudes es del 28 de octubre al 16 de noviembre de 2026".
+_PLAZO_FECHAS = re.compile(
+    r"plazo (?:de|para la) presentaci[oó]n de (?:las )?(?:solicitudes|instancias)[^.]*?"
+    rf"\b(?:del? |(?:comprendido )?entre (?:los d[ií]as |el )?){_FECHA} (?:al|y el|y) {_FECHA}",
+    re.IGNORECASE,
+)
+_BOLETIN = re.compile(r"«([^»]+)»")
+# Reapertura: "Se abre un nuevo plazo de presentación de instancias, exclusivamente para las
+# plazas o puestos objeto de esta rectificación".
+_REAPERTURA = re.compile(r"se abre un nuevo plazo de presentaci", re.IGNORECASE)
+# Aviso de que se rectificaron las bases de una convocatoria ya anunciada, sin nuevo plazo: no es
+# una convocatoria nueva.
+_SOLO_RECTIFICACION = re.compile(r"se ha publicado (?:un )?anuncio de rectificaci", re.IGNORECASE)
+# Grupos explícitos encadenados: "subgrupo A1 (Cuerpo de …) y A2 (Cuerpo de …)".
+_GRUPO_CADENA = re.compile(
+    r"(?:sub)?grupos?\s+(?:[ABC],?\s+(?:sub)?grupo\s+)?(A1|A2|C1|C2|B)\b"
+    r"((?:\s*\([^)]*\))?(?:\s*(?:,|y|e)\s*(?:A1|A2|C1|C2|B)\b(?:\s*\([^)]*\))?)*)",
+    re.IGNORECASE,
+)
+
+
+def _total_plazas(texto: str) -> int | None:
+    match = _PLAZAS_TOTAL.search(texto)
+    if not match:
+        return None
+    valor = (match.group(1) or match.group(2)).replace(".", "")
+    return int(valor) if valor.isdigit() else None
+
+
+def _plazo_por_fechas(texto: str, publicado: date) -> tuple[date, date, str] | None:
+    """Plazo con fechas de inicio y fin escritas en el anuncio (convocatorias docentes)."""
+    match = _PLAZO_FECHAS.search(texto)
+    if not match:
+        return None
+    fin = _fecha(match.group(4), match.group(5), match.group(6), publicado)
+    if fin is None:
+        return None
+    inicio = _fecha(match.group(1), match.group(2), match.group(3) or str(fin.year), publicado)
+    if inicio is None or inicio > fin:
+        return None
+    return inicio, fin, clean_text(match.group(0))
+
+
+def _inicio_del_plazo(texto: str, evidencia: str, publicado: date) -> tuple[date | None, str]:
+    """Desde qué publicación cuenta un plazo en días o meses.
+
+    "…desde el siguiente al de la publicación de esta resolución en el «Boletín Oficial del
+    Estado»" -> la fecha del BOE. Si cuenta desde otro boletín ("…en el «Boletín Oficial de la
+    Provincia de Lleida»"), su fecha, si el anuncio la da («…» número 199, de 19 de octubre de
+    2026; «…» de fecha 23 de noviembre). Si no la da, ``None``: no se estima un cierre.
+    "La última publicación" en varios boletines se cuenta desde el BOE, que suele ser la última.
+    Devuelve la fecha y de dónde sale ("BOE" o el nombre del boletín).
+    """
+    clave = norm(evidencia)
+    if "ultima publicacion" in clave or "boletin oficial del estado" in clave:
+        return publicado, "BOE"
+    boletin = next(
+        (b for b in _BOLETIN.findall(evidencia) if "estado" not in norm(b)), None
+    )
+    if boletin is None:
+        return publicado, "BOE"
+    cita = re.compile(
+        rf"«{re.escape(boletin)}»(?:\s+(?:número|núm\.|n\.º)\s*\d+)?,?\s+de\s+"
+        rf"(?:fecha\s+)?{_FECHA}",
+        re.IGNORECASE,
+    )
+    match = cita.search(texto)
+    if match:
+        fecha = _fecha(match.group(1), match.group(2), match.group(3), publicado)
+        if fecha is not None:
+            return fecha, boletin
+    return None, boletin
+
+
+def _grupos_del_anuncio(extraido: dict[str, Any]) -> list[str]:
+    """Grupos que el anuncio dice explícitamente. Solo con contexto ("subgrupo A1"): un
+    código suelto o un grupo deducido de la titulación no valen para una ficha del BOE (en un
+    anuncio de Navarra la "titulación" detectada era la frase del boletín). Si la frase
+    encadena varios ("subgrupo A1 (…) y A2 (…)"), se devuelven todos."""
+    dato = extraido.get("grupo") or {}
+    if not dato.get("valor") or float(dato.get("confianza") or 0) < 0.85:
+        return []
+    grupos = [str(dato["valor"])]
+    for match in _GRUPO_CADENA.finditer(str(dato.get("evidencia") or "")):
+        for codigo in [match.group(1), *re.findall(r"A1|A2|C1|C2|B", match.group(2) or "")]:
+            if codigo.upper() not in grupos:
+                grupos.append(codigo.upper())
+    return grupos
+
+
 def registro(item: dict[str, Any], documento: dict[str, Any], publicado: date) -> dict[str, Any]:
     """Ficha con la forma de las del PAG a partir de un anuncio del BOE y su texto."""
     texto = documento.get("texto") or ""
@@ -358,43 +502,65 @@ def registro(item: dict[str, Any], documento: dict[str, Any], publicado: date) -
         geografia.comunidad_de(provincia) if provincia
         else geografia.comunidad_de_departamento(departamento)
     )
+    if not comunidad and ambito == "LOCAL":
+        comunidad = _comunidad_del_titulo(titulo_boe)
     if not comunidad and ambito == "AUTONÓMICO":
         # Universidades: "Universidad de Granada" -> Andalucía. Sin provincia en el nombre
         # ("Universidad Rey Juan Carlos"), se queda vacía.
         sede = _provincia_de_organismo(organismo)
         comunidad = geografia.comunidad_de(sede) if sede else None
 
-    plazas = sum(n for n, _ in categorias) if categorias else (
+    plazas = _total_plazas(texto) or (sum(n for n, _ in categorias) if categorias else (
         (extraido.get("plazas") or {}).get("valor")
-    )
+    ))
     plazos: list[dict[str, Any]] = []
     plazo = extraido.get("plazo") or {}
     plazo_raw: dict[str, Any] | None = None
+    plazo_desde: str | None = None
     fin: date | None = None
-    if plazo.get("dias") and plazo.get("tipo") in ("hábiles", "naturales"):
-        fin = cierre_estimado(publicado, int(plazo["dias"]), plazo["tipo"])
-        cuanto = f"{plazo['dias']} días {plazo['tipo']} desde el día siguiente"
-        plazo_raw = {"dias": int(plazo["dias"]), "tipo": plazo["tipo"]}
-    elif plazo.get("meses"):
-        fin = cierre_estimado_meses(publicado, int(plazo["meses"]))
-        meses = int(plazo["meses"])
-        cuanto = f"{meses} {'mes' if meses == 1 else 'meses'}, de fecha a fecha, desde"
-        plazo_raw = {"meses": meses}
-    if fin is not None:
+    por_fechas = _plazo_por_fechas(texto, publicado)
+    if por_fechas:
+        # Fechas escritas en el anuncio: no es una estimación.
+        inicio_fechas, fin_fechas, evidencia_fechas = por_fechas
+        plazo_raw = {"inicio": inicio_fechas.isoformat(), "fin": fin_fechas.isoformat()}
+        plazo_desde = "fechas"
         plazos.append({
-            "plazo_id": PLAZO_ESTIMADO,
-            "inicio": (publicado + timedelta(days=1)).isoformat(),
-            "fin": fin.isoformat(),
-            "mas_informacion": f"Estimado: {cuanto} a la publicación en el BOE (no descuenta "
-                               f"festivos autonómicos ni locales). "
-                               f"{plazo.get('evidencia', '')}"[:500],
+            "plazo_id": f"{item['boe_id']}-plazo",
+            "inicio": inicio_fechas.isoformat(),
+            "fin": fin_fechas.isoformat(),
+            "mas_informacion": evidencia_fechas[:500],
         })
+    elif plazo.get("dias") and plazo.get("tipo") in ("hábiles", "naturales") or plazo.get("meses"):
+        base, origen = _inicio_del_plazo(texto, str(plazo.get("evidencia") or ""), publicado)
+        plazo_desde = "BOE" if origen == "BOE" else (base.isoformat() if base else None)
+        donde = "en el BOE" if origen == "BOE" else f"en el «{origen}»"
+        if plazo.get("meses"):
+            meses = int(plazo["meses"])
+            plazo_raw = {"meses": meses}
+            cuanto = f"{meses} {'mes' if meses == 1 else 'meses'}, de fecha a fecha, desde"
+            fin = cierre_estimado_meses(base, meses) if base else None
+        else:
+            plazo_raw = {"dias": int(plazo["dias"]), "tipo": plazo["tipo"]}
+            cuanto = f"{plazo['dias']} días {plazo['tipo']} desde el día siguiente"
+            fin = cierre_estimado(base, int(plazo["dias"]), plazo["tipo"]) if base else None
+        if fin is not None and base is not None:
+            plazos.append({
+                "plazo_id": PLAZO_ESTIMADO,
+                "inicio": (base + timedelta(days=1)).isoformat(),
+                "fin": fin.isoformat(),
+                "mas_informacion": f"Estimado: {cuanto} a la publicación {donde} (no descuenta "
+                                   f"festivos autonómicos ni locales). "
+                                   f"{plazo.get('evidencia', '')}"[:500],
+            })
 
-    grupo = (extraido.get("grupo") or {}).get("valor")
+    del_anuncio = _grupos_del_anuncio(extraido)
+    grupo: str | None = None
     grupo_texto = ""
     raw_grupo: dict[str, Any] = {}
-    if grupo:
-        raw_grupo["grupo_origen"] = "anuncio"
+    if del_anuncio:
+        grupo = del_anuncio[0] if len(del_anuncio) == 1 else None
+        raw_grupo = {"grupo_origen": "anuncio", "grupos": del_anuncio}
+        grupo_texto = ", ".join(del_anuncio)
     else:
         deducido = grupo_por_subescala(texto)
         if deducido:
@@ -438,7 +604,11 @@ def registro(item: dict[str, Any], documento: dict[str, Any], publicado: date) -
         "diario": "BOE",
         "boe_id": boe_id,
         "requisitos": "",
-        "observaciones": "",
+        "observaciones": (
+            "Reapertura del plazo por una rectificación de las bases: solo para las plazas "
+            "rectificadas. La convocatoria se publicó antes en el BOE."
+            if _REAPERTURA.search(texto) else ""
+        ),
         "titulacion": titulacion or "",
         "unidad": "",
         "codigogrupo": "",
@@ -450,7 +620,8 @@ def registro(item: dict[str, Any], documento: dict[str, Any], publicado: date) -
             "web": "",
         },
         "raw": {"fuente": "BOE", "epigrafe": item.get("epigrafe"), "departamento": departamento,
-                "plazo": plazo_raw, **raw_grupo},
+                "plazo": plazo_raw, "plazo_desde": plazo_desde,
+                "reapertura": bool(_REAPERTURA.search(texto)), **raw_grupo},
     }
     data["search_text"] = search_text(data)
     return data
@@ -497,7 +668,7 @@ def sincronizar(
                 if boe_id and boe_id not in vistos and es_convocatoria_nueva(item):
                     pendientes.append((item, dia))
                     vistos.add(boe_id)
-                elif dudosos is not None and descarte_dudoso(item):
+                elif dudosos is not None and boe_id not in vistos and descarte_dudoso(item):
                     dudosos.append(item)
         dia += timedelta(days=1)
 
@@ -509,6 +680,9 @@ def sincronizar(
             documento = boe.fetch_document(fetcher, item["boe_id"])
         except OposicionesError as error:
             avisos.append(f"no se pudo leer {item['boe_id']} ({error.message})")
+            continue
+        texto = documento.get("texto") or ""
+        if _SOLO_RECTIFICACION.search(texto) and not _REAPERTURA.search(texto):
             continue
         try:
             registros.append(registro(item, documento, publicado))

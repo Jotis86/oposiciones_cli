@@ -90,10 +90,28 @@ Un día que falla no impide leer los demás; un cambio de formato o un bloqueo s
 lectura.
 
 La precisión de estas fichas se mide con `./scripts/auditar.sh` y
-`tests/auditoria/boe_fichas.json`: los 116 anuncios de la semana del 28 de noviembre al 5 de
-diciembre de 2026, con los valores comprobados a mano (30 de ajuste, 14 de control anotados
-antes de ejecutar el código y 72 revisados uno a uno). Esa misma semana se revisó el filtro de
-entrada con los 256 anuncios de la sección II.B.
+`tests/auditoria/boe_fichas.json`: 147 anuncios con los valores comprobados a mano. Son los 116
+de la semana del 28 de noviembre al 5 de diciembre de 2026 (30 de ajuste, 14 de control y 72
+revisados uno a uno), 25 de control elegidos al azar entre los 38 días anteriores y 6 de
+formatos poco frecuentes (oposiciones docentes de comunidades, organismos dependientes,
+comunidad entre paréntesis). Esa misma semana se revisó el filtro de entrada con los 256
+anuncios de la sección II.B, y los 45 días con la vigilancia (23 descartes dudosos revisados:
+3 eran convocatorias perdidas, el resto no eran de acceso).
+
+Formatos que se reconocen, además de la plantilla local:
+
+- Plazo que cuenta desde otro boletín («…desde el siguiente al de la publicación en el «Diari
+  Oficial de la Generalitat de Catalunya»»): se busca la fecha de ese boletín en el texto
+  (««…» número 199, de 19 de octubre de 2026», ««…» de fecha 23 de noviembre»). Si no está, no
+  se estima el cierre (`plazo_desde: null`). «La última publicación» se cuenta desde el BOE.
+- Plazo con fechas («del 28 de octubre al 16 de noviembre de 2026», «comprendido entre los días
+  19 de noviembre y 18 de diciembre 2026»): se usan tal cual y no se marcan como estimadas.
+- Total de plazas («El número de plazas convocadas es de 722», «se convocan 222 plazas»), por
+  delante de los números por cuerpo.
+- Grupo que dice el anuncio: solo si es explícito («grupo A, subgrupo A1»), con todos los que
+  encadene («subgrupo A1 (…) y A2 (…)»). No se usa el deducido de la titulación.
+- Reapertura de plazo por rectificación de las bases: se marca (`raw.reapertura`); un aviso de
+  rectificación sin plazo nuevo no se incorpora.
 
 Entre auditorías, cada actualización guarda en el índice (`meta.boe_calidad`) cuántas fichas
 se quedaron sin cada dato y qué anuncios descartados parecen convocatorias
