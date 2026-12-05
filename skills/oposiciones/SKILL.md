@@ -36,6 +36,8 @@ oposiciones favoritos add 223601 --nota "mirar bases"
 oposiciones favoritos list
 oposiciones seguir 218460
 oposiciones seguir
+oposiciones panel --format text
+oposiciones agenda --ics ~/oposiciones.ics
 oposiciones stats --por comunidad --abiertas
 ```
 
@@ -108,6 +110,12 @@ oposiciones analizar --referencia 223601
 `warnings`: puede depender del área que elija el aspirante o de la plaza. Analiza siempre por
 `--referencia` cuando la convocatoria tenga varias plazas, para que se elija su programa.
 
+**Qué tengo esta semana**
+
+```bash
+oposiciones seguir && oposiciones panel --dias 7 --format text
+```
+
 **Estadísticas por comunidad**
 
 ```bash
@@ -119,8 +127,8 @@ oposiciones stats --por comunidad --abiertas --top 10
 Si el cliente lo permite, usa el servidor MCP `oposiciones mcp`. Sus herramientas son de solo
 lectura: `oposiciones_nuevas`, `oposiciones_buscar`, `oposiciones_detalle`,
 `oposiciones_plazos`, `oposiciones_calendario`, `oposiciones_analizar`,
-`oposiciones_comparar`, `oposiciones_stats`, `oposiciones_favoritos_listar` y
-`oposiciones_seguimiento`.
+`oposiciones_comparar`, `oposiciones_stats`, `oposiciones_favoritos_listar`,
+`oposiciones_seguimiento` y `oposiciones_agenda`.
 
 ## Errores
 

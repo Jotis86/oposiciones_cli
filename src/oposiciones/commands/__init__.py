@@ -6,6 +6,7 @@ import typer
 
 from . import (
     admin,
+    agenda,
     analizar,
     buscar,
     calendario,
@@ -13,6 +14,7 @@ from . import (
     detalle,
     favoritos,
     nuevas,
+    panel,
     plazos,
     seguir,
     stats,
@@ -29,5 +31,7 @@ def register(app: typer.Typer, cache_app: typer.Typer) -> None:
     comparar.register(app)
     favoritos.register(app)
     seguir.register(app)
+    agenda.register(app)
+    panel.register(app)
     stats.register(app)
     admin.register(app, cache_app)

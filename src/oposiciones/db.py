@@ -120,6 +120,10 @@ CREATE TABLE IF NOT EXISTS seguimientos (
     created_at TEXT,
     updated_at TEXT
 );
+CREATE TABLE IF NOT EXISTS preferencias (
+    clave TEXT PRIMARY KEY,
+    valor TEXT
+);
 CREATE TABLE IF NOT EXISTS seguimiento_eventos (
     referencia TEXT NOT NULL,
     boe_id TEXT NOT NULL,
@@ -841,6 +845,25 @@ class UserStore:
         if row is None:
             return None
         return json.loads(row["payload_json"])
+
+    # ------------------------------------------------------------- preferencias
+
+    def preferences(self) -> dict[str, str]:
+        with self._connect() as conn:
+            rows = conn.execute("SELECT clave, valor FROM preferencias").fetchall()
+        return {row["clave"]: row["valor"] for row in rows if row["valor"]}
+
+    def set_preferences(self, values: dict[str, str | None]) -> None:
+        with self._connect() as conn:
+            for clave, valor in values.items():
+                if valor:
+                    conn.execute(
+                        "INSERT INTO preferencias (clave, valor) VALUES (?, ?) "
+                        "ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor",
+                        (clave, valor),
+                    )
+                else:
+                    conn.execute("DELETE FROM preferencias WHERE clave = ?", (clave,))
 
     # ------------------------------------------------------------- seguimientos
 

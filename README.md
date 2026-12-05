@@ -58,6 +58,8 @@ Para desarrollo:
 | `oposiciones comparar` | Diferencias entre dos convocatorias |
 | `oposiciones favoritos` | Guardar, listar y exportar convocatorias de interés |
 | `oposiciones seguir` | Anuncios posteriores en el BOE: admitidos, examen, aprobados, nombramientos |
+| `oposiciones agenda` | Tus fechas (plazos de favoritos y exámenes); `--ics` para el calendario |
+| `oposiciones panel` | Resumen del día: plazos, exámenes, novedades y nuevas convocatorias para ti |
 | `oposiciones stats` | Estadísticas de empleo público |
 | `oposiciones mcp` | Servidor MCP para agentes (extra `[mcp]`) |
 | `oposiciones doctor` | Comprueba instalación, caché, índice y fuentes |
@@ -153,6 +155,22 @@ Filtros personales (`buscar`, `nuevas`, `plazos` y `calendario`):
 }
 ```
 
+## Tu día a día: agenda y panel
+
+```bash
+oposiciones panel --provincia Pontevedra --mi-nivel grado --guardar   # la primera vez
+oposiciones panel --format text                                       # después, cada día
+oposiciones agenda --ics ~/oposiciones.ics                            # para tu calendario
+```
+
+- `panel` junta los plazos de tus favoritos que abren o cierran pronto, los próximos
+  exámenes y las novedades de lo que sigues, y las nuevas convocatorias abiertas que encajan
+  con tus filtros. `--guardar` recuerda los filtros; `--olvidar` los borra. No consulta el
+  BOE: ejecuta antes `oposiciones seguir`.
+- `agenda --ics FICHERO` exporta las fechas a iCalendar (Google Calendar, Outlook, el móvil)
+  con aviso 3 días antes de cada cierre y 7 antes de cada examen. Al reimportar, los eventos
+  se actualizan en vez de duplicarse.
+
 ## Seguir una convocatoria
 
 `oposiciones seguir REFERENCIA` recorre el BOE desde la publicación de la convocatoria y
@@ -227,8 +245,8 @@ Configuración para Claude Desktop:
 
 Herramientas: `oposiciones_nuevas`, `oposiciones_buscar`, `oposiciones_detalle`,
 `oposiciones_plazos`, `oposiciones_calendario`, `oposiciones_analizar`,
-`oposiciones_comparar`, `oposiciones_stats`, `oposiciones_favoritos_listar` y
-`oposiciones_seguimiento`.
+`oposiciones_comparar`, `oposiciones_stats`, `oposiciones_favoritos_listar`,
+`oposiciones_seguimiento` y `oposiciones_agenda`.
 Todas son de solo lectura. Más detalles en [`docs/mcp.md`](docs/mcp.md).
 
 La skill para agentes está en [`skills/oposiciones/SKILL.md`](skills/oposiciones/SKILL.md).

@@ -32,6 +32,7 @@ TOOLS = {
     "oposiciones_stats",
     "oposiciones_favoritos_listar",
     "oposiciones_seguimiento",
+    "oposiciones_agenda",
 }
 
 
@@ -255,3 +256,11 @@ def test_seguimiento_solo_lee_lo_guardado(state):
     assert result["count"] == 1
     assert result["eventos"][0]["tipos"] == ["aprobados"]
     assert call("oposiciones_seguimiento")["seguimientos"][0]["eventos"] == 1
+
+
+def test_agenda(state):
+    assert call("oposiciones_agenda") == {"eventos": [], "count": 0}
+    state.user.add("1001")
+    result = call("oposiciones_agenda", dias=30)
+    assert [(e["referencia"], e["tipo"]) for e in result["eventos"]] == [("1001", "cierre")]
+    assert call("oposiciones_agenda", dias=-1)["error"]["type"] == "usage"

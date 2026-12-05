@@ -202,6 +202,12 @@ def _build() -> Any:
         return _respond(lambda: _seguimiento(referencia))
 
     @server.tool()
+    def oposiciones_agenda(dias: int = 180) -> dict[str, Any]:
+        """Próximas fechas del usuario: apertura y cierre de plazo de sus favoritos y exámenes
+        de lo que sigue. Solo lectura."""
+        return _respond(lambda: _agenda(dias))
+
+    @server.tool()
     def oposiciones_favoritos_listar() -> dict[str, Any]:
         """Lista los favoritos guardados, con su estado actual."""
         return _respond(lambda: _favoritos())
@@ -391,6 +397,15 @@ def _favoritos() -> dict[str, Any]:
             )
         rows.append(row)
     return {"favoritos": rows, "count": len(rows)}
+
+
+def _agenda(dias: int) -> dict[str, Any]:
+    from . import agenda
+
+    if dias < 0:
+        raise UsageError("dias no puede ser negativo")
+    eventos = agenda.fechas(_index(), _state().user, today_madrid(), dias)
+    return {"eventos": eventos, "count": len(eventos)}
 
 
 def _seguimiento(referencia: str | None) -> dict[str, Any]:

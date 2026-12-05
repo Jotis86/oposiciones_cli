@@ -71,6 +71,9 @@ def _parse_fields(fields: str | None) -> list[str] | None:
 def _default_columns(row: dict[str, Any]) -> list[str]:
     if "campo" in row and "a" in row and "b" in row:
         return ["campo", "a", "b"]
+    if "tipo" in row and "dias" in row and "fecha" in row:
+        # Fechas de `agenda`.
+        return ["fecha", "dias", "tipo", "referencia", "titulo"]
     if "tipos" in row and "boe_id" in row:
         # Anuncios de `seguir`.
         columnas = ["fecha", "referencia"] if "referencia" in row else ["fecha"]
@@ -254,6 +257,45 @@ def _boe_detail(payload: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _corto(value: Any, width: int) -> str:
+    text = _plain(value)
+    return text if len(text) <= width else text[: width - 1] + "…"
+
+
+def panel_text(payload: dict[str, Any]) -> str:
+    """Panel del día en texto: secciones cortas, una línea por elemento."""
+    lineas = [f"Panel de oposiciones · {payload.get('fecha')}"]
+    filtros = payload.get("filtros") or {}
+    if filtros:
+        lineas.append("Filtros: " + ", ".join(f"{k}={v}" for k, v in filtros.items()))
+    secciones = [
+        ("Plazos de tus favoritos", payload.get("plazos") or [],
+         lambda e: f"{e['fecha']} (en {e['dias']} d) "
+                   f"{'Cierra' if e['tipo'] == 'cierre' else 'Abre'} · "
+                   f"{_corto(e.get('titulo'), 60)} [{e['referencia']}]",
+         "ninguno en estas fechas (añade con `oposiciones favoritos add REF`)"),
+        ("Próximos exámenes", payload.get("examenes") or [],
+         lambda e: f"{e['fecha']} (en {e['dias']} d) · {_corto(e.get('titulo'), 60)} "
+                   f"[{e['referencia']}]",
+         "ninguno conocido (sigue convocatorias con `oposiciones seguir REF`)"),
+        ("Novedades de lo que sigues", payload.get("novedades_seguimiento") or [],
+         lambda e: f"{e['fecha']} · {_plain(e.get('tipos'))} · "
+                   f"{_corto(e.get('convocatoria'), 50)} [{e['referencia']}]",
+         f"ninguna (sigues {payload.get('seguimientos', 0)})"),
+        ("Nuevas convocatorias abiertas (7 días)", payload.get("nuevas") or [],
+         lambda c: f"{c['referencia']} · {_corto(c.get('titulo'), 50)} · "
+                   f"{_corto(c.get('organismo'), 35)} · cierra {c.get('cierre') or '?'}",
+         "ninguna con tus filtros"),
+    ]
+    for titulo, elementos, linea, vacio in secciones:
+        lineas += ["", f"{titulo}:"]
+        lineas += [f"  {linea(e)}" for e in elementos] or [f"  {vacio}"]
+    extra = (payload.get("nuevas_total") or 0) - len(payload.get("nuevas") or [])
+    if extra > 0:
+        lineas.append(f"  … y {extra} más (usa `oposiciones buscar --abiertas` con tus filtros)")
+    return "\n".join(lineas)
+
+
 def render_payload(
     payload: Any,
     fmt: str = "json",
@@ -263,6 +305,8 @@ def render_payload(
 ) -> str:
     if fmt == "json":
         return output.render(payload)
+    if fmt in ("text", "table") and isinstance(payload, dict) and payload.get("panel"):
+        return panel_text(payload)
     if fmt == "csv":
         rows, _ = _rows(payload)
         return _csv(rows, fields)
