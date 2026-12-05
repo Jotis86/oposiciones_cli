@@ -105,8 +105,30 @@ def test_varias_plazas_de_grupos_distintos():
     assert deducido["grupo"] is None and deducido["grupos"] == ["A1", "A2"]
 
 
-def test_una_plaza_sin_regla_anula_la_deduccion():
-    assert bc.grupo_por_subescala(_texto(AUXILIAR, POLICIA)) is None
+@pytest.mark.parametrize("otra", [POLICIA, OPERARIO])
+def test_plazas_mezcladas_dan_un_grupo_incompleto(otra):
+    # Una plaza de grupo desconocido (Policía Local, laboral) no se lleva el grupo de las
+    # demás, ni las demás pierden el suyo.
+    deducido = bc.grupo_por_subescala(_texto(AUXILIAR, otra))
+    assert deducido is not None
+    assert deducido["grupo"] is None
+    assert deducido["grupos"] == ["C2"] and deducido["incompleto"] is True
+
+
+def test_registro_con_plazas_mezcladas():
+    r = _registro("BOE-A-2026-5", INGENIERO, OPERARIO)
+    assert r["grupo_codigo"] is None
+    assert r["raw"]["grupos"] == ["A1"] and r["raw"]["grupo_incompleto"] is True
+    assert "otras plazas sin grupo conocido" in r["grupo"]
+    ficha = compact(r)
+    assert ficha["grupos"] == ["A1"] and ficha["grupo_incompleto"] is True
+
+
+def test_texto_sin_parrafos_de_plazas():
+    texto = ("Se convoca una plaza de Arquitecto, perteneciente a la escala de Administración "
+             "Especial, subescala Técnica y clase Superior, por oposición.")
+    deducido = bc.grupo_por_subescala(texto)
+    assert deducido is not None and deducido["grupo"] == "A1"
 
 
 def _item(boe_id: str) -> dict[str, Any]:
@@ -123,6 +145,29 @@ def _registro(boe_id: str, *plazas: str, publicado: date | None = None) -> dict[
     # Publicado hace unos días: el plazo ya está abierto (empieza el día siguiente).
     publicado = publicado or today() - timedelta(days=3)
     return bc.registro(_item(boe_id), {"texto": _texto(*plazas)}, publicado)
+
+
+def test_registro_guarda_el_plazo():
+    assert _registro("BOE-A-2026-6", AUXILIAR)["raw"]["plazo"] == {"dias": 20, "tipo": "naturales"}
+    texto = _texto(AUXILIAR).replace("veinte días naturales", "un mes")
+    r = bc.registro(_item("BOE-A-2026-7"), {"texto": texto}, date(2026, 11, 30))
+    assert r["raw"]["plazo"] == {"meses": 1}
+    # 30 de noviembre + 1 mes = 30 de diciembre (miércoles, hábil).
+    assert r["plazos"][0]["fin"] == "2026-12-30"
+    assert "1 mes, de fecha a fecha" in r["plazos"][0]["mas_informacion"]
+
+
+def test_universidad_estatal_es_nacional():
+    item = {"boe_id": "BOE-A-2026-8", "departamento": "UNIVERSIDADES",
+            "titulo": "Resolución de 20 de noviembre de 2026, de la Universidad Nacional de "
+                      "Educación a Distancia, por la que se convocan pruebas selectivas."}
+    assert bc.registro(item, {"texto": ""}, date(2026, 12, 1))["ambito"] == "NACIONAL"
+    item["titulo"] = item["titulo"].replace("Nacional de Educación a Distancia", "de Granada")
+    granada = bc.registro(item, {"texto": ""}, date(2026, 12, 1))
+    assert granada["ambito"] == "AUTONÓMICO"
+    assert granada["comunidad"] == "ANDALUCÍA" and granada["provincia"] == ""
+    item["titulo"] = item["titulo"].replace("de Granada", "Rey Juan Carlos")
+    assert bc.registro(item, {"texto": ""}, date(2026, 12, 1))["comunidad"] == ""
 
 
 def test_registro_con_grupo_deducido():
@@ -163,6 +208,7 @@ def index_boe(built_index: Index, records_today: list[dict[str, Any]]) -> Index:
             _registro("BOE-A-2026-10", AUXILIAR),
             _registro("BOE-A-2026-11", INGENIERO, ARQUITECTO_TECNICO),
             _registro("BOE-A-2026-12", POLICIA),
+            _registro("BOE-A-2026-13", INGENIERO, OPERARIO),
         ],
         {"name": "test"},
     )
@@ -182,9 +228,13 @@ def test_buscar_por_grupo(index_boe):
     assert _buscar(index_boe, grupo="C2") == {"BOE-A-2026-10"}
     assert _buscar(index_boe, grupo="A2") == {"BOE-A-2026-11"}  # una de sus plazas
     assert _buscar(index_boe, grupo="C1") == set()
-    assert _buscar(index_boe, grupo="C1", sin_grupo=True) == {"BOE-A-2026-12"}
-    # Las de varios grupos sí tienen grupo conocido: no entran por --incluir-sin-grupo.
-    assert _buscar(index_boe, grupo="C2", sin_grupo=True) == {"BOE-A-2026-10", "BOE-A-2026-12"}
+    assert _buscar(index_boe, grupo="A1") == {"BOE-A-2026-11", "BOE-A-2026-13"}
+    # La 13 tiene una plaza laboral sin grupo: entra también por --incluir-sin-grupo.
+    assert _buscar(index_boe, grupo="C1", sin_grupo=True) == {"BOE-A-2026-12", "BOE-A-2026-13"}
+    # Las de varios grupos conocidos no entran por --incluir-sin-grupo.
+    assert _buscar(index_boe, grupo="C2", sin_grupo=True) == {
+        "BOE-A-2026-10", "BOE-A-2026-12", "BOE-A-2026-13"
+    }
 
 
 def test_buscar_por_nivel(index_boe):
@@ -193,15 +243,17 @@ def test_buscar_por_nivel(index_boe):
         "BOE-A-2026-10", "BOE-A-2026-11"
     }
     assert _buscar(index_boe, mi_nivel=NIVELES["eso"], sin_grupo=True) == {
-        "BOE-A-2026-10", "BOE-A-2026-12"
+        "BOE-A-2026-10", "BOE-A-2026-12", "BOE-A-2026-13"
     }
 
 
 def test_plazos_y_calendario_por_grupo(index_boe):
     plazos = index_boe.plazos(dias=60, grupo="C1", sin_grupo=True)
-    assert _boe([r["referencia"] for r in plazos]) == {"BOE-A-2026-12"}
+    assert _boe([r["referencia"] for r in plazos]) == {"BOE-A-2026-12", "BOE-A-2026-13"}
     calendario = index_boe.calendar(dias=60, mi_nivel=NIVELES["grado"])
-    assert _boe([r["referencia"] for r in calendario]) == {"BOE-A-2026-10", "BOE-A-2026-11"}
+    assert _boe([r["referencia"] for r in calendario]) == {
+        "BOE-A-2026-10", "BOE-A-2026-11", "BOE-A-2026-13"
+    }
 
 
 def test_ficha_dice_de_donde_sale_el_grupo(index_boe):

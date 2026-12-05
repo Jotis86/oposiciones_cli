@@ -43,10 +43,12 @@ cambiar comportamiento.
 
 - `./scripts/check.sh` ejecuta ruff, mypy y pytest. La cobertura no debe bajar del 85 %.
 - `oposiciones estado --audit` revisa campos vacíos del índice; úsalo antes de un release.
-- Antes y después de tocar `providers/pdf.py` o `providers/temario.py`, ejecuta
-  `./scripts/auditar.sh`: mide `analizar` con convocatorias reales (`tests/auditoria/casos.json`).
-  Un `error` en un valor verificado no se acepta; un `cambia` se revisa a mano. Si añades casos,
-  guarda solo referencias, ficha mínima y valores comprobados: nunca los textos del BOE.
+- Antes y después de tocar `providers/pdf.py`, `providers/temario.py` o
+  `providers/boe_convocatorias.py`, ejecuta `./scripts/auditar.sh`: mide `analizar`
+  (`tests/auditoria/casos.json`) y las fichas que se construyen con los anuncios del BOE
+  (`tests/auditoria/boe_fichas.json`) con convocatorias reales. Un `error` en un valor
+  verificado no se acepta; un `cambia` se revisa a mano. Si añades casos, guarda solo
+  referencias, ficha mínima y valores comprobados leyendo el anuncio: nunca los textos del BOE.
 - Los tests live (`OPOSICIONES_LIVE=1 pytest -m live`) solo comprueban que las fuentes
   responden y que el esquema mínimo sigue ahí; nunca comparan contenido variable.
 - No añadas dependencias pesadas para tablas: `views.py` usa texto y ANSI.

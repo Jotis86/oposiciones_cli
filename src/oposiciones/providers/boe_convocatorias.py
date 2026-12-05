@@ -27,7 +27,7 @@ from .. import geografia
 from ..errors import ApiChangedError, BlockedError, OfflineError, OposicionesError
 from ..http import Fetcher
 from ..normalize import clean_text, norm, search_text
-from ..plazos import PLAZO_ESTIMADO, cierre_estimado
+from ..plazos import PLAZO_ESTIMADO, cierre_estimado, cierre_estimado_meses
 from . import boe
 from .pdf import analyze_text
 
@@ -35,7 +35,8 @@ _NUEVA = re.compile(
     r"referente a la convocatoria para proveer|"
     r"por la que se convoca\w* (?:el |los |un |una )?(?:proceso|procesos|pruebas|"
     r"concurso-oposici|oposici)|"
-    r"se convoca\w* (?:proceso|procesos|pruebas) selectiv",
+    r"se convoca\w* (?:proceso|procesos|pruebas) selectiv|"
+    r"se publica la convocatoria de(?:l)? (?:proceso|procedimiento)s? selectiv",
     re.IGNORECASE,
 )
 # Lo que no es una convocatoria nueva de acceso: correcciones, listas de un proceso en
@@ -52,10 +53,13 @@ _ORGANISMOS = (
     r"Patronato|Organismo Aut[oó]nomo|Agencia|Instituto|Servicio|Área Metropolitana|"
     r"Àrea Metropolitana|Gerencia|Agrupaci[oó]n"
 )
+# El nombre acaba antes de "referente a…"/"por la que…" o de un organismo dependiente
+# (", Patronato Municipal…"). Otras comas son parte del nombre: "Ayuntamiento de Castell
+# d'Aro, Platja d'Aro i s'Agaró".
 _ORGANISMO = re.compile(
     rf",\s+(?:(?:de la|del|de los|de las|de|da|do|das|dos)\s+)?"
-    rf"((?:Presidencia de la\s+)?(?:{_ORGANISMOS})[^,]*?)"
-    rf"(?=,|\s+referente|\s+por la que)",
+    rf"((?:Presidencia de la\s+)?(?:{_ORGANISMOS}).*?)"
+    rf"(?=,\s+(?:{_ORGANISMOS})\b|,?\s+referente|,?\s+por la que)",
     re.IGNORECASE,
 )
 # Organismo -> provincia cuando el título no la trae entre paréntesis.
@@ -123,26 +127,38 @@ def _grupo_de_subescala(escala: str, subescala: str, clase: str | None) -> str |
 
 
 def grupo_por_subescala(texto: str) -> dict[str, Any] | None:
-    """Grupo deducido de la escala y subescala que cita el anuncio.
+    """Grupo deducido de la escala y subescala de cada plaza que cita el anuncio.
 
-    Devuelve ``None`` si el anuncio no cita ninguna o si alguna no tiene un grupo fijo por ley
-    (mejor vacío que adivinado). Si las plazas son de grupos distintos, ``grupo`` es ``None``
-    y ``grupos`` los lista.
+    Se mira plaza por plaza (un párrafo "Dos plazas de…" cada una). Una plaza sin subescala
+    (personal laboral) o con una sin grupo fijo por ley (Servicios Especiales, clase que
+    contradice la subescala) tiene grupo desconocido: no se adivina.
+
+    Devuelve ``None`` si no se conoce el grupo de ninguna plaza. Si no, ``grupos`` son los
+    conocidos e ``incompleto`` dice si alguna plaza quedó sin grupo; ``grupo`` solo se da
+    cuando todas las plazas son de un único grupo conocido.
     """
+    plazas = [p for p in texto.split("\n\n") if _CATEGORIA.match(p)] or [texto]
     grupos: list[str] = []
     evidencias: list[str] = []
-    for match in _SUBESCALA.finditer(texto):
-        grupo = _grupo_de_subescala(match.group(1), match.group(2), match.group(3))
-        if grupo is None:
-            return None
-        if grupo not in grupos:
-            grupos.append(grupo)
-        evidencias.append(clean_text(match.group(0)))
+    incompleto = False
+    for plaza in plazas:
+        coincidencias = list(_SUBESCALA.finditer(plaza))
+        if not coincidencias:
+            incompleto = True
+        for match in coincidencias:
+            grupo = _grupo_de_subescala(match.group(1), match.group(2), match.group(3))
+            if grupo is None:
+                incompleto = True
+                continue
+            if grupo not in grupos:
+                grupos.append(grupo)
+            evidencias.append(clean_text(match.group(0)))
     if not grupos:
         return None
     return {
-        "grupo": grupos[0] if len(grupos) == 1 else None,
+        "grupo": grupos[0] if len(grupos) == 1 and not incompleto else None,
         "grupos": grupos,
+        "incompleto": incompleto,
         "evidencia": "; ".join(dict.fromkeys(evidencias))[:300],
     }
 
@@ -152,11 +168,20 @@ def es_convocatoria_nueva(item: dict[str, Any]) -> bool:
     return bool(_NUEVA.search(titulo)) and not _NO_NUEVA.search(titulo)
 
 
-def _ambito(departamento: str) -> str:
+# Universidades que dependen del Estado y no de una comunidad autónoma.
+_UNIVERSIDADES_ESTATALES = (
+    "universidad nacional de educacion a distancia",
+    "universidad internacional menendez pelayo",
+)
+
+
+def _ambito(departamento: str, titulo: str = "") -> str:
     clave = norm(departamento)
     if "administracion local" in clave:
         return "LOCAL"
     if clave.startswith("ministerio") or "administracion general del estado" in clave:
+        return "NACIONAL"
+    if any(nombre in norm(titulo) for nombre in _UNIVERSIDADES_ESTATALES):
         return "NACIONAL"
     return "AUTONÓMICO"
 
@@ -239,7 +264,7 @@ def registro(item: dict[str, Any], documento: dict[str, Any], publicado: date) -
     extraido = analyze_text(texto)["extraido"]
     titulo_boe = item.get("titulo") or documento.get("titulo") or ""
     departamento = item.get("departamento") or documento.get("organismo") or ""
-    ambito = _ambito(departamento)
+    ambito = _ambito(departamento, titulo_boe)
     categorias = _categorias(texto)
     organismo = _organismo(titulo_boe, departamento)
 
@@ -250,21 +275,36 @@ def registro(item: dict[str, Any], documento: dict[str, Any], publicado: date) -
         geografia.comunidad_de(provincia) if provincia
         else geografia.comunidad_de_departamento(departamento)
     )
+    if not comunidad and ambito == "AUTONÓMICO":
+        # Universidades: "Universidad de Granada" -> Andalucía. Sin provincia en el nombre
+        # ("Universidad Rey Juan Carlos"), se queda vacía.
+        sede = _provincia_de_organismo(organismo)
+        comunidad = geografia.comunidad_de(sede) if sede else None
 
     plazas = sum(n for n, _ in categorias) if categorias else (
         (extraido.get("plazas") or {}).get("valor")
     )
     plazos: list[dict[str, Any]] = []
     plazo = extraido.get("plazo") or {}
+    plazo_raw: dict[str, Any] | None = None
+    fin: date | None = None
     if plazo.get("dias") and plazo.get("tipo") in ("hábiles", "naturales"):
         fin = cierre_estimado(publicado, int(plazo["dias"]), plazo["tipo"])
+        cuanto = f"{plazo['dias']} días {plazo['tipo']} desde el día siguiente"
+        plazo_raw = {"dias": int(plazo["dias"]), "tipo": plazo["tipo"]}
+    elif plazo.get("meses"):
+        fin = cierre_estimado_meses(publicado, int(plazo["meses"]))
+        meses = int(plazo["meses"])
+        cuanto = f"{meses} {'mes' if meses == 1 else 'meses'}, de fecha a fecha, desde"
+        plazo_raw = {"meses": meses}
+    if fin is not None:
         plazos.append({
             "plazo_id": PLAZO_ESTIMADO,
             "inicio": (publicado + timedelta(days=1)).isoformat(),
             "fin": fin.isoformat(),
-            "mas_informacion": f"Estimado: {plazo['dias']} días {plazo['tipo']} desde el día "
-                               f"siguiente a la publicación en el BOE (no descuenta festivos "
-                               f"autonómicos ni locales). {plazo.get('evidencia', '')}"[:500],
+            "mas_informacion": f"Estimado: {cuanto} a la publicación en el BOE (no descuenta "
+                               f"festivos autonómicos ni locales). "
+                               f"{plazo.get('evidencia', '')}"[:500],
         })
 
     grupo = (extraido.get("grupo") or {}).get("valor")
@@ -281,8 +321,12 @@ def registro(item: dict[str, Any], documento: dict[str, Any], publicado: date) -
                 "grupos": deducido["grupos"],
                 "grupo_evidencia": deducido["evidencia"],
             }
+            resto = ""
+            if deducido["incompleto"]:
+                raw_grupo["grupo_incompleto"] = True
+                resto = "; otras plazas sin grupo conocido"
             grupo_texto = (
-                f"Deducido de la subescala ({', '.join(deducido['grupos'])}): "
+                f"Deducido de la subescala ({', '.join(deducido['grupos'])}{resto}): "
                 f"{deducido['evidencia']}"
             )[:300]
     titulacion = (extraido.get("titulacion") or {}).get("valor")
@@ -323,7 +367,7 @@ def registro(item: dict[str, Any], documento: dict[str, Any], publicado: date) -
             "web": "",
         },
         "raw": {"fuente": "BOE", "epigrafe": item.get("epigrafe"), "departamento": departamento,
-                **raw_grupo},
+                "plazo": plazo_raw, **raw_grupo},
     }
     data["search_text"] = search_text(data)
     return data

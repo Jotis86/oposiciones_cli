@@ -168,8 +168,10 @@ def clausula_grupo(
         f"WHERE value IN ({marks})))",
     ]
     if sin_grupo:
+        # Sin ningún grupo conocido, o con alguna plaza cuyo grupo no se sabe.
         partes.append(
-            f"({vacio} AND COALESCE(json_array_length({prefix}raw_json, '$.grupos'), 0) = 0)"
+            f"({vacio} AND (COALESCE(json_array_length({prefix}raw_json, '$.grupos'), 0) = 0 "
+            f"OR json_extract({prefix}raw_json, '$.grupo_incompleto') = 1))"
         )
     return "(" + " OR ".join(partes) + ")", [*codigos, *codigos]
 

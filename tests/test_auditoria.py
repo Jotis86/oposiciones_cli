@@ -92,3 +92,73 @@ def test_analizar_un_caso_sin_red(auditar):
     assert valores["plazas"] == 2 and valores["sin_ficha_plazas"] == 2
     assert valores["grupo"] == "C1" and valores["tasa"] == 12.0
     assert valores["plazo"] == {"dias": 20, "tipo": "hábiles"}
+
+
+# --- fichas del BOE --------------------------------------------------------------------------
+
+CASOS_BOE = RAIZ / "tests" / "auditoria" / "boe_fichas.json"
+
+
+@pytest.fixture(scope="module")
+def casos_boe():
+    return json.loads(CASOS_BOE.read_text(encoding="utf-8"))
+
+
+def test_casos_boe_bien_formados(casos_boe, auditar):
+    casos = casos_boe["casos"]
+    assert len(casos) >= 40
+    ids = [c["boe_id"] for c in casos]
+    assert len(ids) == len(set(ids))
+    assert {c["muestra"] for c in casos} == {"ajuste", "control", "revision"}
+    for caso in casos:
+        assert caso["boe_id"].startswith("BOE-A-")
+        assert set(caso["verificado"]) == set(auditar.CAMPOS_BOE), caso["boe_id"]
+    for conocido in casos_boe["conocidos"]:
+        assert conocido["boe_id"] in ids and conocido["motivo"]
+
+
+def test_casos_boe_no_incluyen_textos(casos_boe):
+    for caso in casos_boe["casos"]:
+        assert "texto" not in caso and "titulo" not in caso
+        assert len(json.dumps(caso, ensure_ascii=False)) < 1000
+
+
+def test_comparar_boe_estados(auditar):
+    caso = {"verificado": {"plazas": 3, "grupo": None, "grupos": ["A1"], "provincia": "MADRID",
+                           "organismo": "Ayuntamiento de X"}}
+    valores = {"plazas": None, "grupo": "C1", "grupos": [], "provincia": "MADRID",
+               "organismo": "Ayuntamiento de Y"}
+    estados = {campo: estado for campo, estado, _, _ in auditar.comparar_boe(caso, valores)}
+    assert estados == {
+        "plazas": "null",      # no se extrajo: no inventa
+        "grupo": "error",      # un grupo donde no lo hay: inventado
+        "grupos": "null",
+        "provincia": "ok",
+        "organismo": "error",
+    }
+
+
+def test_ficha_boe_sin_red(auditar):
+    documento = {
+        "boe_id": "BOE-A-2026-1",
+        "fecha_publicacion": "2026-12-01",
+        "organismo": "Administración Local",
+        "titulo": "Resolución de 20 de noviembre de 2026, del Ayuntamiento de Utebo "
+                  "(Zaragoza), referente a la convocatoria para proveer una plaza.",
+        "texto": "Se han publicado las bases que han de regir la convocatoria para proveer:\n\n"
+                 "Una plaza de Administrativo/a, perteneciente a la escala de Administración "
+                 "General, subescala Administrativa, por el sistema de oposición.\n\n"
+                 "El plazo de presentación de solicitudes será de veinte días hábiles a contar "
+                 "desde el siguiente al de la publicación de esta resolución.",
+    }
+    assert auditar.ficha_boe(documento) == {
+        "organismo": "Ayuntamiento de Utebo",
+        "ambito": "LOCAL",
+        "provincia": "ZARAGOZA",
+        "comunidad": "ARAGÓN",
+        "plazas": 1,
+        "grupo": "C1",
+        "grupos": ["C1"],
+        "grupo_incompleto": False,
+        "plazo": {"dias": 20, "tipo": "hábiles"},
+    }

@@ -1,4 +1,4 @@
-"""Auditoría de precisión de `analizar` con convocatorias reales.
+"""Auditoría de precisión de `analizar` y de las fichas del BOE con convocatorias reales.
 
 Uso (desde la raíz del repositorio):
 
@@ -14,7 +14,13 @@ en la caché; no se guardan en el repositorio.
   con código 1 (salvo los fallos conocidos).
 - ``regresion``: lo que daba el código, sin verificar. Si cambia, se señala para revisarlo.
 
-Ejecútalo antes y después de tocar ``providers/pdf.py`` o ``providers/temario.py``.
+Las fichas que se construyen con los anuncios del BOE (organismo, provincia, plazas, grupo,
+plazo) se auditan con ``tests/auditoria/boe_fichas.json``: todos sus valores son verificados a
+mano. Un ``null`` donde se esperaba un valor se cuenta aparte (no inventa); un valor distinto,
+o uno donde se esperaba ``null``, es un error.
+
+Ejecútalo antes y después de tocar ``providers/pdf.py``, ``providers/temario.py`` o
+``providers/boe_convocatorias.py``.
 """
 
 from __future__ import annotations
@@ -23,6 +29,7 @@ import argparse
 import json
 import sys
 from collections import Counter
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -30,11 +37,16 @@ from oposiciones import config
 from oposiciones.cache import Cache
 from oposiciones.errors import OposicionesError
 from oposiciones.http import Fetcher
-from oposiciones.providers import boe
+from oposiciones.providers import boe, boe_convocatorias
 from oposiciones.providers.pdf import analyze_text
 
 RAIZ = Path(__file__).resolve().parent.parent
 CASOS = RAIZ / "tests" / "auditoria" / "casos.json"
+CASOS_BOE = RAIZ / "tests" / "auditoria" / "boe_fichas.json"
+CAMPOS_BOE = (
+    "organismo", "ambito", "provincia", "comunidad", "plazas", "grupo", "grupos",
+    "grupo_incompleto", "plazo",
+)
 CAMPOS = ("plazas", "grupo", "plazo", "tasa", "temario", "sin_ficha_plazas", "sin_ficha_grupo")
 # Sin ficha, un `null` es aceptable (la herramienta no inventa); un valor distinto es un error.
 NULL_ACEPTABLE = {"sin_ficha_plazas", "sin_ficha_grupo"}
@@ -119,12 +131,102 @@ def comparar(caso: dict[str, Any], valores: dict[str, Any]) -> list[tuple[str, s
     return filas
 
 
+def ficha_boe(documento: dict[str, Any]) -> dict[str, Any]:
+    """Valores de la ficha que se construye con un anuncio del BOE, como al actualizar."""
+    publicado = date.fromisoformat(documento["fecha_publicacion"])
+    r = boe_convocatorias.registro({"boe_id": documento["boe_id"]}, documento, publicado)
+    raw = r["raw"]
+    grupos = raw.get("grupos") or ([r["grupo_codigo"]] if r["grupo_codigo"] else [])
+    return {
+        "organismo": r["organismo"],
+        "ambito": r["ambito"],
+        "provincia": r["provincia"] or None,
+        "comunidad": r["comunidad"] or None,
+        "plazas": r["plazas"]["convocadas"],
+        "grupo": r["grupo_codigo"],
+        "grupos": grupos,
+        "grupo_incompleto": bool(raw.get("grupo_incompleto")) if grupos else None,
+        "plazo": raw.get("plazo"),
+    }
+
+
+def comparar_boe(
+    caso: dict[str, Any], valores: dict[str, Any]
+) -> list[tuple[str, str, Any, Any]]:
+    """(campo, estado, esperado, obtenido). ``null``: no se extrajo lo que había (aceptable,
+    no inventa); ``error``: un valor distinto o un valor donde no lo había."""
+    filas = []
+    for campo, esperado in caso["verificado"].items():
+        obtenido = valores.get(campo)
+        if esperado == obtenido:
+            estado = "ok"
+        elif obtenido in (None, []) and esperado not in (None, []):
+            estado = "null"
+        else:
+            estado = "error"
+        filas.append((campo, estado, esperado, obtenido))
+    return filas
+
+
+def auditar_boe(
+    fetcher: Fetcher, args: argparse.Namespace
+) -> tuple[list[tuple[str, str, str, Any, Any]], int]:
+    """Audita las fichas del BOE. Devuelve los errores y el número de casos."""
+    if not args.casos_boe.is_file():
+        return [], 0
+    datos = json.loads(args.casos_boe.read_text(encoding="utf-8"))
+    conocidos = {(c["boe_id"], c["campo"]) for c in datos.get("conocidos", [])}
+    casos = [c for c in datos["casos"] if not args.referencia or c["boe_id"] in args.referencia]
+    resumen: dict[str, Counter[str]] = {campo: Counter() for campo in CAMPOS_BOE}
+    fallos, nulos, sin_documento = [], [], []
+    for caso in casos:
+        try:
+            documento = boe.fetch_document(fetcher, caso["boe_id"])
+        except OposicionesError as error:
+            sin_documento.append((caso["boe_id"], error.message))
+            continue
+        for campo, estado, esperado, obtenido in comparar_boe(caso, ficha_boe(documento)):
+            if estado == "error" and (caso["boe_id"], campo) in conocidos:
+                estado = "conocido"
+            resumen[campo][estado] += 1
+            linea = (caso["boe_id"], campo, estado, esperado, obtenido)
+            if estado == "error":
+                fallos.append(linea)
+            elif estado == "null":
+                nulos.append(linea)
+            if args.detalle:
+                print(f"  {caso['boe_id']} {campo:17} {estado:8} esperado={esperado!r} "
+                      f"obtenido={obtenido!r}")
+    if not casos:
+        return [], 0
+    print(f"\nFichas del BOE: {len(casos)} casos ({datos.get('fecha')})\n")
+    print(f"{'campo':17} {'ok':>4} {'null':>5} {'error':>6} {'conocido':>9}")
+    for campo in CAMPOS_BOE:
+        c = resumen[campo]
+        if sum(c.values()):
+            print(f"{campo:17} {c['ok']:>4} {c['null']:>5} {c['error']:>6} {c['conocido']:>9}")
+    for titulo, lineas in (("ERRORES en fichas del BOE", fallos),
+                           ("Sin extraer (no se inventa, pero se pierde)", nulos)):
+        if lineas:
+            print(f"\n{titulo}:")
+            for boe_id, campo, _, esperado, obtenido in lineas:
+                print(f"  {boe_id} {campo}: esperado {esperado!r}, obtenido {obtenido!r}")
+    if sin_documento:
+        print("\nSin documento (no se cuentan):")
+        for boe_id, motivo in sin_documento:
+            print(f"  {boe_id}: {motivo}")
+    return fallos, len(casos)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Auditoría de precisión de `analizar`.")
     parser.add_argument("--casos", type=Path, default=CASOS)
+    parser.add_argument("--casos-boe", type=Path, default=CASOS_BOE)
     parser.add_argument("--cache-dir", type=Path, default=config.default_cache_dir())
     parser.add_argument("--offline", action="store_true", help="Solo con la caché local.")
-    parser.add_argument("--referencia", action="append", help="Solo estas referencias.")
+    parser.add_argument(
+        "--referencia", action="append", help="Solo estas referencias (o ids BOE-A-…)."
+    )
     parser.add_argument("--muestra", choices=("ajuste", "control", "temario"))
     parser.add_argument("--detalle", action="store_true", help="Muestra cada comparación.")
     args = parser.parse_args(argv)
@@ -179,7 +281,8 @@ def main(argv: list[str] | None = None) -> int:
         print("\nSin documento (no se cuentan):")
         for referencia, motivo in sin_documento:
             print(f"  {referencia}: {motivo}")
-    return 1 if fallos else 0
+    fallos_boe, _ = auditar_boe(fetcher, args)
+    return 1 if fallos or fallos_boe else 0
 
 
 if __name__ == "__main__":

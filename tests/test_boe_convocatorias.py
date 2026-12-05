@@ -17,7 +17,12 @@ from oposiciones.cache import Cache
 from oposiciones.cli import app
 from oposiciones.http import Fetcher, set_default_transport
 from oposiciones.normalize import today
-from oposiciones.plazos import PLAZO_ESTIMADO, cierre_estimado, festivos_nacionales
+from oposiciones.plazos import (
+    PLAZO_ESTIMADO,
+    cierre_estimado,
+    cierre_estimado_meses,
+    festivos_nacionales,
+)
 from oposiciones.providers import boe_convocatorias as bc
 from oposiciones.providers.pag import compact
 
@@ -35,7 +40,16 @@ from oposiciones.providers.pag import compact
          "convoca proceso selectivo para ingreso en la Escala Auxiliar.", True),
         ("Resolución de 2 de noviembre de 2026, de la Universitat de València, por la que se "
          "convocan pruebas selectivas para la provisión de plazas.", True),
+        ("Resolución de 27 de noviembre de 2026, de la Universidad de Zaragoza, por la que se "
+         "publica la convocatoria de proceso selectivo para ingreso, por el sistema general de "
+         "acceso libre, en la Escala de Oficiales de Laboratorio y Talleres.", True),
+        ("Resolución de 26 de noviembre de 2026, de la Consejería de Educación, por la que se "
+         "publica la convocatoria del procedimiento selectivo de ingreso al Cuerpo de "
+         "Maestros.", True),
         # No son convocatorias nuevas de acceso:
+        ("Resolución de 27 de noviembre de 2026, de la Universidad de Zaragoza, por la que se "
+         "publica la rectificación del proceso selectivo para ingreso en la Escala de Técnicos "
+         "Superiores de Idiomas.", False),
         ("Resolución de 1 de diciembre de 2026, del Consorcio Provincial de Bomberos, de "
          "corrección de errores de la de 23 de noviembre, referente a la convocatoria para "
          "proveer una plaza.", False),
@@ -233,6 +247,24 @@ def test_festivos_nacionales_con_semana_santa():
 )
 def test_cierre_estimado(publicado, dias, tipo, fin):
     assert cierre_estimado(publicado, dias, tipo) == fin
+
+
+@pytest.mark.parametrize(
+    ("publicado", "meses", "fin"),
+    [
+        (date(2026, 11, 20), 1, date(2026, 12, 21)),  # 20-12 es domingo: lunes 21
+        (date(2026, 8, 31), 1, date(2026, 9, 30)),    # septiembre no tiene 31: último día
+        (date(2026, 11, 30), 2, date(2027, 2, 1)),    # 30-1 sábado: lunes 1-2
+        (date(2026, 11, 25), 1, date(2026, 12, 28)),  # 25-12 festivo, 26-27 fin de semana
+    ],
+)
+def test_cierre_estimado_meses(publicado, meses, fin):
+    assert cierre_estimado_meses(publicado, meses) == fin
+
+
+def test_cierre_estimado_meses_rechaza_cero():
+    with pytest.raises(ValueError):
+        cierre_estimado_meses(date(2026, 1, 1), 0)
 
 
 def test_cierre_estimado_rechaza_cero():

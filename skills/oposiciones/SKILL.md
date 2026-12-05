@@ -73,7 +73,8 @@ o `seguir`.
   `--incluir-sin-grupo`; no rellenes los campos por suposición.
 - `grupo_origen: "subescala"` significa que el grupo se dedujo de la subescala que cita el
   anuncio (regla fija por ley en la Administración local): dilo así, no como dato declarado.
-  Si hay `grupos` (varias plazas de grupos distintos), menciónalos todos.
+  Si hay `grupos` (varias plazas de grupos distintos), menciónalos todos; si además
+  `grupo_incompleto` es `true`, di que hay otras plazas cuyo grupo no se conoce.
 - La primera vez el índice solo cubre la última semana del BOE; `estado` dice desde qué día
   hay datos (`boe_desde`). Para completar los 45 días: `actualizar`. Los comandos normales no
   descargan por su cuenta: si el índice es parcial o antiguo, avisan.

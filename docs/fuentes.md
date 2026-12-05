@@ -65,20 +65,35 @@ El CLI usa la sección **2B** (`II. Autoridades y personal. - B. Oposiciones y c
 incorporar las convocatorias nuevas al índice (`providers/boe_convocatorias.py`), para
 `seguir` (también la 2A) y para obtener el **texto oficial** de una convocatoria.
 
-Se consideran convocatorias nuevas los anuncios «referente a la convocatoria para proveer» y
-«por la que se convoca proceso selectivo / pruebas selectivas»; se descartan correcciones,
-relaciones de un proceso en marcha y provisiones de puestos (libre designación, traslados). El
-cierre se estima con `plazos.cierre_estimado` y se marca como estimado. Los domingos no hay
+Se consideran convocatorias nuevas los anuncios «referente a la convocatoria para proveer»,
+«por la que se convoca proceso selectivo / pruebas selectivas» y «por la que se publica la
+convocatoria del proceso selectivo»; se descartan correcciones, relaciones de un proceso en
+marcha y provisiones de puestos entre funcionarios (libre designación, concurso de méritos,
+traslados). Tampoco entran los concursos de acceso a cuerpos docentes universitarios (exigen
+acreditación previa y el PAG tampoco los recoge). El
+cierre se estima con `plazos.cierre_estimado` (días hábiles o naturales) o
+`plazos.cierre_estimado_meses` (plazos en meses, de fecha a fecha) y se marca como estimado. Los domingos no hay
 BOE (la API responde 404).
 
 El organismo sale del título («…del Ayuntamiento de Utebo (Zaragoza), referente a…»), y la
 provincia, del paréntesis o, si no lo hay, del nombre del organismo («Ayuntamiento de
-Palencia»). Si el anuncio no dice plazas, grupo o provincia, el campo queda vacío: no se
+Palencia»). En las universidades autonómicas, la comunidad sale del nombre («Universidad de
+Granada» → Andalucía) y la provincia queda vacía, como en las fichas no locales del PAG; la UNED
+y la UIMP son estatales. Si el anuncio no dice plazas, grupo o provincia, el campo queda vacío: no se
 deduce por parecido. La única excepción es el grupo cuando el anuncio cita la escala y
 subescala de la plaza («perteneciente a la escala de Administración General, subescala
 Auxiliar»): la ley fija su grupo y se guarda con `grupo_origen: "subescala"` y la frase como
-evidencia (`providers/boe_convocatorias.grupo_por_subescala`). Un día que falla no impide leer los demás; un cambio de formato o un
-bloqueo sí cortan la lectura.
+evidencia (`providers/boe_convocatorias.grupo_por_subescala`). Se deduce plaza por plaza: una
+plaza laboral o de Servicios Especiales no se lleva el grupo de las demás (`grupo_incompleto`).
+
+Un día que falla no impide leer los demás; un cambio de formato o un bloqueo sí cortan la
+lectura.
+
+La precisión de estas fichas se mide con `./scripts/auditar.sh` y
+`tests/auditoria/boe_fichas.json`: los 116 anuncios de la semana del 28 de noviembre al 5 de
+diciembre de 2026, con los valores comprobados a mano (30 de ajuste, 14 de control anotados
+antes de ejecutar el código y 72 revisados uno a uno). Esa misma semana se revisó el filtro de
+entrada con los 256 anuncios de la sección II.B.
 
 Cuando una ficha del PAG enlaza a un PDF del BOE, `analizar` prefiere el XML del BOE: es más
 limpio y no requiere OCR. Para PDFs de boletines autonómicos se usa `pypdf` y extracción

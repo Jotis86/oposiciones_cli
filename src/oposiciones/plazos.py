@@ -7,6 +7,7 @@ se calcula así se marcan como estimadas y remiten a las bases.
 
 from __future__ import annotations
 
+import calendar
 from datetime import date, timedelta
 from functools import lru_cache
 
@@ -59,4 +60,18 @@ def cierre_estimado(publicado: date, dias: int, tipo: str) -> date:
         fin += timedelta(days=1)
         if es_habil(fin):
             contados += 1
+    return fin
+
+
+def cierre_estimado_meses(publicado: date, meses: int) -> date:
+    """Último día de un plazo de ``meses`` "a contar desde el día siguiente al de la
+    publicación" (art. 30.4): acaba el mismo día del mes de vencimiento en que se publicó; si
+    ese mes no tiene ese día, el último del mes. Si cae en inhábil, el primer hábil siguiente."""
+    if meses < 1:
+        raise ValueError("el plazo debe ser de al menos un mes")
+    total = publicado.month - 1 + meses
+    year, month = publicado.year + total // 12, total % 12 + 1
+    fin = date(year, month, min(publicado.day, calendar.monthrange(year, month)[1]))
+    while not es_habil(fin):
+        fin += timedelta(days=1)
     return fin

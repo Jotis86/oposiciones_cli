@@ -51,7 +51,7 @@ Para desarrollo:
 ./scripts/sync.sh
 ./scripts/run.sh --help
 ./scripts/check.sh
-./scripts/auditar.sh      # precisión de `analizar` con 84 convocatorias reales (usa red)
+./scripts/auditar.sh      # precisión de `analizar` (84 casos) y de las fichas del BOE (116) (usa red)
 ```
 
 ## Todos los comandos
@@ -334,8 +334,14 @@ La skill para agentes está en [`skills/oposiciones/SKILL.md`](skills/oposicione
   Especiales (Policía Local, cometidos especiales, oficios), en la clase Auxiliar de la
   Técnica (puede ser B o C1), cuando la clase contradice la subescala, ni en el personal
   laboral. Esas quedan sin grupo: para verlas con `--grupo` o `--mi-nivel`, añade
-  `--incluir-sin-grupo`. Si un anuncio tiene plazas de varios grupos, `grupo_codigo` queda
-  vacío, `grupos` los lista y los filtros lo encuentran por cualquiera de ellos.
+  `--incluir-sin-grupo`. El grupo se mira plaza por plaza: si un anuncio tiene plazas de
+  varios grupos, o algunas con grupo y otras sin él (por ejemplo, laborales), `grupo_codigo`
+  queda vacío, `grupos` lista los conocidos y `grupo_incompleto: true` avisa de que falta
+  alguno. Los filtros la encuentran por cualquiera de los grupos conocidos y, con
+  `--incluir-sin-grupo`, también por los que faltan.
+  Auditado a mano con los 116 anuncios de una semana del BOE (14 de control, anotados antes
+  de ejecutar el código): organismo, ámbito, provincia, comunidad, plazas, grupo y plazo
+  coinciden en todos.
 - **Grupo orientativo**: la conversión a A1/A2/C1/C2 se basa en la titulación declarada por
   el PAG; no es una clasificación oficial. El PAG no distingue el grupo **B**: `--grupo B`
   muestra las de nivel C1 (que incluyen las del grupo B) y lo avisa por stderr.
