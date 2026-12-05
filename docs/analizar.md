@@ -29,6 +29,7 @@
 | `requisitos` | Frases con nacionalidad, edad, titulación, habilitación, experiencia... |
 | `pruebas` | Frases con fase de oposición, concurso-oposición, ejercicio, entrevista... |
 | `observaciones` | Frases con “observaciones”, “nota informativa” o “advertencia” |
+| `temario` | Número de temas del programa de las bases, por bloques. Ver abajo |
 
 ## Confianza
 
@@ -41,6 +42,41 @@
 - `0.4`: plazas tomadas de una frase de reserva o cupo (no hay nada mejor).
 
 La confianza es orientativa. La evidencia permite comprobar la frase exacta.
+
+## Temario
+
+`temario` es `null` si el texto no incluye el programa (concursos, interinidades, o anuncios
+del BOE que remiten a las bases de otro boletín; en ese caso un aviso dice en cuál).
+
+```json
+{
+  "temas": 50,
+  "programa": "Enfermero/a",
+  "bloques": [
+    {"titulo": "Temas comunes", "desde": 1, "hasta": 11, "temas": 11},
+    {"titulo": "Enfermero/a", "desde": 12, "hasta": 50, "temas": 39}
+  ],
+  "opciones": [{"programa": "Enfermero/a", "temas": 50}, {"programa": "Logopeda", "temas": 50}],
+  "a_elegir": false,
+  "confianza": 0.8,
+  "evidencia": "Temas comunes: Tema 1. El derecho a la protección de la salud..."
+}
+```
+
+Se reconocen tres formatos:
+
+- **Programa único**, con bloques que pueden reiniciar la numeración (“Materias comunes”,
+  “A) Materias transversales”): `temas` es la suma.
+- **Áreas a elegir por el aspirante** (“B) Área temática…”, “C) Área temática…”):
+  `a_elegir: true`. Si todas suman lo mismo, `temas` es ese número; si no, `temas` es `null`
+  y `rango` da el mínimo y el máximo.
+- **Varias plazas en un mismo documento** (temas comunes y, por categoría, específicos):
+  analizando por `--referencia` se elige el programa de la plaza por su título y grupo
+  (`programa`). Si no se puede elegir con seguridad, `temas` es `null`, `rango` da el mínimo
+  y el máximo y `opciones` lista los programas.
+
+Confianza: `0.9` con “Tema N”, `0.75` con numeración simple (“1.”, “1.-”), `0.8` como máximo si
+se ha elegido un programa entre varios, y `0.15` menos si la numeración tiene saltos.
 
 ## Limitaciones
 

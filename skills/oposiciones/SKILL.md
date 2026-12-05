@@ -94,11 +94,15 @@ oposiciones plazos --dias 15 --format table
 oposiciones comparar 223601 223600
 ```
 
-**Requisitos de una convocatoria**
+**Requisitos y temario de una convocatoria**
 
 ```bash
 oposiciones analizar --referencia 223601
 ```
+
+`extraido.temario.temas` es el número de temas. Si es `null`, mira `rango`, `opciones` y los
+`warnings`: puede depender del área que elija el aspirante o de la plaza. Analiza siempre por
+`--referencia` cuando la convocatoria tenga varias plazas, para que se elija su programa.
 
 **Estadísticas por comunidad**
 

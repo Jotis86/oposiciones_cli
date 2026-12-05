@@ -8,6 +8,7 @@ confianza orientativa y la frase que lo justifica. Si el PDF es del BOE, el coma
 from __future__ import annotations
 
 import io
+import logging
 import re
 from pathlib import Path
 from typing import Any
@@ -15,6 +16,7 @@ from typing import Any
 from .. import config
 from ..errors import UsageError
 from ..normalize import clean_text, group_from_titulacion, norm
+from .temario import extraer_temario
 
 _SENTENCE_SPLIT = re.compile(r"(?<=[.;:])\s+|\n+")
 _PLAZAS = re.compile(r"\b(\d{1,4})\s+plazas?\b", re.IGNORECASE)
@@ -146,13 +148,18 @@ def _require_pypdf() -> Any:
 
 
 def extract_text_from_bytes(data: bytes) -> str:
+    """Texto del PDF, una línea por línea del documento (el temario necesita las líneas)."""
     reader_class = _require_pypdf()
+    # pypdf avisa por logging de fuentes que no sabe decodificar del todo; no afecta al texto
+    # que se usa aquí y llenaría stderr.
+    logging.getLogger("pypdf").setLevel(logging.ERROR)
     try:
         reader = reader_class(io.BytesIO(data))
         pages = [page.extract_text() or "" for page in reader.pages]
     except Exception as exc:  # noqa: BLE001 - pypdf lanza errores variados
         raise UsageError(f"no se pudo leer el PDF: {type(exc).__name__}") from exc
-    return clean_text("\n\n".join(pages))
+    lines = [clean_text(line) for page in pages for line in page.splitlines()]
+    return "\n".join(line for line in lines if line)
 
 
 def extract_text(path: Path) -> str:
@@ -427,6 +434,8 @@ def analyze_text(text: str, record: dict[str, Any] | None = None) -> dict[str, A
         "pruebas": _extract_list(sentences, _PRUEBA, 6),
         "observaciones": _extract_list(sentences, _OBSERVACION, 3),
     }
+    # El temario usa el texto sin aplanar: necesita los párrafos o las líneas.
+    extraido["temario"], avisos_temario = extraer_temario(text, record)
 
     warnings: list[str] = []
     if not extraido["plazas"]:
@@ -437,6 +446,7 @@ def analyze_text(text: str, record: dict[str, Any] | None = None) -> dict[str, A
         warnings.append("no se ha podido determinar la titulación exigida")
     if len(cleaned) < 200:
         warnings.append("el texto extraído es muy corto; el PDF puede ser una imagen escaneada")
+    warnings.extend(avisos_temario)
 
     return {
         "extraido": extraido,

@@ -54,7 +54,7 @@ Para desarrollo:
 | `oposiciones detalle` | Ficha completa de una convocatoria |
 | `oposiciones plazos` | Convocatorias con inscripción abierta |
 | `oposiciones calendario` | Próximos cierres agrupados por mes |
-| `oposiciones analizar` | Requisitos estructurados de un PDF o de una convocatoria |
+| `oposiciones analizar` | Requisitos estructurados y temario de un PDF o de una convocatoria |
 | `oposiciones comparar` | Diferencias entre dos convocatorias |
 | `oposiciones favoritos` | Guardar, listar y exportar convocatorias de interés |
 | `oposiciones stats` | Estadísticas de empleo público |
