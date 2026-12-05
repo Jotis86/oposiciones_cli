@@ -17,7 +17,7 @@ def test_analyze_boe_text():
     assert extraido["plazas"]["valor"] == 4
     assert extraido["plazo"]["dias"] == 20
     assert extraido["plazo"]["tipo"] == "hábiles"
-    assert extraido["tasa"]["valor"] == "15.50"
+    assert extraido["tasa"]["valor"] == 15.5
     assert extraido["titulacion"] is not None
     assert extraido["grupo"]["valor"] == "C2"
     assert extraido["requisitos"]
@@ -48,7 +48,7 @@ def test_extract_and_analyze_pdf():
     assert result["fuente"]["tipo"] == "pdf"
     assert result["extraido"]["plazas"]["valor"] == 4
     assert result["extraido"]["plazo"]["dias"] == 20
-    assert result["extraido"]["tasa"]["valor"] == "15.50"
+    assert result["extraido"]["tasa"]["valor"] == 15.5
 
 
 def test_extract_text_missing_file(tmp_path: Path):
@@ -247,3 +247,63 @@ def test_titulacion_sin_la_palabra_titulo():
 def test_titulacion_no_infiere_grupo_b_del_permiso():
     texto = "Estar en posesión del permiso de conducir clase B."
     assert pdf.analyze_text(texto)["extraido"]["grupo"] is None
+
+
+# --- tasa ------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("texto", "valor"),
+    [
+        ("La tasa por derechos de examen es de 15,30 euros.", 15.3),
+        ("Derechos de examen: 22,50 €.", 22.5),
+        ("La tasa asciende a 30 euros.", 30.0),
+        ("La tasa será de 30 €.", 30.0),
+        ("El importe de la tasa es de 1.234,56 euros.", 1234.56),
+        ("El importe de la tasa es de 1.500 euros.", 1500.0),
+        ("La tasa es de 12.50 euros.", 12.5),
+    ],
+)
+def test_tasa_es_numero(texto, valor):
+    tasa = pdf.analyze_text(texto)["extraido"]["tasa"]
+    assert tasa["valor"] == valor
+    assert isinstance(tasa["valor"], float)
+
+
+def test_tasa_evidencia_es_la_frase_completa():
+    texto = (
+        "Se reservan 2 plazas para personas con discapacidad. Requisitos: estar en posesión "
+        "del permiso de conducir clase B. La tasa por derechos de examen es de 15,30 euros. "
+        "El pago se hará por transferencia."
+    )
+    tasa = pdf.analyze_text(texto)["extraido"]["tasa"]
+    assert tasa["evidencia"] == "La tasa por derechos de examen es de 15,30 euros."
+
+
+def test_tasa_evidencia_abarca_frases_si_el_importe_esta_en_otra():
+    texto = "Primero. Derechos de examen: el importe será de 9,75 euros. Segundo."
+    tasa = pdf.analyze_text(texto)["extraido"]["tasa"]
+    assert tasa["valor"] == 9.75
+    assert tasa["evidencia"] == "Derechos de examen: el importe será de 9,75 euros."
+
+
+def test_tasa_no_empieza_a_mitad_de_numero():
+    # Antes "1.234,56" podía leerse como 234.56.
+    tasa = pdf.analyze_text("Tasa: 1.234,56 euros.")["extraido"]["tasa"]
+    assert tasa["valor"] == 1234.56
+
+
+def test_tasa_sin_importe():
+    assert pdf.analyze_text("Estarán exentos de la tasa los desempleados.")["extraido"][
+        "tasa"
+    ] is None
+
+
+def test_tasa_respaldo_por_frase():
+    # Más de 140 caracteres entre "tasa" y el importe: no casa el patrón principal, pero la
+    # frase menciona la tasa y un importe.
+    relleno = "conforme a la ordenanza fiscal reguladora vigente " * 4
+    texto = f"La tasa, {relleno}, asciende a 18,00 euros."
+    tasa = pdf.analyze_text(texto)["extraido"]["tasa"]
+    assert tasa["valor"] == 18.0
+    assert tasa["confianza"] == 0.6

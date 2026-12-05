@@ -1,19 +1,25 @@
 """Servidor MCP (stdio) con herramientas de solo lectura.
 
-Requiere el extra opcional ``mcp``. No escribe favoritos ni análisis: esas operaciones
-se hacen desde la CLI.
+Requiere el extra opcional ``mcp`` (versión 2.x). No escribe favoritos ni análisis: esas
+operaciones se hacen desde la CLI.
+
+Los errores se devuelven con ``isError: true``, con el error en ``structuredContent`` y el
+mismo JSON como texto, para que el modelo lo lea aunque el cliente ignore el contenido
+estructurado.
 """
 
 from __future__ import annotations
 
+import json
 import sys
 from datetime import timedelta
 from typing import Any
 
 from . import config
 from .cache import Cache
-from .db import grupo_filtro, refresh_states
-from .errors import OposicionesError
+from .db import grupo_filtro
+from .errors import NotFoundError, OposicionesError, UsageError
+from .normalize import iso_date
 from .normalize import today as today_madrid
 from .providers import boe
 from .providers.pag import compact
@@ -32,31 +38,85 @@ def _state() -> State:
     return _STATE
 
 
+_GRUPOS = {"A1", "A2", "B", "C1", "C2", "SIN"}
+
+
 def _safe(fn: Any) -> Any:
+    """Ejecuta una herramienta y devuelve su resultado o un error con el formato de la CLI.
+
+    Los avisos (copia antigua del índice, grupo B...) que en la CLI salen por stderr se
+    devuelven aquí en ``avisos``, porque el agente no ve stderr.
+    """
+    state = _state()
+    state.warnings.clear()
     try:
-        return fn()
+        result = fn()
     except OposicionesError as error:
-        return error.to_payload()
+        result = error.to_payload()
     except Exception as exc:  # noqa: BLE001
-        return {"error": {"type": "internal", "message": type(exc).__name__}}
+        result = {"error": {"type": "internal", "message": type(exc).__name__}}
+    if state.warnings and isinstance(result, dict):
+        result["avisos"] = list(dict.fromkeys(state.warnings))
+    state.warnings.clear()
+    return result
+
+
+def _grupo(grupo: str | None) -> str | None:
+    if not grupo:
+        return None
+    code = grupo.upper()
+    if code not in _GRUPOS:
+        raise UsageError("grupo debe ser A1, A2, B, C1, C2 o SIN")
+    aviso = grupo_filtro(code)[1]
+    if aviso:
+        _state().warnings.append(aviso)
+    return code
+
+
+def _fecha(value: str | None, label: str) -> str | None:
+    if not value:
+        return None
+    parsed = iso_date(value)
+    if not parsed:
+        raise UsageError(f"{label} debe ser una fecha ISO (YYYY-MM-DD)")
+    return parsed
+
+
+def _record(index: Any, referencia: str) -> dict[str, Any]:
+    record = index.get(referencia) or index.get_by_boe(referencia)
+    if record is None:
+        raise NotFoundError(f"no hay ninguna convocatoria con referencia {referencia}")
+    return record
 
 
 def _compact(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [compact(record) for record in records]
 
 
-def _build() -> Any:
-    try:
-        from mcp.server.fastmcp import FastMCP as Server  # type: ignore[attr-defined]
-    except ImportError:
-        from mcp.server.mcpserver import MCPServer as Server  # type: ignore[attr-defined]
+def _respond(fn: Any) -> Any:
+    """Resultado de una herramienta: el dict tal cual o, si es un error, un
+    ``CallToolResult`` marcado con ``isError``."""
+    from mcp.types import CallToolResult, TextContent
 
-    server = Server("oposiciones")
+    result = _safe(fn)
+    if isinstance(result, dict) and "error" in result:
+        return CallToolResult(
+            content=[TextContent(type="text", text=json.dumps(result, ensure_ascii=False))],
+            structured_content=result,
+            is_error=True,
+        )
+    return result
+
+
+def _build() -> Any:
+    from mcp.server.mcpserver import MCPServer
+
+    server = MCPServer("oposiciones")
 
     @server.tool()
     def oposiciones_nuevas(dias: int = 7, limite: int = 20) -> dict[str, Any]:
         """Convocatorias publicadas en los últimos días."""
-        return _safe(
+        return _respond(
             lambda: _nuevas(dias, limite)
         )
 
@@ -71,36 +131,36 @@ def _build() -> Any:
         limite: int = 20,
     ) -> dict[str, Any]:
         """Busca convocatorias por texto, grupo, provincia u organismo."""
-        return _safe(
+        return _respond(
             lambda: _buscar(texto, grupo, provincia, comunidad, organismo, abiertas, limite)
         )
 
     @server.tool()
     def oposiciones_detalle(referencia: str) -> dict[str, Any]:
         """Ficha completa de una convocatoria."""
-        return _safe(lambda: _detalle(referencia))
+        return _respond(lambda: _detalle(referencia))
 
     @server.tool()
     def oposiciones_plazos(dias: int = 30, limite: int = 20) -> dict[str, Any]:
         """Convocatorias con inscripción abierta."""
-        return _safe(lambda: _plazos(dias, limite))
+        return _respond(lambda: _plazos(dias, limite))
 
     @server.tool()
     def oposiciones_calendario(dias: int = 90) -> dict[str, Any]:
         """Próximos cierres de inscripción agrupados por mes."""
-        return _safe(lambda: _calendario(dias))
+        return _respond(lambda: _calendario(dias))
 
     @server.tool()
     def oposiciones_analizar(
         referencia: str | None = None, pdf_url: str | None = None
     ) -> dict[str, Any]:
         """Extrae requisitos de una convocatoria o de un PDF."""
-        return _safe(lambda: _analizar(referencia, pdf_url))
+        return _respond(lambda: _analizar(referencia, pdf_url))
 
     @server.tool()
     def oposiciones_comparar(a: str, b: str) -> dict[str, Any]:
         """Compara dos convocatorias campo a campo."""
-        return _safe(lambda: _comparar(a, b))
+        return _respond(lambda: _comparar(a, b))
 
     @server.tool()
     def oposiciones_stats(
@@ -109,12 +169,12 @@ def _build() -> Any:
         hasta: str | None = None,
     ) -> dict[str, Any]:
         """Estadísticas de convocatorias y plazas."""
-        return _safe(lambda: _stats(por, desde, hasta))
+        return _respond(lambda: _stats(por, desde, hasta))
 
     @server.tool()
     def oposiciones_favoritos_listar() -> dict[str, Any]:
         """Lista los favoritos guardados, con su estado actual."""
-        return _safe(lambda: _favoritos())
+        return _respond(lambda: _favoritos())
 
     return server
 
@@ -152,10 +212,11 @@ def _buscar(
     abiertas: bool,
     limite: int,
 ) -> dict[str, Any]:
+    code = _grupo(grupo)
     index = _index()
     records, total = index.search(
         texto=texto,
-        grupo=grupo.upper() if grupo else None,
+        grupo=code,
         provincia=provincia,
         comunidad=comunidad,
         organismo=organismo,
@@ -163,23 +224,11 @@ def _buscar(
         tipo="convocatoria",
         limit=max(1, min(limite, 100)),
     )
-    payload: dict[str, Any] = {
-        "convocatorias": _compact(records),
-        "count": len(records),
-        "total": total,
-    }
-    aviso = grupo_filtro(grupo)[1]
-    if aviso:
-        payload["avisos"] = [aviso]
-    return payload
+    return {"convocatorias": _compact(records), "count": len(records), "total": total}
 
 
 def _detalle(referencia: str) -> dict[str, Any]:
-    index = _index()
-    record = index.get(referencia) or index.get_by_boe(referencia)
-    if record is None:
-        return {"error": {"type": "not_found", "message": referencia}}
-    record = refresh_states(record)
+    record = _record(_index(), referencia)
     record.pop("raw", None)
     return record
 
@@ -215,11 +264,7 @@ def _analizar(referencia: str | None, pdf_url: str | None) -> dict[str, Any]:
 
     state = _state()
     if referencia:
-        index = _index()
-        record = index.get(referencia) or index.get_by_boe(referencia)
-        if record is None:
-            return {"error": {"type": "not_found", "message": referencia}}
-        return _from_record(state, record, texto=False)
+        return _from_record(state, _record(_index(), referencia), texto=False)
     if pdf_url:
         if boe.extract_boe_id(pdf_url):
             from .commands.analizar import _from_boe
@@ -233,19 +278,15 @@ def _analizar(referencia: str | None, pdf_url: str | None) -> dict[str, Any]:
         payload = pdf_provider.analyze_pdf(path)
         payload["fuente"] = {"tipo": "pdf", "url": pdf_url, "ruta": str(path)}
         return payload
-    return {"error": {"type": "usage", "message": "indica referencia o pdf_url"}}
+    raise UsageError("indica referencia o pdf_url")
 
 
 def _comparar(a: str, b: str) -> dict[str, Any]:
     from .commands.comparar import _summary, _value
 
     index = _index()
-    first = index.get(a) or index.get_by_boe(a)
-    second = index.get(b) or index.get_by_boe(b)
-    if first is None or second is None:
-        return {"error": {"type": "not_found", "message": "alguna referencia no existe"}}
-    first = refresh_states(first)
-    second = refresh_states(second)
+    first = _record(index, a)
+    second = _record(index, b)
     fields = (
         "titulo",
         "organismo",
@@ -277,6 +318,10 @@ def _comparar(a: str, b: str) -> dict[str, Any]:
 
 
 def _stats(por: str, desde: str | None, hasta: str | None) -> dict[str, Any]:
+    if por not in config.STATS_FIELDS:
+        raise UsageError("por debe ser uno de: " + ", ".join(sorted(config.STATS_FIELDS)))
+    desde = _fecha(desde, "desde")
+    hasta = _fecha(hasta, "hasta")
     index = _index()
     result = index.stats(por=por, desde=desde, hasta=hasta, tipo="convocatoria")
     return {"por": por, "periodo": {"desde": desde, "hasta": hasta}, **result}
@@ -295,7 +340,6 @@ def _favoritos() -> dict[str, Any]:
             "en_indice": record is not None,
         }
         if record:
-            record = refresh_states(record)
             row.update(
                 {
                     "titulo": record.get("titulo"),
@@ -314,7 +358,7 @@ def main() -> None:
         server = _build()
     except ImportError:
         print(
-            "El servidor MCP requiere el extra opcional: " + config.MCP_INSTALL,
+            "El servidor MCP requiere mcp 2.x (extra opcional): " + config.MCP_INSTALL,
             file=sys.stderr,
         )
         raise SystemExit(1) from None

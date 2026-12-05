@@ -81,6 +81,8 @@ class UpstreamError(OposicionesError):
 
 
 class OfflineError(UpstreamError):
+    error_type = "offline"
+
     def __init__(self, message: str | None = None, **kwargs: Any) -> None:
         super().__init__(
             message or "modo offline: no hay una copia en cache para este dato", **kwargs

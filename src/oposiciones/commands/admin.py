@@ -37,7 +37,8 @@ def _doctor_payload(state: Any, check: bool, audit: bool) -> dict[str, Any]:
     except ImportError:
         payload["pdf"] = False
     try:
-        import mcp  # noqa: F401
+        # El servidor usa la API de mcp 2.x; con mcp 1.x no arrancaría.
+        import mcp.server.mcpserver  # noqa: F401
 
         payload["mcp"] = True
     except ImportError:

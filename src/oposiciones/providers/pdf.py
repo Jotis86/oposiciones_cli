@@ -46,11 +46,15 @@ _GRUPO_CTX = re.compile(
 # Sin contexto solo se aceptan códigos de dos caracteres: una "B" suelta es casi siempre un
 # anexo, un apartado o el permiso de conducir.
 _GRUPO_SUELTO = re.compile(r"\b(A1|A2|C1|C2)\b")
+# Importe en formato español: "15,50", "1.234,56", "1.500", "30". La negación de detrás
+# evita empezar a mitad de un número.
+_IMPORTE = r"(?<![\d.,])(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)"
 _TASA = re.compile(
-    r"(?:tasa|derechos?\s+de\s+examen)[^.]{0,140}?(\d+[.,]\d{1,2})\s*(?:€|euros?)",
+    r"(?:tasa|derechos?\s+de\s+examen)[^.]{0,140}?" + _IMPORTE + r"\s*(?:€|euros?\b)",
     re.IGNORECASE,
 )
-_EUROS = re.compile(r"(\d+[.,]\d{1,2})\s*(?:€|euros?)", re.IGNORECASE)
+_EUROS = re.compile(_IMPORTE + r"\s*(?:€|euros?\b)", re.IGNORECASE)
+_MILES = re.compile(r"\d{1,3}(?:\.\d{3})+")
 _ORGANISMO = re.compile(
     r"((?:Ayuntamiento|Diputaci[oó]n|Consejer[ií]a|Ministerio|Universidad|Servicio|"
     r"Agencia|Gobierno|Consorcio|Fundaci[oó]n|Instituto|Entidad)\s+[^.;\n]{3,90})",
@@ -353,19 +357,38 @@ def _extract_organismo(sentences: list[str], record: dict[str, Any] | None) -> d
     return None
 
 
+def _importe(raw: str) -> float:
+    """Convierte un importe en formato español a número: "1.234,56" -> 1234.56."""
+    if "," in raw:
+        raw = raw.replace(".", "").replace(",", ".")
+    elif _MILES.fullmatch(raw):
+        raw = raw.replace(".", "")
+    return round(float(raw), 2)
+
+
+def _sentence_around(text: str, start: int, end: int) -> str:
+    """Frase (o frases) del texto que contienen el tramo ``start:end``."""
+    left = 0
+    for boundary in _SENTENCE_SPLIT.finditer(text, 0, start):
+        left = boundary.end()
+    right = _SENTENCE_SPLIT.search(text, end)
+    return text[left : right.start() if right else len(text)].strip()
+
+
 def _extract_tasa(sentences: list[str], text: str) -> dict[str, Any] | None:
+    """Tasa de examen como número (euros), con la frase completa como evidencia."""
     match = _TASA.search(text)
     if match:
         return _field(
-            match.group(1).replace(",", "."),
+            _importe(match.group(1)),
             0.8,
-            text[max(0, match.start() - 120) : match.end() + 40],
+            _sentence_around(text, match.start(), match.end()),
         )
     for sentence in sentences:
         if "tasa" in norm(sentence) or "derechos de examen" in norm(sentence):
             amount = _EUROS.search(sentence)
             if amount:
-                return _field(amount.group(1).replace(",", "."), 0.6, sentence)
+                return _field(_importe(amount.group(1)), 0.6, sentence)
     return None
 
 

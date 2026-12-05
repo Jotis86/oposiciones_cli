@@ -35,7 +35,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-mcp = ["mcp>=1.0"]
+mcp = ["mcp>=2,<3"]
 pdf = ["pypdf>=5.0"]
 
 [project.urls]
@@ -94,7 +94,6 @@ select = ["E4", "E7", "E9", "F", "I", "B"]
 [tool.coverage.run]
 branch = true
 source = ["oposiciones"]
-omit = ["src/oposiciones/mcp.py"]
 
 [tool.coverage.report]
 show_missing = true

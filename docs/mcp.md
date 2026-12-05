@@ -15,6 +15,9 @@ oposiciones mcp
 
 Si el paquete está publicado en PyPI: `uv tool install 'oposiciones-cli[mcp]'`.
 
+Requiere `mcp` 2.x. `oposiciones doctor` indica `"mcp": true` solo si está instalada una
+versión compatible.
+
 También puedes usar el ejecutable `oposiciones-mcp`.
 
 ## Claude Desktop
@@ -67,4 +70,21 @@ El agente llama a `oposiciones_detalle("223601")` y responde con `cierre` y `dia
 - No incluye el texto completo salvo en `oposiciones_analizar`; para leer las bases, usa el
   enlace oficial.
 - La primera llamada puede tardar si hay que descargar y construir el índice.
-- Si la fuente falla, el servidor usa la copia local y lo indica en `source.stale`.
+- Si la fuente falla, el servidor usa la copia local y lo indica en `avisos`.
+
+## Errores y avisos
+
+Los errores se devuelven con `isError: true`. El error va en `structuredContent` y el mismo
+JSON como texto, con el formato de la CLI:
+
+```json
+{"error": {"type": "not_found", "message": "no hay ninguna convocatoria con referencia 1", "exit_code": 4}}
+```
+
+Tipos: `usage` (argumento inválido: `grupo`, `por`, fechas no ISO), `not_found`,
+`upstream_unavailable`, `blocked`, `offline`, `api_changed` e `internal`. Los errores internos
+solo incluyen el tipo de excepción, nunca rutas ni contenido.
+
+Lo que en la CLI sale por stderr (índice construido con una copia antigua, grupo B filtrado
+como C1...) se devuelve en una lista `avisos` en el propio resultado, porque el agente no ve
+stderr.

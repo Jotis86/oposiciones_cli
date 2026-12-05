@@ -25,7 +25,7 @@
 | `plazo` | “N días hábiles/naturales”, “N meses” o “hasta el ... de ... de ...”. Los meses no se pasan a días: se devuelve `meses` con `dias: null` y `tipo: "fecha a fecha"` (art. 30.4 Ley 39/2015) |
 | `grupo` | “grupo/subgrupo X” en el texto; si no, ficha del PAG; si no, A1/A2/C1/C2 suelto; si no, inferido de la titulación. Una “B” sin “grupo” delante nunca cuenta |
 | `titulacion` | La frase con más señales de titulación (“título”, “titulación”, “graduado”, “bachiller”...); a igualdad, la primera. Se descartan el permiso de conducir, certificados, el nombre de la plaza y la documentación a aportar. Si no hay ninguna, ficha del PAG |
-| `tasa` | “tasa” o “derechos de examen” + importe en euros |
+| `tasa` | “tasa” o “derechos de examen” + importe en euros. `valor` es un número (`15.5`), interpretado en formato español (“1.234,56” → `1234.56`, “30 €” → `30.0`); la evidencia es la frase completa |
 | `requisitos` | Frases con nacionalidad, edad, titulación, habilitación, experiencia... |
 | `pruebas` | Frases con fase de oposición, concurso-oposición, ejercicio, entrevista... |
 | `observaciones` | Frases con “observaciones”, “nota informativa” o “advertencia” |
