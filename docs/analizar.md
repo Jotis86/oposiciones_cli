@@ -34,7 +34,8 @@
 ## Precisión medida
 
 Auditoría con 50 convocatorias reales del BOE (diciembre de 2026) y control con otras 30 que
-no se usaron para ajustar las reglas:
+no se usaron para ajustar las reglas. Se repite con `./scripts/auditar.sh` (los casos están en
+`tests/auditoria/casos.json`; los textos se descargan del BOE la primera vez):
 
 | Campo | Con `--referencia` | Sin ficha (`--pdf`), documentos de una plaza |
 | --- | --- | --- |

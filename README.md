@@ -43,6 +43,7 @@ Para desarrollo:
 ./scripts/sync.sh
 ./scripts/run.sh --help
 ./scripts/check.sh
+./scripts/auditar.sh      # precisión de `analizar` con 84 convocatorias reales (usa red)
 ```
 
 ## Todos los comandos

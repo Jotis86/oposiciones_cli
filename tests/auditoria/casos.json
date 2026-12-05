@@ -1,0 +1,2898 @@
+{
+ "descripcion": "Casos de la auditoría de precisión de `analizar` (diciembre de 2026). Solo referencias, una ficha mínima del PAG y los valores esperados: los textos se descargan del BOE al auditar. `verificado`: comprobado contra el PAG o a mano; un cambio es un error. `regresion`: salida del código sin verificar; un cambio se señala para revisarlo.",
+ "fecha": "2026-12-05",
+ "conocidos": [
+  {
+   "referencia": "221097",
+   "campo": "sin_ficha_plazas",
+   "motivo": "el texto dice 'dos plazas' de acceso libre y el PAG cuenta 3 en total; sin ficha no hay forma de saber el total"
+  }
+ ],
+ "casos": [
+  {
+   "referencia": "218579",
+   "boe_id": "BOE-A-2026-85",
+   "ambito": "NACIONAL",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "GESTIÓN PROCESAL Y ADMINISTRATIVA",
+    "organismo": "Ministerio de la Presidencia, Justicia y Relaciones con las Cortes",
+    "grupo_codigo": "A2",
+    "titulacion": "Licenciado, Grado, Diplomado Universitario, Ingeniero Técnico, Arquitecto Técnico o equivalentes",
+    "via": "PROMOCIÓN INTERNA",
+    "viagrupo": "PROMOCIÓN INTERNA",
+    "plazas": {
+     "convocadas": 363,
+     "libres": 0,
+     "internas": 327,
+     "discapacidad_general": 36,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "La presentación de la solicitud electrónica se realizará en el plazo de veinte días hábiles contados a partir del siguiente al de la publicación de la presente orden en el Boletín Oficial del Estado"
+   },
+   "verificado": {
+    "plazas": 363,
+    "grupo": "A2",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "tasa": 11.67,
+    "temario": 35,
+    "sin_ficha_plazas": 363,
+    "sin_ficha_grupo": "A2"
+   },
+   "regresion": {}
+  },
+  {
+   "referencia": "214310",
+   "boe_id": "BOE-A-2025-7051",
+   "ambito": "NACIONAL",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "Cardiología",
+    "organismo": "Ministerio de Sanidad",
+    "grupo_codigo": "A1",
+    "titulacion": "Especialista en Ciencias de la Salud: Cardiología",
+    "via": "ESTATUTARIA",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 3,
+     "libres": 3,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "Veinte días hábiles contados a partir del día siguiente al de la fecha de publicación de esta convocatoria en el «Boletín Oficial del Estado», excluyéndose del cómputo los sábados, domingos y días declarados festivos"
+   },
+   "verificado": {
+    "plazas": 3,
+    "grupo": "A1",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "tasa": null,
+    "temario": 73,
+    "sin_ficha_plazas": 3,
+    "sin_ficha_grupo": "A1"
+   },
+   "regresion": {}
+  },
+  {
+   "referencia": "222686",
+   "boe_id": "BOE-A-2026-20768",
+   "ambito": "NACIONAL",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "Auxiliar de la función administrativa",
+    "organismo": "Ministerio de Sanidad",
+    "grupo_codigo": "C2",
+    "titulacion": "Graduado en Educación Secundaria Obligatoria, Formación Profesional de Grado Medio, o equivalente",
+    "via": "ESTATUTARIA",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 31,
+     "libres": 27,
+     "internas": 0,
+     "discapacidad_general": 4,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": ""
+   },
+   "verificado": {
+    "plazas": 31,
+    "grupo": "C2",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "tasa": null,
+    "sin_ficha_plazas": 31,
+    "sin_ficha_grupo": "C2"
+   },
+   "regresion": {
+    "temario": 34
+   }
+  },
+  {
+   "referencia": "221893",
+   "boe_id": "BOE-A-2026-16036",
+   "ambito": "NACIONAL",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "UJIERES DE LAS CORTES GENERALES",
+    "organismo": "Cortes Generales",
+    "grupo_codigo": "C2",
+    "titulacion": "Título de Graduado/a en Educación Secundaria Obligatoria o equivalente.",
+    "via": "INGRESO LIBRE",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 40,
+     "libres": 36,
+     "internas": 0,
+     "discapacidad_general": 4,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "Las solicitudes para tomar parte en la oposición se presentarán en el plazo de quince días hábiles, contados desde las 10:00 horas del día siguiente al de la publicación de la presente convocatoria en el «Boletín Oficial del Estado»."
+   },
+   "verificado": {
+    "plazas": 40,
+    "grupo": "C2",
+    "plazo": {
+     "dias": 15,
+     "tipo": "hábiles"
+    },
+    "tasa": 15.0,
+    "temario": 17,
+    "sin_ficha_plazas": 40,
+    "sin_ficha_grupo": "C2"
+   },
+   "regresion": {}
+  },
+  {
+   "referencia": "222842",
+   "boe_id": "BOE-A-2026-21822",
+   "ambito": "NACIONAL",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "Farmacia de las Instituciones Sanitarias.",
+    "organismo": "Ministerio de Sanidad",
+    "grupo_codigo": "C2",
+    "titulacion": "Formación Profesional de Grado Medio de Técnico en Farmacia y Parafarmacia o titulación de contenido equivalente.",
+    "via": "ESTATUTARIA",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 1,
+     "libres": 1,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": ""
+   },
+   "verificado": {
+    "plazas": 1,
+    "grupo": "C2",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "tasa": null,
+    "sin_ficha_plazas": 1,
+    "sin_ficha_grupo": "C2"
+   },
+   "regresion": {
+    "temario": 33
+   }
+  },
+  {
+   "referencia": "218028",
+   "boe_id": "BOE-A-2025-25722",
+   "ambito": "NACIONAL",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "NACIONAL VETERINARIO",
+    "organismo": "Ministerio de Agricultura, Pesca y Alimentación",
+    "grupo_codigo": "A1",
+    "titulacion": "Licenciado/a en Veterinaria o Grado en Veterinaria",
+    "via": "INGRESO LIBRE",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 67,
+     "libres": 59,
+     "internas": 0,
+     "discapacidad_general": 8,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "Plazo de presentación de solicitudes de veinte días hábiles contados a partir del día siguiente al de la fecha de publicación de esta convocatoria en el «Boletín Oficial del Estado»."
+   },
+   "verificado": {
+    "plazas": 67,
+    "grupo": "A1",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "tasa": 31.1,
+    "temario": 140,
+    "sin_ficha_plazas": 67,
+    "sin_ficha_grupo": "A1"
+   },
+   "regresion": {}
+  },
+  {
+   "referencia": "219348",
+   "boe_id": "BOE-A-2026-5589",
+   "ambito": "NACIONAL",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "TÉCNICO AUXILIAR DE BIBLIOTECA",
+    "organismo": "Universidad Nacional de Educación a Distancia",
+    "grupo_codigo": "C1",
+    "titulacion": "Título de Bachiller o Técnico.",
+    "via": "INGRESO LIBRE",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 10,
+     "libres": 9,
+     "internas": 0,
+     "discapacidad_general": 1,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": ""
+   },
+   "verificado": {
+    "plazas": 10,
+    "grupo": "C1",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "tasa": 20.0,
+    "sin_ficha_plazas": 10,
+    "sin_ficha_grupo": "C1"
+   },
+   "regresion": {
+    "temario": 28
+   }
+  },
+  {
+   "referencia": "222993",
+   "boe_id": "BOE-A-2026-22648",
+   "ambito": "NACIONAL",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "DIETISTA Y NUTRICIONISTA",
+    "organismo": "Ministerio de Sanidad",
+    "grupo_codigo": "A2",
+    "titulacion": "Grado en Nutrición Humana y Dietética o titulación equivalente",
+    "via": "ESTATUTARIA",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 1,
+     "libres": 1,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": ""
+   },
+   "verificado": {
+    "plazas": 1,
+    "grupo": "A2",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "tasa": null,
+    "temario": 57,
+    "sin_ficha_plazas": 1,
+    "sin_ficha_grupo": "A2"
+   },
+   "regresion": {}
+  },
+  {
+   "referencia": "218490",
+   "boe_id": "BOE-A-2025-27054",
+   "ambito": "NACIONAL",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "TRAMITACIÓN PROCESAL Y ADMINISTRATIVA",
+    "organismo": "Ministerio de la Presidencia, Justicia y Relaciones con las Cortes",
+    "grupo_codigo": "C1",
+    "titulacion": "Bachillerato o equivalente",
+    "via": "PROMOCIÓN INTERNA",
+    "viagrupo": "PROMOCIÓN INTERNA",
+    "plazas": {
+     "convocadas": 578,
+     "libres": 0,
+     "internas": 520,
+     "discapacidad_general": 58,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "Veinte días hábiles contados a partir del siguiente al de la publicación de la presente orden en el «Boletín Oficial del Estado»"
+   },
+   "verificado": {
+    "plazas": 578,
+    "grupo": "C1",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "tasa": 7.79,
+    "temario": 20,
+    "sin_ficha_plazas": 578,
+    "sin_ficha_grupo": "C1"
+   },
+   "regresion": {}
+  },
+  {
+   "referencia": "220294",
+   "boe_id": "BOE-A-2026-10452",
+   "ambito": "NACIONAL",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "Segundo Oficial de Puente",
+    "organismo": "Ministerio de Inclusión, Seguridad Social y Migraciones",
+    "grupo_codigo": "A2",
+    "titulacion": "Licenciatura, Grado, Diplomatura o Equivalente",
+    "via": "CONTRATACIÓN FIJA",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 3,
+     "libres": 3,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": ""
+   },
+   "verificado": {
+    "plazas": 3,
+    "grupo": "A2",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "tasa": null,
+    "temario": 46
+   },
+   "regresion": {}
+  },
+  {
+   "referencia": "220344",
+   "boe_id": "BOE-A-2026-10613",
+   "ambito": "NACIONAL",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "Neurología",
+    "organismo": "Ministerio de Sanidad",
+    "grupo_codigo": "A1",
+    "titulacion": "Título de Médico/a Especialista en Neurología",
+    "via": "ESTATUTARIA",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 3,
+     "libres": 3,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": ""
+   },
+   "verificado": {
+    "plazas": 3,
+    "grupo": "A1",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "tasa": null
+   },
+   "regresion": {
+    "temario": null
+   }
+  },
+  {
+   "referencia": "218165",
+   "boe_id": "BOE-A-2025-26262",
+   "ambito": "NACIONAL",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "GENERAL AUXILIAR DE LA ADMINISTRACIÓN DEL ESTADO",
+    "organismo": "Ministerio para la Transformación Digital y de la Función Pública",
+    "grupo_codigo": "C2",
+    "titulacion": "Graduado en Educación Secundaria Obligatoria o equivalente",
+    "via": "INGRESO LIBRE",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 1700,
+     "libres": 1544,
+     "internas": 0,
+     "discapacidad_general": 156,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "Las personas interesadas dispondrán de un plazo de presentación de solicitudes de veinte días hábiles contados a partir del día siguiente al de la fecha de publicación de esta convocatoria en el Boletín Oficial del Estado"
+   },
+   "verificado": {
+    "plazas": 1700,
+    "grupo": "C2",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "tasa": 11.66
+   },
+   "regresion": {
+    "temario": null
+   }
+  },
+  {
+   "referencia": "218512",
+   "boe_id": "BOE-A-2025-27064",
+   "ambito": "NACIONAL",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "SUBINSPECTORES LABORALES. ESCALA DE EMPLEO Y SEGURIDAD SOCIAL",
+    "organismo": "Ministerio de Trabajo y Economía Social",
+    "grupo_codigo": "A2",
+    "titulacion": "Graduado adscrito a la rama del conocimiento de ciencias sociales y jurídicas",
+    "via": "PROMOCIÓN INTERNA",
+    "viagrupo": "PROMOCIÓN INTERNA",
+    "plazas": {
+     "convocadas": 20,
+     "libres": 0,
+     "internas": 19,
+     "discapacidad_general": 1,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "Veinte días hábiles contados a partir del día siguiente al de la fecha de publicación de esta convocatoria en el «Boletín Oficial del Estado»"
+   },
+   "verificado": {
+    "plazas": 20,
+    "grupo": "A2",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "tasa": 23.33,
+    "temario": 96
+   },
+   "regresion": {}
+  },
+  {
+   "referencia": "218520",
+   "boe_id": "BOE-A-2025-27068",
+   "ambito": "NACIONAL",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "GESTIÓN DE LA ADMINISTRACIÓN DE LA SEGURIDAD SOCIAL - ESPECIALIDAD AUDITORÍA Y CONTABILIDAD",
+    "organismo": "Ministerio de Inclusión, Seguridad Social y Migraciones",
+    "grupo_codigo": "A2",
+    "titulacion": "Ingeniero Técnico, Diplomado Universitario, Arquitecto Técnico o Grado",
+    "via": "PROMOCIÓN INTERNA",
+    "viagrupo": "PROMOCIÓN INTERNA",
+    "plazas": {
+     "convocadas": 34,
+     "libres": 0,
+     "internas": 32,
+     "discapacidad_general": 2,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "veinte días hábiles contados a partir del día siguiente al de la fecha de publicación de esta convocatoria en el «Boletín Oficial del Estado»."
+   },
+   "verificado": {
+    "plazas": 34,
+    "grupo": "A2",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "tasa": 23.33,
+    "temario": 69
+   },
+   "regresion": {}
+  },
+  {
+   "referencia": "218684",
+   "boe_id": "BOE-A-2026-795",
+   "ambito": "NACIONAL",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "FACULTATIVO",
+    "organismo": "Ministerio del Interior",
+    "grupo_codigo": "A1",
+    "titulacion": "Ver la titulación especifica en la convocatoria.",
+    "via": "PROMOCIÓN INTERNA",
+    "viagrupo": "PROMOCIÓN INTERNA",
+    "plazas": {
+     "convocadas": 31,
+     "libres": 0,
+     "internas": 31,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "Quince días hábiles contados a partir del día siguiente al de la publicación de la presente resolución en el «Boletín Oficial del Estado»."
+   },
+   "verificado": {
+    "plazas": 31,
+    "grupo": "A1",
+    "plazo": {
+     "dias": 15,
+     "tipo": "hábiles"
+    },
+    "tasa": 31.1,
+    "temario": [
+     29,
+     44
+    ]
+   },
+   "regresion": {}
+  },
+  {
+   "referencia": "221423",
+   "boe_id": "BOE-A-2026-14911",
+   "ambito": "NACIONAL",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "M2 CONSERVACION Y RESTAURACION DE BIENES CULTURALES PROGRAMA PINTURA",
+    "organismo": "Ministerio de Cultura",
+    "grupo_codigo": "A2",
+    "titulacion": "Diplomatura en Conservación y Restauración de Bienes Culturales o Grado en Conservación y Restauración de Bienes Culturales.",
+    "via": "PROMOCIÓN INTERNA",
+    "viagrupo": "PROMOCIÓN INTERNA",
+    "plazas": {
+     "convocadas": 4,
+     "libres": 0,
+     "internas": 3,
+     "discapacidad_general": 1,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": ""
+   },
+   "verificado": {
+    "plazas": 4,
+    "grupo": "A2",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "tasa": null
+   },
+   "regresion": {
+    "temario": null
+   }
+  },
+  {
+   "referencia": "219856",
+   "boe_id": "BOE-A-2026-8619",
+   "ambito": "NACIONAL",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "Especialidad Enfermería",
+    "organismo": "Ministerio de Defensa",
+    "grupo_codigo": "A2",
+    "titulacion": "Ver en la convocatoria",
+    "via": "MILITAR",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 45,
+     "libres": 45,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": ""
+   },
+   "verificado": {
+    "plazas": 45,
+    "grupo": "A2",
+    "plazo": {
+     "dias": 20,
+     "tipo": "naturales"
+    },
+    "tasa": null
+   },
+   "regresion": {
+    "temario": null
+   }
+  },
+  {
+   "referencia": "221715",
+   "boe_id": "BOE-A-2026-15060",
+   "ambito": "NACIONAL",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "E2 AGROPECUARIO,FORESTAL Y DEL MEDIO NATURAL AGRARIA",
+    "organismo": "Ministerio para la Transición Ecológica y el Reto Demográfico",
+    "grupo_codigo": "C1",
+    "titulacion": "Técnico en Aprovechamiento y Conservación del Medio Natural (Real Decreto 1071/2012, de 13 de julio) o Técnico en Producción Agropecuaria (Real Decreto 1634/2009, de 30 de octubre) o Técnico en Jardinería y Floristería (Real Decreto 1129/2010, de 10 de septiembre)",
+    "via": "PROMOCIÓN INTERNA",
+    "viagrupo": "PROMOCIÓN INTERNA",
+    "plazas": {
+     "convocadas": 16,
+     "libres": 0,
+     "internas": 14,
+     "discapacidad_general": 2,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": ""
+   },
+   "verificado": {
+    "plazas": 16,
+    "grupo": "C1",
+    "plazo": null,
+    "tasa": null
+   },
+   "regresion": {
+    "temario": null
+   }
+  },
+  {
+   "referencia": "222103",
+   "boe_id": "BOE-A-2026-17799",
+   "ambito": "LOCAL",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "POLICÍA LOCAL",
+    "organismo": "Ayuntamiento de Guadalajara",
+    "grupo_codigo": "C1",
+    "titulacion": "Bachiller, Técnico o equivalente",
+    "via": "INGRESO LIBRE",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 5,
+     "libres": 5,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "El plazo de presentación de solicitudes será de veinte días hábiles a contar desde el siguiente al de la publicación de esta resolución en el «Boletín Oficial del Estado»."
+   },
+   "verificado": {
+    "plazas": 5,
+    "grupo": "C1",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "tasa": null,
+    "sin_ficha_plazas": 5,
+    "sin_ficha_grupo": "C1"
+   },
+   "regresion": {
+    "temario": null
+   }
+  },
+  {
+   "referencia": "218773",
+   "boe_id": "BOE-A-2026-1596",
+   "ambito": "LOCAL",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "INGENIERO INDUSTRIAL",
+    "organismo": "Ayuntamiento de Santa Cruz de Tenerife",
+    "grupo_codigo": "A1",
+    "titulacion": "Estar en posesión del título académico de Ingeniero/a Industrial o título universitario de Máster correspondiente",
+    "via": "INGRESO LIBRE",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 2,
+     "libres": 2,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": ""
+   },
+   "verificado": {
+    "plazas": 2,
+    "grupo": "A1",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "tasa": null,
+    "sin_ficha_plazas": 2,
+    "sin_ficha_grupo": "A1"
+   },
+   "regresion": {
+    "temario": null
+   }
+  },
+  {
+   "referencia": "217851",
+   "boe_id": "BOE-A-2025-24632",
+   "ambito": "LOCAL",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "Técnico/a especialista en actividades deportivas",
+    "organismo": "Universidad de Santiago de Compostela",
+    "grupo_codigo": "C1",
+    "titulacion": "bachiller o técnico, o equivalentes",
+    "via": "CONTRATACIÓN FIJA",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 2,
+     "libres": 2,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "El plazo de presentación de solicitudes es de veinte días naturales, contados a partir del siguiente al de la publicación de este anuncio en el Boletín Oficial del Estado"
+   },
+   "verificado": {
+    "plazas": 2,
+    "grupo": "C1",
+    "plazo": {
+     "dias": 20,
+     "tipo": "naturales"
+    },
+    "tasa": null,
+    "sin_ficha_plazas": 2,
+    "sin_ficha_grupo": "C1"
+   },
+   "regresion": {
+    "temario": null
+   }
+  },
+  {
+   "referencia": "217809",
+   "boe_id": "BOE-A-2025-24383",
+   "ambito": "LOCAL",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "Coordinador/a de Juventud",
+    "organismo": "Ayuntamiento de Cáceres",
+    "grupo_codigo": "A2",
+    "titulacion": "Enseñanzas universitarias oficiales o haber superado 180 créditos de los tres primeros cursos completos o el primer ciclo de una Licenciatura, Ingeniería o Arquitectura, a excepción, en este caso, de las titulaciones que habiliten para el ejercicio de una profesión.",
+    "via": "INGRESO LIBRE",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 1,
+     "libres": 1,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "Veinte días hábiles a contar desde el siguiente al de la publicación de esta resolución en el «Boletín Oficial del Estado»"
+   },
+   "verificado": {
+    "plazas": 1,
+    "grupo": "A2",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "tasa": null,
+    "sin_ficha_plazas": 1,
+    "sin_ficha_grupo": "A2"
+   },
+   "regresion": {
+    "temario": null
+   }
+  },
+  {
+   "referencia": "213775",
+   "boe_id": "BOE-A-2025-3895",
+   "ambito": "LOCAL",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "TÉCNICOS DE ADMINISTRACIÓN GENERAL",
+    "organismo": "Consejería de Hacienda, Transición Económica y Transformación Digital",
+    "grupo_codigo": "A1",
+    "titulacion": "grado en Derecho, Empresariales o Ciencias Económicas, Intendente Mercantil o Actuario, o equivalente",
+    "via": "INGRESO LIBRE",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 1,
+     "libres": 1,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "El plazo de presentación de solicitudes será de veinte días hábiles a contar desde el siguiente al de la publicación de esta resolución en el Boletín Oficial del Estado"
+   },
+   "verificado": {
+    "plazas": 1,
+    "grupo": "A1",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "tasa": null,
+    "sin_ficha_plazas": 1,
+    "sin_ficha_grupo": "A1"
+   },
+   "regresion": {
+    "temario": null
+   }
+  },
+  {
+   "referencia": "220137",
+   "boe_id": "BOE-A-2026-9766",
+   "ambito": "LOCAL",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "POLICÍA LOCAL",
+    "organismo": "Ayuntamiento de Huesca",
+    "grupo_codigo": "C1",
+    "titulacion": "Bachiller, Técnico o equivalente",
+    "via": "INGRESO LIBRE",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 15,
+     "libres": 15,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": ""
+   },
+   "verificado": {
+    "plazas": 15,
+    "grupo": "C1",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "tasa": null,
+    "sin_ficha_plazas": 15,
+    "sin_ficha_grupo": "C1"
+   },
+   "regresion": {
+    "temario": null
+   }
+  },
+  {
+   "referencia": "215412",
+   "boe_id": "BOE-A-2025-12716",
+   "ambito": "LOCAL",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "Inspector/a Técnico/a de Calidad y Consumo",
+    "organismo": "Ayuntamiento de Madrid",
+    "grupo_codigo": "A2",
+    "titulacion": "Grado o Diplomado/a Universitario/a, Ingeniero/a Técnico/a, Arquitecto/a Técnico/a",
+    "via": "INGRESO LIBRE",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 14,
+     "libres": 13,
+     "internas": 0,
+     "discapacidad_general": 1,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "El plazo de presentación de solicitudes será de veinte días hábiles a contar desde el siguiente al de la publicación de esta resolución en el Boletín Oficial del Estado"
+   },
+   "verificado": {
+    "plazas": 14,
+    "grupo": "A2",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "tasa": null,
+    "sin_ficha_plazas": 14,
+    "sin_ficha_grupo": "A2"
+   },
+   "regresion": {
+    "temario": null
+   }
+  },
+  {
+   "referencia": "219672",
+   "boe_id": "BOE-A-2026-7574",
+   "ambito": "LOCAL",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "Oficial/a superior informático/a (grupo B).",
+    "organismo": "Fundación Deportiva Municipal",
+    "grupo_codigo": "C1",
+    "titulacion": "Título oficial de Técnico Superior (rama informática y comunicaciones) o equivalente.",
+    "via": "CONTRATACIÓN FIJA",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 1,
+     "libres": 1,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": ""
+   },
+   "verificado": {
+    "plazas": 1,
+    "grupo": "C1",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "tasa": null,
+    "sin_ficha_plazas": 1,
+    "sin_ficha_grupo": "C1"
+   },
+   "regresion": {
+    "temario": null
+   }
+  },
+  {
+   "referencia": "213685",
+   "boe_id": "BOE-A-2025-3572",
+   "ambito": "LOCAL",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "ANIMADOR/A SOCIOCULTURAL",
+    "organismo": "Concello de Lugo",
+    "grupo_codigo": "C2",
+    "titulacion": "Título de graduado/a en Educación Social ou equivalente e outros títulos de grao con certificado de habilitación como educador/a social.",
+    "via": "INGRESO LIBRE",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 2,
+     "libres": 2,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "El plazo de presentación de solicitudes será de veinte días hábiles a contar desde el siguiente al de la publicación de esta resolución en el «Boletín Oficial del Estado"
+   },
+   "verificado": {
+    "plazas": 2,
+    "grupo": "C2",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "tasa": null,
+    "sin_ficha_plazas": 2,
+    "sin_ficha_grupo": "C2"
+   },
+   "regresion": {
+    "temario": null
+   }
+  },
+  {
+   "referencia": "218211",
+   "boe_id": "BOE-A-2025-26254",
+   "ambito": "LOCAL",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "LOGOPEDA",
+    "organismo": "Ministerio de Defensa",
+    "grupo_codigo": "A2",
+    "titulacion": "Diplomado Universitario o Grado en Logopedia o equivalente",
+    "via": "ESTATUTARIA",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 2,
+     "libres": 2,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "Las personas interesadas dispondrán de un plazo de presentación de solicitudes de veinte días hábiles contados a partir del día siguiente al de la fecha de publicación de esta convocatoria en el Boletín Oficial del Estado"
+   },
+   "verificado": {
+    "plazas": 2,
+    "grupo": "A2",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "tasa": 23.33
+   },
+   "regresion": {
+    "temario": 50
+   }
+  },
+  {
+   "referencia": "214972",
+   "boe_id": "BOE-A-2025-10167",
+   "ambito": "LOCAL",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "ARQUITECTO TÉCNICO",
+    "organismo": "Ayuntamiento de Vitoria-Gasteiz",
+    "grupo_codigo": "A2",
+    "titulacion": "Diplomatura o Grado en Arquitectura Técnica",
+    "via": "INGRESO LIBRE",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 4,
+     "libres": 3,
+     "internas": 1,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "El plazo de presentación de solicitudes será de veinte días hábiles a contar desde el siguiente al de la publicación de esta resolución en el Boletín Oficial del Estado"
+   },
+   "verificado": {
+    "plazas": 4,
+    "grupo": "A2",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "tasa": null
+   },
+   "regresion": {
+    "temario": null
+   }
+  },
+  {
+   "referencia": "213896",
+   "boe_id": "BOE-A-2025-4785",
+   "ambito": "LOCAL",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "Operario/a de albañilería,",
+    "organismo": "Ayuntamiento de Segovia",
+    "grupo_codigo": "SIN",
+    "titulacion": "Certificado de escolaridad o certificado de estudios primarios o equivalente.",
+    "via": "INGRESO LIBRE",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 2,
+     "libres": 2,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "Veinte días hábiles a contar desde el siguiente al de la publicación de esta resolución en el «Boletín Oficial del Estado»."
+   },
+   "verificado": {
+    "plazas": 2,
+    "grupo": "SIN",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "tasa": null
+   },
+   "regresion": {
+    "temario": null
+   }
+  },
+  {
+   "referencia": "213565",
+   "boe_id": "BOE-A-2025-2720",
+   "ambito": "LOCAL",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "VIGILANTE DE TRÁFICO Y TRANSPORTES",
+    "organismo": "Ayuntamiento de Murcia",
+    "grupo_codigo": "C2",
+    "titulacion": "Graduado en Educación Secundaria Obligatoria (ESO) o equivalente",
+    "via": "INGRESO LIBRE",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 3,
+     "libres": 3,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "El plazo de presentación de solicitudes será de veinte días hábiles a contar desde el siguiente al de la publicación de esta resolución en el Boletín Oficial del Estado"
+   },
+   "verificado": {
+    "plazas": 3,
+    "grupo": "C2",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "tasa": null
+   },
+   "regresion": {
+    "temario": null
+   }
+  },
+  {
+   "referencia": "217716",
+   "boe_id": "BOE-A-2025-24309",
+   "ambito": "LOCAL",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "ECONOMISTAS",
+    "organismo": "Ayuntamiento de Granada",
+    "grupo_codigo": "A1",
+    "titulacion": "Grado o equivalente",
+    "via": "INGRESO LIBRE",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 2,
+     "libres": 2,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "El plazo de presentación de solicitudes será de diez días hábiles a contar desde el siguiente al de la publicación de esta resolución en el Boletín Oficial del Estado"
+   },
+   "verificado": {
+    "plazas": 2,
+    "grupo": "A1",
+    "plazo": {
+     "dias": 10,
+     "tipo": "hábiles"
+    },
+    "tasa": null
+   },
+   "regresion": {
+    "temario": null
+   }
+  },
+  {
+   "referencia": "222328",
+   "boe_id": "BOE-A-2026-19150",
+   "ambito": "LOCAL",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "A1",
+    "organismo": "Ayuntamiento de Zaragoza",
+    "grupo_codigo": "A1",
+    "titulacion": "Título universitario oficial de Ingeniera/o Industrial, o Máster de Ingeniería Industrial.",
+    "via": "INGRESO LIBRE",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 2,
+     "libres": 1,
+     "internas": 0,
+     "discapacidad_general": 1,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": ""
+   },
+   "verificado": {
+    "plazas": 2,
+    "grupo": "A1",
+    "plazo": {
+     "dias": 20,
+     "tipo": "naturales"
+    },
+    "tasa": null
+   },
+   "regresion": {
+    "temario": null
+   }
+  },
+  {
+   "referencia": "213713",
+   "boe_id": "BOE-A-2025-3746",
+   "ambito": "LOCAL",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "ADMINISTRATIVO",
+    "organismo": "Ayuntamiento de Zamora",
+    "grupo_codigo": "C1",
+    "titulacion": "Bachiller o técnico o equivalente",
+    "via": "INGRESO LIBRE",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 14,
+     "libres": 11,
+     "internas": 0,
+     "discapacidad_general": 3,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "Veinte días naturales a contar desde el siguiente al de la publicación de esta resolución en el «Boletín Oficial del Estado»"
+   },
+   "verificado": {
+    "plazas": 14,
+    "grupo": "C1",
+    "plazo": {
+     "dias": 20,
+     "tipo": "naturales"
+    },
+    "tasa": null
+   },
+   "regresion": {
+    "temario": null
+   }
+  },
+  {
+   "referencia": "217847",
+   "boe_id": "BOE-A-2025-24608",
+   "ambito": "LOCAL",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "TÉCNICA/O DE CALIDAD",
+    "organismo": "Ayuntamiento de Bilbao",
+    "grupo_codigo": "A1",
+    "titulacion": "Licenciatura, arquitectura, ingeniería o grado",
+    "via": "INGRESO LIBRE",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 1,
+     "libres": 1,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "El plazo de presentación de solicitudes será de veinte días hábiles a contar desde el siguiente al de la publicación de esta resolución en el Boletín Oficial del Estado"
+   },
+   "verificado": {
+    "plazas": 1,
+    "grupo": "A1",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "tasa": null
+   },
+   "regresion": {
+    "temario": null
+   }
+  },
+  {
+   "referencia": "220428",
+   "boe_id": "BOE-A-2026-11237",
+   "ambito": "LOCAL",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "Profesor/a (Flauta)",
+    "organismo": "Ayuntamiento de Donostia/San Sebastián",
+    "grupo_codigo": "A2",
+    "titulacion": "Grado en Enseñanzas Artísticas Superiores de Música, especialidades Interpretación o Pedagogía. Especialidad docente: Flauta",
+    "via": "INGRESO LIBRE",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 1,
+     "libres": 1,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": ""
+   },
+   "verificado": {
+    "plazas": 1,
+    "grupo": "A2",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "tasa": null
+   },
+   "regresion": {
+    "temario": null
+   }
+  },
+  {
+   "referencia": "213800",
+   "boe_id": "BOE-A-2025-4218",
+   "ambito": "AUTONÓMICO",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "Técnico Universitario en Innovación y Transferencia. Grupo II",
+    "organismo": "Universidad de Oviedo",
+    "grupo_codigo": "A2",
+    "titulacion": "Arquitecto Técnico, Ingeniero Técnico, Diplomado o Grado o titulación superior o equivalente",
+    "via": "CONTRATACIÓN FIJA",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 2,
+     "libres": 2,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "Quienes deseen tomar parte en estas pruebas selectivas, deberán solicitarlo mediante instancia, en el plazo de veinte días naturales contados a partir del siguiente al de la fecha de la publicación de esta convocatoria en el Boletín Oficial del Estado"
+   },
+   "verificado": {
+    "plazas": 2,
+    "grupo": "A2",
+    "plazo": {
+     "dias": 20,
+     "tipo": "naturales"
+    },
+    "tasa": 36.0,
+    "sin_ficha_plazas": 2,
+    "sin_ficha_grupo": "A2"
+   },
+   "regresion": {
+    "temario": 15
+   }
+  },
+  {
+   "referencia": "216678",
+   "boe_id": "BOE-A-2025-19395",
+   "ambito": "AUTONÓMICO",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "Técnico Especialista STOEM. Perfil formativo: Mecánico (fontanería-calefacción)",
+    "organismo": "Universidad de Jaén",
+    "grupo_codigo": "C1",
+    "titulacion": "BUP, Bachiller, Formación Profesional de Segundo Grado o equivalente",
+    "via": "CONTRATACIÓN FIJA",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 1,
+     "libres": 1,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "Veinte días hábiles, contados a partir del siguiente al del anuncio de la publicación de esta convocatoria en el «Boletín Oficial del Estado»."
+   },
+   "verificado": {
+    "plazas": 1,
+    "grupo": "C1",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "tasa": 20.0,
+    "sin_ficha_plazas": 1,
+    "sin_ficha_grupo": "C1"
+   },
+   "regresion": {
+    "temario": 18
+   }
+  },
+  {
+   "referencia": "220935",
+   "boe_id": "BOE-A-2026-13093",
+   "ambito": "AUTONÓMICO",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "Técnico/a de Laboratorio",
+    "organismo": "Universidad de Granada",
+    "grupo_codigo": "C1",
+    "titulacion": "Bachiller o Técnico, o equivalente",
+    "via": "INGRESO LIBRE",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 1,
+     "libres": 1,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": ""
+   },
+   "verificado": {
+    "plazas": 1,
+    "grupo": "C1",
+    "plazo": {
+     "dias": 15,
+     "tipo": "hábiles"
+    },
+    "tasa": null,
+    "sin_ficha_plazas": 1,
+    "sin_ficha_grupo": "C1"
+   },
+   "regresion": {
+    "temario": 22
+   }
+  },
+  {
+   "referencia": "216950",
+   "boe_id": "BOE-A-2025-21156",
+   "ambito": "AUTONÓMICO",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "GESTIÓN INFORMÁTICA",
+    "organismo": "Universidad de Granada",
+    "grupo_codigo": "A2",
+    "titulacion": "Grado, Diplomado, Ingeniero Técnico, Arquitecto Técnico, o equivalente",
+    "via": "INGRESO LIBRE",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 8,
+     "libres": 7,
+     "internas": 0,
+     "discapacidad_general": 1,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "Quince días hábiles siguientes a la publicación de esta convocatoria en el «Boletín Oficial del Estado»."
+   },
+   "verificado": {
+    "plazas": 8,
+    "grupo": "A2",
+    "plazo": {
+     "dias": 15,
+     "tipo": "hábiles"
+    },
+    "tasa": null,
+    "sin_ficha_plazas": 8,
+    "sin_ficha_grupo": "A2"
+   },
+   "regresion": {
+    "temario": 38
+   }
+  },
+  {
+   "referencia": "214008",
+   "boe_id": "BOE-A-2025-5461",
+   "ambito": "AUTONÓMICO",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "Auxiliar Técnico de Servicios, grupo IV",
+    "organismo": "Universidad de Santiago de Compostela",
+    "grupo_codigo": "C1",
+    "titulacion": "Graduado/a en educación secundaria obligatoria o titulación equivalente.",
+    "via": "CONTRATACIÓN FIJA",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 8,
+     "libres": 8,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "El plazo de presentación de solicitudes será de veinte días naturales, contados a partir del día siguiente al de la publicación del anuncio de esta convocatoria en el Boletín Oficial del Estado"
+   },
+   "verificado": {
+    "plazas": 8,
+    "grupo": "C1",
+    "plazo": {
+     "dias": 20,
+     "tipo": "naturales"
+    },
+    "tasa": null,
+    "sin_ficha_plazas": 8,
+    "sin_ficha_grupo": "C1"
+   },
+   "regresion": {
+    "temario": null
+   }
+  },
+  {
+   "referencia": "213592",
+   "boe_id": "BOE-A-2025-3350",
+   "ambito": "AUTONÓMICO",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "Ver especialidades en la convocatoria",
+    "organismo": "Consellería de Educación, Ciencia, Universidades e Formación Profesional",
+    "grupo_codigo": "A2",
+    "titulacion": "Diplomatura, arquitectura técnica, ingeniería técnica o el título de grado, licenciatura, ingeniería o arquitectura correspondiente u otros títulos de técnico superior de formación profesional declarados equivalentes, a efectos de docencia",
+    "via": "INGRESO LIBRE",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 80,
+     "libres": 70,
+     "internas": 0,
+     "discapacidad_general": 8,
+     "discapacidad_intelectual": 2
+    },
+    "plazo_info": "El plazo de presentación de solicitudes será de quince (15) días hábiles computados a partir del día siguiente al de la publicación de la presente orden en el Diario Oficial de Galicia"
+   },
+   "verificado": {
+    "plazas": 80,
+    "grupo": "A2",
+    "plazo": {
+     "dias": 15,
+     "tipo": "hábiles"
+    },
+    "tasa": null
+   },
+   "regresion": {
+    "temario": null
+   }
+  },
+  {
+   "referencia": "221611",
+   "boe_id": "BOE-A-2026-14940",
+   "ambito": "AUTONÓMICO",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "Especialidad Comedores",
+    "organismo": "Universidad de Murcia",
+    "grupo_codigo": "C1",
+    "titulacion": "Bachiller, Técnico",
+    "via": "INGRESO LIBRE",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 1,
+     "libres": 1,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "20 días hábiles"
+   },
+   "verificado": {
+    "plazas": 1,
+    "grupo": "C1",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "tasa": null
+   },
+   "regresion": {
+    "temario": null
+   }
+  },
+  {
+   "referencia": "217233",
+   "boe_id": "BOE-A-2025-22159",
+   "ambito": "AUTONÓMICO",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "Oficial de Oficio (Atención y Cuidado de Animales). Especialidad Laboratorios. Animalario, clínica veterinaria y afines.",
+    "organismo": "Universidad de León",
+    "grupo_codigo": "C2",
+    "titulacion": "Técnico, Graduado en Educación Secundaria o equivalente",
+    "via": "CONTRATACIÓN FIJA",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 1,
+     "libres": 1,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "La presentación de solicitudes se hará en el plazo de veinte días naturales, contados a partir del siguiente a la publicación de esta convocatoria en el Boletín Oficial del Estado"
+   },
+   "verificado": {
+    "plazas": 1,
+    "grupo": "C2",
+    "plazo": {
+     "dias": 20,
+     "tipo": "naturales"
+    },
+    "tasa": 30.0,
+    "temario": 21
+   },
+   "regresion": {}
+  },
+  {
+   "referencia": "217111",
+   "boe_id": "BOE-A-2025-21587",
+   "ambito": "AUTONÓMICO",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "PROFESORES ESPECIALISTAS EN SECTORES SINGULARES DE FORMACIÓN PROFESIONAL",
+    "organismo": "Departamento de Educación y Formación Profesional",
+    "grupo_codigo": "A2",
+    "titulacion": "Diplomatura, Arquitectura técnica, Ingeniería técnica o el título de Grado o Licenciatura, Ingeniería y Arquitectura, correspondiendo u otros títulos de Técnico o Técnica Superior de Formación Profesional declarados equivalentes a efectos de docencia",
+    "via": "INGRESO LIBRE",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 34,
+     "libres": 32,
+     "internas": 0,
+     "discapacidad_general": 2,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "El plazo de presentación de solicitudes es de 20 días hábiles a contar desde el día siguiente de la publicación de esta Resolución en el DOGC"
+   },
+   "verificado": {
+    "plazas": 34,
+    "grupo": "A2",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "tasa": null
+   },
+   "regresion": {
+    "temario": null
+   }
+  },
+  {
+   "referencia": "218330",
+   "boe_id": "BOE-A-2025-26418",
+   "ambito": "AUTONÓMICO",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "Administrativa con idiomas (*) C1",
+    "organismo": "Universidad de Castilla-La Mancha",
+    "grupo_codigo": "C1",
+    "titulacion": "Título de Bachiller o Técnico/a en Formación Profesional",
+    "via": "INGRESO LIBRE",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 5,
+     "libres": 5,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "Veinte días hábiles, a partir del siguiente al de la publicación de este anuncio en el «Boletín Oficial del Estado»"
+   },
+   "verificado": {
+    "plazas": 5,
+    "grupo": "C1",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "tasa": null
+   },
+   "regresion": {
+    "temario": null
+   }
+  },
+  {
+   "referencia": "219142",
+   "boe_id": "BOE-A-2026-4108",
+   "ambito": "INTERNACIONAL",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "COORDINADOR GENERAL DE LA COOPERACIÓN ESPAÑOLA",
+    "organismo": "Ministerio de Asuntos Exteriores, Unión Europea y Cooperación",
+    "grupo_codigo": "A1",
+    "titulacion": "Licenciado/a, Arquitecto/a o Ingeniero/a, o Grado (Nivel 3 del Marco Español de Cualificaciones para la Educación Superior de acuerdo con el artículo 4 del Real Decreto 1027/2011, de 15 de julio, por el que se establece el Marco Español de Cualificaciones para la Educación Superior)",
+    "via": "CONTRATACIÓN FIJA",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 2,
+     "libres": 2,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "El plazo de presentación de las solicitudes y la documentación que le acompañe será de quince días hábiles a contar desde el día siguiente al de la publicación del anuncio de esta convocatoria en el BOE"
+   },
+   "verificado": {
+    "plazas": 2,
+    "grupo": "A1",
+    "plazo": {
+     "dias": 15,
+     "tipo": "hábiles"
+    },
+    "tasa": null,
+    "sin_ficha_plazas": 2,
+    "sin_ficha_grupo": "A1"
+   },
+   "regresion": {
+    "temario": null
+   }
+  },
+  {
+   "referencia": "221290",
+   "boe_id": "BOE-A-2026-14794",
+   "ambito": "INTERNACIONAL",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "SUBESCALA DE INTERVENCION-TESORERIA. CATEGORIA DE ENTRADA. FUNCIONARIOS DE ADMINISTRACION LOCAL CON HABILITACION DE CARACTER NACIONAL",
+    "organismo": "Ministerio para la Transformación Digital y de la Función Pública",
+    "grupo_codigo": "A1",
+    "titulacion": "Licenciado/a, Ingeniero/a, Arquitecto/a o Graduado/a",
+    "via": "PROMOCIÓN INTERNA",
+    "viagrupo": "PROMOCIÓN INTERNA",
+    "plazas": {
+     "convocadas": 340,
+     "libres": 317,
+     "internas": 0,
+     "discapacidad_general": 23,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "veinte días hábiles"
+   },
+   "verificado": {
+    "plazas": 340,
+    "grupo": "A1",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "tasa": 15.55,
+    "sin_ficha_plazas": 340,
+    "sin_ficha_grupo": "A1"
+   },
+   "regresion": {
+    "temario": null
+   }
+  },
+  {
+   "referencia": "220269",
+   "boe_id": "BOE-A-2026-10349",
+   "ambito": "INTERNACIONAL",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "Especialidades Seguridad en el Transporte Aéreo y Operaciones y Navegación Aéreas",
+    "organismo": "Ministerio de Transportes y Movilidad Sostenible",
+    "grupo_codigo": "A1",
+    "titulacion": "Licenciado, Ingeniero, Arquitecto o Grado.",
+    "via": "INGRESO LIBRE",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 53,
+     "libres": 50,
+     "internas": 0,
+     "discapacidad_general": 3,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "veinte días hábiles"
+   },
+   "verificado": {
+    "plazas": 53,
+    "grupo": "A1",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "tasa": 31.1,
+    "temario": [
+     91,
+     115
+    ]
+   },
+   "regresion": {}
+  },
+  {
+   "referencia": "221367",
+   "boe_id": "BOE-A-2026-14792",
+   "ambito": "INTERNACIONAL",
+   "muestra": "ajuste",
+   "ficha": {
+    "titulo": "M1 MANTENIMIENTO GENERAL",
+    "organismo": "Ministerio de Sanidad",
+    "grupo_codigo": "C1",
+    "titulacion": "Técnico Superior en Proyectos de Edificación o Técnico Superior en Organización y Control de Obras de Construcción o Técnico Superior en Sistemas de Telecomunicaciones e Informáticos o Técnico Superior en Sistemas Electrotécnicos y Automatizados o Técnico Superior en Mantenimiento Electrónico o Técnico Superior en Construcciones Metálicas o Técnico Superior en Diseño y Amueblamiento o Técnico Superior en Mantenimiento de Instalaciones Térmicas y de Fluidos o Técnico Superior en Desarrollo de Proyectos de Instalaciones Térmicas y de Fluidos o Técnico Superior en Mecatrónica Industrial.",
+    "via": "PROMOCIÓN INTERNA",
+    "viagrupo": "PROMOCIÓN INTERNA",
+    "plazas": {
+     "convocadas": 3,
+     "libres": 0,
+     "internas": 2,
+     "discapacidad_general": 1,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": ""
+   },
+   "verificado": {
+    "plazas": 3,
+    "grupo": "C1",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "tasa": null
+   },
+   "regresion": {
+    "temario": null
+   }
+  },
+  {
+   "referencia": "219815",
+   "boe_id": "BOE-A-2026-8618",
+   "ambito": "NACIONAL",
+   "muestra": "control",
+   "ficha": {
+    "titulo": "Tierra. Militares de Carrera. Especialidades: Armamento / Construcción / Telecomunicaciones y Electrónica",
+    "organismo": "Ministerio de Defensa",
+    "grupo_codigo": "A1",
+    "titulacion": "Ver en la convocatoria",
+    "via": "MILITAR",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 15,
+     "libres": 15,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": ""
+   },
+   "verificado": {
+    "plazas": 15,
+    "grupo": "A1",
+    "plazo": {
+     "dias": 20,
+     "tipo": "naturales"
+    }
+   },
+   "regresion": {
+    "tasa": null,
+    "temario": null
+   }
+  },
+  {
+   "referencia": "222077",
+   "boe_id": "BOE-A-2026-17206",
+   "ambito": "LOCAL",
+   "muestra": "control",
+   "ficha": {
+    "titulo": "Diplomado Universitario en Enfermería.",
+    "organismo": "Consejería de Presidencia, Administración Pública e Igualdad",
+    "grupo_codigo": "A1",
+    "titulacion": "Grado Universitario en Enfermería o equivalente.",
+    "via": "INGRESO LIBRE",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 1,
+     "libres": 1,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": ""
+   },
+   "verificado": {
+    "plazas": 1,
+    "grupo": "A1",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    }
+   },
+   "regresion": {
+    "tasa": null,
+    "temario": null
+   }
+  },
+  {
+   "referencia": "217086",
+   "boe_id": "BOE-A-2025-21481",
+   "ambito": "LOCAL",
+   "muestra": "control",
+   "ficha": {
+    "titulo": "TECNICO MEDIO DE GESTION",
+    "organismo": "Ayuntamiento de Zaragoza",
+    "grupo_codigo": "A2",
+    "titulacion": "Diplomada/o Universitario o Título de Grado equivalente",
+    "via": "INGRESO LIBRE",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 8,
+     "libres": 8,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "El plazo de presentación de la instancia será el de veinte días naturales a partir del día siguiente a la publicación del extracto de la convocatoria en el Boletín Oficial del Estado"
+   },
+   "verificado": {
+    "plazas": 8,
+    "grupo": "A2",
+    "plazo": {
+     "dias": 20,
+     "tipo": "naturales"
+    }
+   },
+   "regresion": {
+    "tasa": null,
+    "temario": null
+   }
+  },
+  {
+   "referencia": "213937",
+   "boe_id": "BOE-A-2025-5085",
+   "ambito": "AUTONÓMICO",
+   "muestra": "control",
+   "ficha": {
+    "titulo": "Varias especialidades",
+    "organismo": "Consejería de Educación y Universidades",
+    "grupo_codigo": "A1",
+    "titulacion": "doctor, licenciado, ingeniero o arquitecto, o el título de grado correspondiente o titulación equivalente a efectos de docencia",
+    "via": "INGRESO LIBRE",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 10,
+     "libres": 8,
+     "internas": 2,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "El plazo de presentación de solicitudes será del día 14 al día 27 de marzo de 2025, ambos incluidos"
+   },
+   "verificado": {
+    "plazas": 10,
+    "grupo": "A1",
+    "plazo": null
+   },
+   "regresion": {
+    "tasa": null,
+    "temario": null
+   }
+  },
+  {
+   "referencia": "216627",
+   "boe_id": "BOE-A-2025-19072",
+   "ambito": "NACIONAL",
+   "muestra": "control",
+   "ficha": {
+    "titulo": "E1 ATENCIÓN EN SALAS DE MUSEOS",
+    "organismo": "Ministerio de Cultura",
+    "grupo_codigo": "C2",
+    "titulacion": "Título Profesional Básico en Servicios Administrativos, Título de Graduado en Educación Secundaria Obligatoria o equivalente.",
+    "via": "CONTRATACIÓN FIJA",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 61,
+     "libres": 51,
+     "internas": 0,
+     "discapacidad_general": 10,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "20 días hábiles contados a partir del día siguiente al de la fecha de publicación de la reseña de esta convocatoria en el Boletín Oficial del Estado"
+   },
+   "verificado": {
+    "plazas": 61,
+    "grupo": "C2",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "sin_ficha_plazas": 61,
+    "sin_ficha_grupo": "C2"
+   },
+   "regresion": {
+    "tasa": null,
+    "temario": null
+   }
+  },
+  {
+   "referencia": "215400",
+   "boe_id": "BOE-A-2025-12558",
+   "ambito": "LOCAL",
+   "muestra": "control",
+   "ficha": {
+    "titulo": "OPERADORES DE INFORMÁTICA",
+    "organismo": "Ayuntamiento de Badajoz",
+    "grupo_codigo": "C1",
+    "titulacion": "Título de Bachiller o Técnico.",
+    "via": "INGRESO LIBRE",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 1,
+     "libres": 1,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "Veinte días hábiles a contar desde el siguiente al de la publicación de esta resolución en el «Boletín Oficial del Estado»."
+   },
+   "verificado": {
+    "plazas": 1,
+    "grupo": "C1",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "sin_ficha_plazas": 1,
+    "sin_ficha_grupo": "C1"
+   },
+   "regresion": {
+    "tasa": null,
+    "temario": null
+   }
+  },
+  {
+   "referencia": "218183",
+   "boe_id": "BOE-A-2025-26252",
+   "ambito": "NACIONAL",
+   "muestra": "control",
+   "ficha": {
+    "titulo": "Oficial/Oficiala de oficios (servicios generales) GP 3C",
+    "organismo": "Ministerio de la Presidencia, Justicia y Relaciones con las Cortes",
+    "grupo_codigo": "C1",
+    "titulacion": "Bachillerato, Bachillerato Unificado Polivalente o Formación Profesional de Técnico Superior o Técnico Especialista, o equivalentes",
+    "via": "PROMOCIÓN INTERNA",
+    "viagrupo": "PROMOCIÓN INTERNA",
+    "plazas": {
+     "convocadas": 1,
+     "libres": 0,
+     "internas": 1,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "La presentación de solicitudes se realizará en el plazo de veinte días hábiles contados a partir del día siguiente al de la fecha de publicación de esta convocatoria en el Boletín Oficial del Estado"
+   },
+   "verificado": {
+    "plazas": 1,
+    "grupo": "C1",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    }
+   },
+   "regresion": {
+    "tasa": null,
+    "temario": null
+   }
+  },
+  {
+   "referencia": "220234",
+   "boe_id": "BOE-A-2026-10140",
+   "ambito": "NACIONAL",
+   "muestra": "control",
+   "ficha": {
+    "titulo": "AUXILIAR DE FUNCIÓN ADMINISTRATIVA",
+    "organismo": "Ministerio de Sanidad",
+    "grupo_codigo": "C2",
+    "titulacion": "Graduado en Educación Secundaria Obligatoria, Formación Profesional de Grado Medio o equivalente",
+    "via": "ESTATUTARIA",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 9,
+     "libres": 7,
+     "internas": 0,
+     "discapacidad_general": 2,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": ""
+   },
+   "verificado": {
+    "plazas": 9,
+    "grupo": "C2",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "sin_ficha_plazas": 9,
+    "sin_ficha_grupo": "C2"
+   },
+   "regresion": {
+    "tasa": null,
+    "temario": 35
+   }
+  },
+  {
+   "referencia": "216900",
+   "boe_id": "BOE-A-2025-21076",
+   "ambito": "AUTONÓMICO",
+   "muestra": "control",
+   "ficha": {
+    "titulo": "TÉCNICA/O ECONÓMICA/O",
+    "organismo": "Universidad Pública de Navarra",
+    "grupo_codigo": "A1",
+    "titulacion": "licenciatura o grado en Economía o en Administración y Dirección de Empresas, o equivalente",
+    "via": "INGRESO LIBRE",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 6,
+     "libres": 3,
+     "internas": 3,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "La presentación de solicitudes de participación en la convocatoria deberá realizarse en el plazo de veinte días naturales contados a partir del día siguiente al de su publicación en el Boletín Oficial de Navarra"
+   },
+   "verificado": {
+    "plazas": 6,
+    "grupo": "A1",
+    "plazo": {
+     "dias": 20,
+     "tipo": "naturales"
+    },
+    "sin_ficha_plazas": 6,
+    "sin_ficha_grupo": "A1"
+   },
+   "regresion": {
+    "tasa": 41.6,
+    "temario": 72
+   }
+  },
+  {
+   "referencia": "215212",
+   "boe_id": "BOE-A-2025-11358",
+   "ambito": "LOCAL",
+   "muestra": "control",
+   "ficha": {
+    "titulo": "Oficial de Oficio Albañil",
+    "organismo": "Ayuntamiento de Málaga",
+    "grupo_codigo": "C2",
+    "titulacion": "Graduado en Educación Secundaria Obligatoria, título de graduado escolar, Formación Profesional 1.er grado o equivalente",
+    "via": "INGRESO LIBRE",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 1,
+     "libres": 1,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "Veinte días hábiles a contar desde el siguiente al de la publicación de esta resolución en el «Boletín Oficial del Estado»"
+   },
+   "verificado": {
+    "plazas": 1,
+    "grupo": "C2",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    }
+   },
+   "regresion": {
+    "tasa": null,
+    "temario": null
+   }
+  },
+  {
+   "referencia": "223471",
+   "boe_id": "BOE-A-2026-25139",
+   "ambito": "LOCAL",
+   "muestra": "control",
+   "ficha": {
+    "titulo": "Educador/a Social",
+    "organismo": "Ayuntamiento de Donostia/San Sebastián",
+    "grupo_codigo": "A2",
+    "titulacion": "Titulación Media (Rama Ciencias Experimentales y de la Salud) o Grado equivalente.",
+    "via": "INGRESO LIBRE",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 2,
+     "libres": 2,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": ""
+   },
+   "verificado": {
+    "plazas": 2,
+    "grupo": "A2",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    }
+   },
+   "regresion": {
+    "tasa": null,
+    "temario": null
+   }
+  },
+  {
+   "referencia": "219864",
+   "boe_id": "BOE-A-2026-8620",
+   "ambito": "NACIONAL",
+   "muestra": "control",
+   "ficha": {
+    "titulo": "Militar de Carrera Cuerpo General. Militar de Complemento Cuerpo General.",
+    "organismo": "Ministerio de Defensa",
+    "grupo_codigo": "A1",
+    "titulacion": "Ver en la convocatoria",
+    "via": "MILITAR",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 86,
+     "libres": 86,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": ""
+   },
+   "verificado": {
+    "plazas": 86,
+    "grupo": "A1",
+    "plazo": {
+     "dias": 20,
+     "tipo": "naturales"
+    }
+   },
+   "regresion": {
+    "tasa": null,
+    "temario": null
+   }
+  },
+  {
+   "referencia": "216119",
+   "boe_id": "BOE-A-2025-16257",
+   "ambito": "LOCAL",
+   "muestra": "control",
+   "ficha": {
+    "titulo": "INGENIERO INDUSTRIAL",
+    "organismo": "Ayuntamiento de Ciudad Real",
+    "grupo_codigo": "A1",
+    "titulacion": "Ingeniero Industrial, o título que habilite para el ejercicio de la profesión regulada de Ingeniero Industrial",
+    "via": "INGRESO LIBRE",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 1,
+     "libres": 1,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "El plazo de presentación de solicitudes será de veinte días hábiles a contar desde el siguiente al de la publicación de esta resolución en el Boletín Oficial del Estado"
+   },
+   "verificado": {
+    "plazas": 1,
+    "grupo": "A1",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    }
+   },
+   "regresion": {
+    "tasa": null,
+    "temario": null
+   }
+  },
+  {
+   "referencia": "214511",
+   "boe_id": "BOE-A-2025-8253",
+   "ambito": "AUTONÓMICO",
+   "muestra": "control",
+   "ficha": {
+    "titulo": "Varias especialidades",
+    "organismo": "Consejería de Educación, Formación Profesional, Actividad Física y Deportes",
+    "grupo_codigo": "A2",
+    "titulacion": "Título de Maestro o el título de Grado correspondiente. Título de Profesor de Educación General Básica. Título de Maestro de Enseñanza Primaria.",
+    "via": "INGRESO LIBRE",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 330,
+     "libres": 307,
+     "internas": 0,
+     "discapacidad_general": 23,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "Para las especialidades cuyo procedimiento selectivo se desarrolle en el año 2025, el plazo de presentación de las solicitudes será de 20 días hábiles comprendidos entre el 22 de abril y el 20 de mayo de 2025, ambos inclusive"
+   },
+   "verificado": {
+    "plazas": 330,
+    "grupo": "A2",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "sin_ficha_plazas": 330,
+    "sin_ficha_grupo": "A2"
+   },
+   "regresion": {
+    "tasa": null,
+    "temario": null
+   }
+  },
+  {
+   "referencia": "219874",
+   "boe_id": "BOE-A-2026-8621",
+   "ambito": "NACIONAL",
+   "muestra": "control",
+   "ficha": {
+    "titulo": "Militares de Carrera",
+    "organismo": "Ministerio de Defensa",
+    "grupo_codigo": "A1",
+    "titulacion": "Ver en la convocatoria",
+    "via": "PROMOCIÓN INTERNA",
+    "viagrupo": "PROMOCIÓN INTERNA",
+    "plazas": {
+     "convocadas": 6,
+     "libres": 0,
+     "internas": 6,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": ""
+   },
+   "verificado": {
+    "plazas": 6,
+    "grupo": "A1",
+    "plazo": {
+     "dias": 20,
+     "tipo": "naturales"
+    }
+   },
+   "regresion": {
+    "tasa": null,
+    "temario": [
+     77,
+     82
+    ]
+   }
+  },
+  {
+   "referencia": "220641",
+   "boe_id": "BOE-A-2026-11795",
+   "ambito": "AUTONÓMICO",
+   "muestra": "control",
+   "ficha": {
+    "titulo": "INSPECTORES DE EDUCACIÓN",
+    "organismo": "Consejería de Educación, Formación Profesional, Actividad Física y Deportes",
+    "grupo_codigo": "A1",
+    "titulacion": "Título de Doctorado, Máster Universitario, Licenciatura, Ingeniería, Arquitectura o título equivalente al nivel 3 (Máster) del MECES o al nivel 7 del Marco Europeo de Cualificaciones (EQF) o superior.",
+    "via": "INGRESO LIBRE",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 14,
+     "libres": 14,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": ""
+   },
+   "verificado": {
+    "plazas": 14,
+    "grupo": "A1",
+    "plazo": null,
+    "sin_ficha_plazas": 14,
+    "sin_ficha_grupo": "A1"
+   },
+   "regresion": {
+    "tasa": null,
+    "temario": null
+   }
+  },
+  {
+   "referencia": "221313",
+   "boe_id": "BOE-A-2026-14786",
+   "ambito": "NACIONAL",
+   "muestra": "control",
+   "ficha": {
+    "titulo": "M2 GEOGRAFÍA.",
+    "organismo": "Ministerio del Interior",
+    "grupo_codigo": "A2",
+    "titulacion": "Diplomatura o Grado en Geografía.",
+    "via": "CONTRATACIÓN FIJA",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 10,
+     "libres": 0,
+     "internas": 9,
+     "discapacidad_general": 1,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": ""
+   },
+   "verificado": {
+    "plazas": 10,
+    "grupo": "A2",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    }
+   },
+   "regresion": {
+    "tasa": null,
+    "temario": 52
+   }
+  },
+  {
+   "referencia": "221643",
+   "boe_id": "BOE-A-2026-15056",
+   "ambito": "NACIONAL",
+   "muestra": "control",
+   "ficha": {
+    "titulo": "M1 TRANSPORTE Y LOGISTICA",
+    "organismo": "Ministerio de Educación, Formación Profesional y Deportes",
+    "grupo_codigo": "C1",
+    "titulacion": "Técnico Superior en Transporte y Logística",
+    "via": "CONTRATACIÓN FIJA",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 1,
+     "libres": 1,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": ""
+   },
+   "verificado": {
+    "plazas": 1,
+    "grupo": "C1",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    }
+   },
+   "regresion": {
+    "tasa": null,
+    "temario": 52
+   }
+  },
+  {
+   "referencia": "223522",
+   "boe_id": "BOE-A-2026-25208",
+   "ambito": "NACIONAL",
+   "muestra": "control",
+   "ficha": {
+    "titulo": "INFORMÁTICA",
+    "organismo": "Ministerio de Defensa",
+    "grupo_codigo": "A2",
+    "titulacion": "DIPLOMADO/A UNIVERSITARIO, GRADO O EQUIVALENTE",
+    "via": "ESTATUTARIA",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 1,
+     "libres": 1,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": ""
+   },
+   "verificado": {
+    "plazas": 1,
+    "grupo": "A2",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    }
+   },
+   "regresion": {
+    "tasa": 23.33,
+    "temario": 85
+   }
+  },
+  {
+   "referencia": "218207",
+   "boe_id": "BOE-A-2025-26152",
+   "ambito": "NACIONAL",
+   "muestra": "control",
+   "ficha": {
+    "titulo": "TERAPEUTA OCUPACIONAL",
+    "organismo": "Ministerio de Defensa",
+    "grupo_codigo": "A2",
+    "titulacion": "Diplomado Universitario o Grado en Terapia Ocupacional",
+    "via": "PROMOCIÓN INTERNA",
+    "viagrupo": "PROMOCIÓN INTERNA",
+    "plazas": {
+     "convocadas": 2,
+     "libres": 0,
+     "internas": 2,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "Veinte días hábiles contados a partir del día siguiente al de la fecha de publicación de esta convocatoria en el «Boletín Oficial del Estado»."
+   },
+   "verificado": {
+    "plazas": 2,
+    "grupo": "A2",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "temario": 34
+   },
+   "regresion": {
+    "tasa": 11.67
+   }
+  },
+  {
+   "referencia": "215905",
+   "boe_id": "BOE-A-2025-14909",
+   "ambito": "LOCAL",
+   "muestra": "control",
+   "ficha": {
+    "titulo": "Técnico/a de soporte, sistemas y usuarios",
+    "organismo": "Consejo General del Poder Judicial",
+    "grupo_codigo": "C1",
+    "titulacion": "Bachillerato, Bachillerato Unificado Polivalente o Formación Profesional de Técnico Superior o Técnico Especialista o equivalente, o haber superado las pruebas de acceso para mayores de veinticinco años en la Universidad",
+    "via": "CONTRATACIÓN FIJA",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 1,
+     "libres": 1,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "Las solicitudes para tomar parte en estas pruebas selectivas se presentarán dentro de los veinte días hábiles contados a partir del día siguiente a la fecha de publicación de este acuerdo en el Boletín Oficial del Estado"
+   },
+   "verificado": {
+    "plazas": 1,
+    "grupo": "C1",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "sin_ficha_plazas": 1,
+    "sin_ficha_grupo": "C1"
+   },
+   "regresion": {
+    "tasa": 15.57,
+    "temario": null
+   }
+  },
+  {
+   "referencia": "214921",
+   "boe_id": "BOE-A-2025-9947",
+   "ambito": "AUTONÓMICO",
+   "muestra": "control",
+   "ficha": {
+    "titulo": "AUXILIAR",
+    "organismo": "Universidad de Zaragoza",
+    "grupo_codigo": "C2",
+    "titulacion": "Graduado en Educación Secundaria Obligatoria o equivalente",
+    "via": "INGRESO LIBRE",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 3,
+     "libres": 3,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "Veinte días naturales, contados a partir del día siguiente a la fecha de publicación de la convocatoria en el «Boletín Oficial del Estado»"
+   },
+   "verificado": {
+    "plazas": 3,
+    "grupo": "C2",
+    "plazo": {
+     "dias": 20,
+     "tipo": "naturales"
+    },
+    "sin_ficha_plazas": 3,
+    "sin_ficha_grupo": "C2"
+   },
+   "regresion": {
+    "tasa": 12.76,
+    "temario": 22
+   }
+  },
+  {
+   "referencia": "220964",
+   "boe_id": "BOE-A-2026-13266",
+   "ambito": "AUTONÓMICO",
+   "muestra": "control",
+   "ficha": {
+    "titulo": "Técnicos Superiores de Transferencia de la Investigación",
+    "organismo": "Universidad de Zaragoza",
+    "grupo_codigo": "A1",
+    "titulacion": "Grado, Licenciado, Ingeniero, Arquitecto o equivalente",
+    "via": "INGRESO LIBRE",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 4,
+     "libres": 4,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": ""
+   },
+   "verificado": {
+    "plazas": 4,
+    "grupo": "A1",
+    "plazo": {
+     "dias": 20,
+     "tipo": "naturales"
+    },
+    "sin_ficha_plazas": 4,
+    "sin_ficha_grupo": "A1"
+   },
+   "regresion": {
+    "tasa": null,
+    "temario": null
+   }
+  },
+  {
+   "referencia": "220036",
+   "boe_id": "BOE-A-2026-9344",
+   "ambito": "LOCAL",
+   "muestra": "control",
+   "ficha": {
+    "titulo": "Oficial de Servicios e Información Conserjería, vigilancia y recepción",
+    "organismo": "Universidad de León",
+    "grupo_codigo": "C2",
+    "titulacion": "Técnico, Graduado en Educación Secundaria o equivalente.",
+    "via": "CONTRATACIÓN FIJA",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 2,
+     "libres": 2,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "el plazo de veinte días naturales"
+   },
+   "verificado": {
+    "plazas": 2,
+    "grupo": "C2",
+    "plazo": {
+     "dias": 20,
+     "tipo": "naturales"
+    }
+   },
+   "regresion": {
+    "tasa": 35.0,
+    "temario": 21
+   }
+  },
+  {
+   "referencia": "223566",
+   "boe_id": "BOE-A-2026-25212",
+   "ambito": "NACIONAL",
+   "muestra": "control",
+   "ficha": {
+    "titulo": "Cuidados auxiliares de enfermería.",
+    "organismo": "Ministerio de Defensa",
+    "grupo_codigo": "C2",
+    "titulacion": "Técnico de Grado Medio en Cuidados Auxiliares de Enfermería o titulación equivalente.",
+    "via": "PROMOCIÓN INTERNA",
+    "viagrupo": "PROMOCIÓN INTERNA",
+    "plazas": {
+     "convocadas": 24,
+     "libres": 0,
+     "internas": 23,
+     "discapacidad_general": 1,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": ""
+   },
+   "verificado": {
+    "plazas": 24,
+    "grupo": "C2",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    }
+   },
+   "regresion": {
+    "tasa": 11.67,
+    "temario": 14
+   }
+  },
+  {
+   "referencia": "214534",
+   "boe_id": "BOE-A-2025-8309",
+   "ambito": "NACIONAL",
+   "muestra": "control",
+   "ficha": {
+    "titulo": "Cambio de régimen jurídico",
+    "organismo": "Ministerio para la Transformación Digital y de la Función Pública",
+    "grupo_codigo": "A2",
+    "titulacion": "Licenciado, Ingeniero o Arquitecto, Grado, Diplomado Universitario, Ingeniero Técnico o Arquitecto Técnico",
+    "via": "PROMOCIÓN INTERNA",
+    "viagrupo": "PROMOCIÓN INTERNA",
+    "plazas": {
+     "convocadas": 0,
+     "libres": 0,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "Veinte días hábiles contados a partir del día siguiente al de la fecha de publicación de esta convocatoria en el «Boletín Oficial del Estado»."
+   },
+   "verificado": {
+    "plazas": 0,
+    "grupo": "A2",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "sin_ficha_plazas": 0,
+    "sin_ficha_grupo": "A2"
+   },
+   "regresion": {
+    "tasa": 11.67,
+    "temario": 10
+   }
+  },
+  {
+   "referencia": "219813",
+   "boe_id": "BOE-A-2026-8446",
+   "ambito": "LOCAL",
+   "muestra": "control",
+   "ficha": {
+    "titulo": "BOMBEROS CONDUCTORES",
+    "organismo": "Consell Insular de Mallorca",
+    "grupo_codigo": "C2",
+    "titulacion": "Título de bachiller o equivalente, o bien del título de técnico o técnica de formación profesional en emergencias y protección civil.",
+    "via": "INGRESO LIBRE",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 86,
+     "libres": 86,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": ""
+   },
+   "verificado": {
+    "plazas": 86,
+    "grupo": "C2",
+    "plazo": {
+     "dias": 20,
+     "tipo": "naturales"
+    },
+    "sin_ficha_plazas": 86,
+    "sin_ficha_grupo": "C2"
+   },
+   "regresion": {
+    "tasa": null,
+    "temario": null
+   }
+  },
+  {
+   "referencia": "214813",
+   "boe_id": "BOE-A-2025-9427",
+   "ambito": "LOCAL",
+   "muestra": "control",
+   "ficha": {
+    "titulo": "Servicio de arquitectura",
+    "organismo": "Concello de Lugo",
+    "grupo_codigo": "C1",
+    "titulacion": "Técnico Superior en Proxectos de Edificación ou en Proxectos de Obra Civil ou en Deseño en Fabricación Mecánica",
+    "via": "INGRESO LIBRE",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 1,
+     "libres": 1,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "El plazo de presentación de solicitudes será de veinte días hábiles a contar desde el siguiente al de la publicación de esta resolución en el «Boletín Oficial del Estado»"
+   },
+   "verificado": {
+    "plazas": 1,
+    "grupo": "C1",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    }
+   },
+   "regresion": {
+    "tasa": null,
+    "temario": null
+   }
+  },
+  {
+   "referencia": "221097",
+   "boe_id": "BOE-A-2026-14258",
+   "ambito": "INTERNACIONAL",
+   "muestra": "control",
+   "ficha": {
+    "titulo": "Profesor Tutti (violín, viola y fagot-contrafagot)",
+    "organismo": "Ministerio de Cultura",
+    "grupo_codigo": "A1",
+    "titulacion": "Superior de Música (especialidad Violín). Superior de Música (especialidad Viola). Superior de Música (especialidad Fagot).",
+    "via": "CONTRATACIÓN FIJA",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 3,
+     "libres": 3,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "veinte días hábiles"
+   },
+   "verificado": {
+    "plazas": 3,
+    "grupo": "A1",
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "sin_ficha_plazas": 3,
+    "sin_ficha_grupo": "A1"
+   },
+   "regresion": {
+    "tasa": 31.1,
+    "temario": null
+   }
+  },
+  {
+   "referencia": "220262",
+   "boe_id": "BOE-B-2026-15267",
+   "ambito": "INTERNACIONAL",
+   "muestra": "control",
+   "ficha": {
+    "titulo": "PERSONAL EXPERTO EN ASUNTOS EUROPEOS E INTERNACIONALES. NIVEL 9 DEL GRUPO DIRECTIVO",
+    "organismo": "Banco de España",
+    "grupo_codigo": "A1",
+    "titulacion": "- Licenciatura, arquitectura superior o ingeniería superior universitarias; o - Grado universitario u - Otra titulación universitaria oficial con un mínimo de 240 créditos europeos (alcanzables mediante titulación universitaria y/o posgrados oficiales); u - Otra superior, equivalente o análoga, a juicio del Banco de España.",
+    "via": "CONTRATACIÓN FIJA",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 5,
+     "libres": 5,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "El plazo de admisión de solicitudes finaliza a las 14 horas (hora peninsular española) del 20 de mayo de 2026."
+   },
+   "verificado": {
+    "plazas": 5,
+    "grupo": "A1",
+    "plazo": null,
+    "sin_ficha_plazas": 5,
+    "sin_ficha_grupo": "A1"
+   },
+   "regresion": {
+    "tasa": null,
+    "temario": null
+   }
+  },
+  {
+   "referencia": "223597",
+   "boe_id": "BOE-A-2026-25504",
+   "ambito": "NACIONAL",
+   "muestra": "temario",
+   "ficha": {
+    "titulo": "Titulados de Escuelas Técnicas de Grado Medio de Organismos del Ministerio de Transportes, Movilidad y Agenda Urbana, especialidad Seguridad e Interoperabilidad Ferroviaria",
+    "organismo": "Ministerio de Transportes y Movilidad Sostenible",
+    "grupo_codigo": "A2",
+    "titulacion": "Diplomado Universitario, Ingeniero Técnico, Arquitecto Técnico o Grado",
+    "via": "INGRESO LIBRE",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 22,
+     "libres": 20,
+     "internas": 0,
+     "discapacidad_general": 2,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": ""
+   },
+   "verificado": {
+    "temario": 77
+   },
+   "regresion": {}
+  },
+  {
+   "referencia": "223570",
+   "boe_id": "BOE-A-2026-25303",
+   "ambito": "NACIONAL",
+   "muestra": "temario",
+   "ficha": {
+    "titulo": "ASTRÓNOMOS",
+    "organismo": "Ministerio de Transportes y Movilidad Sostenible",
+    "grupo_codigo": "A1",
+    "titulacion": "Licenciado,Ingeniero, Arquitecto o Grado",
+    "via": "INGRESO LIBRE",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 4,
+     "libres": 4,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": "Veinte días hábiles"
+   },
+   "verificado": {
+    "temario": 105
+   },
+   "regresion": {}
+  },
+  {
+   "referencia": "223515",
+   "boe_id": "BOE-A-2026-25207",
+   "ambito": "NACIONAL",
+   "muestra": "temario",
+   "ficha": {
+    "titulo": "ENFERMERO/A",
+    "organismo": "Ministerio de Defensa",
+    "grupo_codigo": "A2",
+    "titulacion": "Diplomado Universitario o Grado en Enfermería o equivalente",
+    "via": "ESTATUTARIA",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 69,
+     "libres": 64,
+     "internas": 0,
+     "discapacidad_general": 5,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": ""
+   },
+   "verificado": {
+    "temario": 50
+   },
+   "regresion": {}
+  },
+  {
+   "referencia": "223512",
+   "boe_id": "BOE-A-2026-25207",
+   "ambito": "NACIONAL",
+   "muestra": "temario",
+   "ficha": {
+    "titulo": "TÉCNICO/A DE SALUD PÚBLICA",
+    "organismo": "Ministerio de Defensa",
+    "grupo_codigo": "A1",
+    "titulacion": "Facultativo/a Especialista o equivalente, de la especialidad a la que se presente en la categoría de Titulado/a Especialista en Ciencias de la Salud",
+    "via": "ESTATUTARIA",
+    "viagrupo": "ACCESO LIBRE",
+    "plazas": {
+     "convocadas": 7,
+     "libres": 7,
+     "internas": 0,
+     "discapacidad_general": 0,
+     "discapacidad_intelectual": 0
+    },
+    "plazo_info": ""
+   },
+   "verificado": {
+    "temario": 85
+   },
+   "regresion": {}
+  }
+ ]
+}
