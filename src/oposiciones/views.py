@@ -299,6 +299,67 @@ def panel_text(payload: dict[str, Any]) -> str:
     return "\n".join(lineas)
 
 
+def _es_estado(payload: Any) -> bool:
+    return isinstance(payload, dict) and "index_existe" in payload and "cobertura_boe" in payload
+
+
+def estado_text(payload: dict[str, Any]) -> str:
+    """Salida de `estado` para humanos: secciones cortas en lugar del JSON."""
+    def si_no(value: Any) -> str:
+        return "sí" if value else "no"
+
+    lineas = [f"oposiciones-cli {payload.get('version')} · Python {payload.get('python')}"]
+    lineas += ["", "Índice:"]
+    if payload.get("index_existe"):
+        lineas.append(f"  {_miles(payload.get('index_registros') or 0)} convocatorias")
+        lineas.append(f"  última actualización: {payload.get('index_ultima_sync') or '?'}")
+    else:
+        lineas.append("  no existe todavía (`oposiciones nuevas` lo crea)")
+    lineas.append(f"  ruta: {payload.get('index_path')}")
+
+    lineas += ["", "BOE:"]
+    lineas.append(f"  cobertura: {payload.get('cobertura_boe')}")
+    if payload.get("boe_desde"):
+        lineas.append(f"  desde: {payload['boe_desde']}")
+
+    diaria = payload.get("actualizacion_diaria") or {}
+    lineas += ["", "Actualización diaria:"]
+    if diaria.get("programado"):
+        lineas.append(f"  programada a las {diaria.get('hora')}")
+    else:
+        lineas.append("  no programada (`oposiciones actualizar --programar`)")
+
+    lineas += ["", "Instalación:"]
+    lineas.append(f"  caché: {payload.get('cache_dir')}")
+    lineas.append(f"  datos: {payload.get('data_dir')}")
+    lineas.append(f"  extras: pdf {si_no(payload.get('pdf'))}, mcp {si_no(payload.get('mcp'))}")
+    if payload.get("offline"):
+        lineas.append("  modo offline")
+
+    auditoria = payload.get("auditoria") or {}
+    if auditoria:
+        lineas += ["", "Campos vacíos en el índice:"]
+        ancho = max(len(campo) for campo in auditoria)
+        for campo, datos in auditoria.items():
+            lineas.append(
+                f"  {campo:{ancho}}  {_miles(datos.get('vacios') or 0):>7}  "
+                f"({str(datos.get('porcentaje')).replace('.', ',')} %)"
+            )
+
+    fuentes = payload.get("fuentes") or {}
+    if fuentes:
+        lineas += ["", "Fuentes en vivo:"]
+        for nombre, datos in fuentes.items():
+            if datos.get("ok"):
+                detalle = "ok" + (" (caché)" if datos.get("cached") else "")
+                if datos.get("fecha"):
+                    detalle += f" · sumario del {datos['fecha']}, {datos.get('items_2b')} anuncios"
+            else:
+                detalle = f"FALLA ({datos.get('error')})"
+            lineas.append(f"  {nombre.upper()}: {detalle}")
+    return "\n".join(lineas)
+
+
 def render_payload(
     payload: Any,
     fmt: str = "json",
@@ -310,6 +371,8 @@ def render_payload(
         return output.render(payload)
     if fmt in ("text", "table") and isinstance(payload, dict) and payload.get("panel"):
         return panel_text(payload)
+    if fmt in ("text", "table") and _es_estado(payload):
+        return estado_text(payload)
     if fmt == "csv":
         rows, _ = _rows(payload)
         return _csv(rows, fields)

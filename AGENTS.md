@@ -42,7 +42,7 @@ cambiar comportamiento.
 ## Calidad
 
 - `./scripts/check.sh` ejecuta ruff, mypy y pytest. La cobertura no debe bajar del 85 %.
-- `oposiciones doctor --audit` revisa campos vacíos del índice; úsalo antes de un release.
+- `oposiciones estado --audit` revisa campos vacíos del índice; úsalo antes de un release.
 - Antes y después de tocar `providers/pdf.py` o `providers/temario.py`, ejecuta
   `./scripts/auditar.sh`: mide `analizar` con convocatorias reales (`tests/auditoria/casos.json`).
   Un `error` en un valor verificado no se acepta; un `cambia` se revisa a mano. Si añades casos,
