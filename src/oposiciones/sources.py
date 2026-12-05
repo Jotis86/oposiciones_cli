@@ -1,0 +1,71 @@
+"""Catálogo de fuentes públicas de empleo público."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from . import config
+
+
+@dataclass(frozen=True)
+class Source:
+    key: str
+    name: str
+    url: str
+    ttl: int
+    kind: str = "xml"
+    description: str = ""
+
+
+SOURCES: dict[str, Source] = {
+    "pag": Source(
+        "pag",
+        "PAG - Buscador de convocatorias de empleo público",
+        config.PAG_EXPORT,
+        config.TTL_INDEX,
+        "xml",
+        "Convocatorias estatales, autonómicas y locales publicadas en los boletines",
+    ),
+    "boe_sumario": Source(
+        "boe_sumario",
+        "BOE - Sumario del día",
+        config.BOE_SUMARIO.format(fecha="YYYYMMDD"),
+        config.TTL_BOE_SUMARIO,
+        "json",
+        "Sección II.B: oposiciones y concursos",
+    ),
+    "boe_doc": Source(
+        "boe_doc",
+        "BOE - Documento",
+        config.BOE_DOC_XML.format(boe_id="BOE-A-..."),
+        config.TTL_BOE_DOC,
+        "xml",
+        "Texto completo y metadatos de una disposición",
+    ),
+    "pdf": Source(
+        "pdf",
+        "PDF de la convocatoria",
+        "https://...",
+        config.TTL_PDF,
+        "pdf",
+        "Bases y requisitos publicados por la administración convocante",
+    ),
+}
+
+
+def source(key: str) -> Source:
+    return SOURCES[key]
+
+
+def describe() -> list[dict[str, object]]:
+    return [
+        {
+            "key": item.key,
+            "name": item.name,
+            "url": item.url,
+            "format": item.kind,
+            "ttl_seconds": item.ttl,
+            "description": item.description,
+        }
+        for item in SOURCES.values()
+    ]

@@ -1,0 +1,310 @@
+"""Tablas, texto y CSV. El JSON sigue siendo el formato por defecto."""
+
+from __future__ import annotations
+
+import csv
+import io
+import json
+import shutil
+from typing import Any
+
+from . import output
+from .normalize import clean_text
+
+_RESET = "\033[0m"
+_BOLD = "\033[1m"
+_DIM = "\033[2m"
+
+
+def _plain(value: Any) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, bool):
+        return "sí" if value else "no"
+    if isinstance(value, (dict, list)):
+        return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+    return clean_text(str(value))
+
+
+def _value(row: dict[str, Any], field: str) -> Any:
+    current: Any = row
+    for part in field.split("."):
+        if isinstance(current, dict):
+            current = current.get(part)
+        else:
+            return None
+    return current
+
+
+def _rows(payload: Any) -> tuple[list[dict[str, Any]], list[str]]:
+    if isinstance(payload, list):
+        rows = [row for row in payload if isinstance(row, dict)]
+        return rows, list(rows[0].keys()) if rows else []
+    if not isinstance(payload, dict):
+        return [], []
+
+    for key in (
+        "convocatorias",
+        "plazos",
+        "favoritos",
+        "eventos",
+        "filas",
+        "resultados",
+        "entries",
+    ):
+        value = payload.get(key)
+        if isinstance(value, list) and value and isinstance(value[0], dict):
+            return value, list(value[0].keys())
+    return [], []
+
+
+def _parse_fields(fields: str | None) -> list[str] | None:
+    if not fields:
+        return None
+    return [part.strip() for part in fields.split(",") if part.strip()]
+
+
+def _default_columns(row: dict[str, Any]) -> list[str]:
+    if "campo" in row and "a" in row and "b" in row:
+        return ["campo", "a", "b"]
+    if "clave" in row and "convocatorias" in row:
+        return ["clave", "convocatorias", "plazas"]
+    if "fin" in row and "inicio" in row:
+        return [
+            "referencia",
+            "titulo",
+            "organismo",
+            "comunidad",
+            "inicio",
+            "fin",
+            "dias_restantes",
+            "plazas",
+        ]
+    if "fecha" in row and "referencia" in row:
+        return [
+            "fecha",
+            "referencia",
+            "titulo",
+            "organismo",
+            "comunidad",
+            "grupo_codigo",
+            "plazas",
+        ]
+    if "nota" in row and "tags" in row and "referencia" in row:
+        return [
+            "referencia",
+            "titulo",
+            "organismo",
+            "comunidad",
+            "plazas",
+            "cierre",
+            "estado",
+            "nota",
+            "tags",
+        ]
+    if "source" in row and "age_seconds" in row:
+        return ["source", "url", "fetched_at", "age_seconds", "size"]
+    if "referencia" in row:
+        return [
+            "referencia",
+            "fecha_publicacion",
+            "titulo",
+            "organismo",
+            "comunidad",
+            "grupo_codigo",
+            "plazas",
+            "cierre",
+            "estado",
+        ]
+    return list(row.keys())
+
+
+_MAX_WIDTHS = {
+    "titulo": 48,
+    "descripcion": 48,
+    "organismo": 34,
+    "clave": 30,
+    "a": 40,
+    "b": 40,
+}
+
+
+def _table(rows: list[dict[str, Any]], fields: str | None, color: bool) -> str:
+    if not rows:
+        return "Sin resultados."
+    columns = _parse_fields(fields) or _default_columns(rows[0])
+    values = [[_plain(_value(row, column)) for column in columns] for row in rows]
+    widths = [len(column) for column in columns]
+    for row in values:
+        for index, value in enumerate(row):
+            widths[index] = max(widths[index], len(value))
+    widths = [
+        min(width, _MAX_WIDTHS.get(column, 120))
+        for width, column in zip(widths, columns, strict=False)
+    ]
+
+    def fit(value: str, width: int) -> str:
+        if len(value) <= width:
+            return value.ljust(width)
+        return value[: max(1, width - 1)] + "…"
+
+    header = "  ".join(fit(column, widths[index]) for index, column in enumerate(columns))
+    lines = []
+    if color:
+        lines.append(_BOLD + header + _RESET)
+        lines.append(_DIM + "  ".join("-" * width for width in widths) + _RESET)
+    else:
+        lines.append(header)
+        lines.append("  ".join("-" * width for width in widths))
+    for row in values:
+        line = "  ".join(fit(value, widths[index]) for index, value in enumerate(row))
+        lines.append(line.rstrip())
+    return "\n".join(lines)
+
+
+def _csv(rows: list[dict[str, Any]], fields: str | None) -> str:
+    columns = _parse_fields(fields) or (list(rows[0].keys()) if rows else [])
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    writer.writerow(columns)
+    for row in rows:
+        writer.writerow([_plain(_value(row, column)) for column in columns])
+    return buffer.getvalue().rstrip("\n")
+
+
+def _text_detail(payload: dict[str, Any]) -> str:
+    if "referencia" in payload:
+        lines = []
+        title = payload.get("titulo") or payload.get("descripcion") or "Convocatoria"
+        lines.append(f"{title}")
+        lines.append("=" * min(len(title), 90))
+        labels = (
+            ("referencia", "Referencia"),
+            ("organismo", "Organismo"),
+            ("ambito", "Ámbito"),
+            ("comunidad", "Comunidad"),
+            ("provincia", "Provincia"),
+            ("grupo_codigo", "Grupo"),
+            ("cuerpo", "Cuerpo"),
+            ("seleccion", "Selección"),
+            ("via", "Vía"),
+            ("fecha_publicacion", "Publicación"),
+            ("estado", "Estado"),
+            ("cierre", "Cierre"),
+            ("dias_restantes", "Días restantes"),
+        )
+        for key, label in labels:
+            value = payload.get(key)
+            if value not in (None, ""):
+                lines.append(f"{label:16}: {_plain(value)}")
+        plazas = payload.get("plazas") or {}
+        if plazas:
+            lines.append(
+                "Plazas          : "
+                + ", ".join(f"{key}={value}" for key, value in plazas.items())
+            )
+        for plazo in payload.get("plazos") or []:
+            lines.append(
+                f"Plazo           : {plazo.get('inicio') or '?'} → "
+                f"{plazo.get('fin') or '?'} ({plazo.get('estado')})"
+            )
+        for key, label in (("requisitos", "Requisitos"), ("observaciones", "Observaciones")):
+            value = payload.get(key)
+            if value:
+                lines.append(f"{label:16}: {_plain(value)}")
+        enlaces = payload.get("enlaces") or {}
+        for key, value in enlaces.items():
+            if value:
+                lines.append(f"{key:16}: {value}")
+        return "\n".join(lines)
+    return output.render(payload)
+
+
+def _boe_detail(payload: dict[str, Any]) -> str:
+    document = payload.get("boe") or {}
+    title = document.get("titulo") or document.get("boe_id") or "Documento del BOE"
+    lines = [title, "=" * min(len(title), 90)]
+    for key, label in (
+        ("boe_id", "Identificador"),
+        ("organismo", "Organismo"),
+        ("fecha_disposicion", "Disposición"),
+        ("fecha_publicacion", "Publicación"),
+        ("url_html", "HTML"),
+        ("url_pdf", "PDF"),
+    ):
+        value = document.get(key)
+        if value:
+            lines.append(f"{label:16}: {value}")
+    for note in document.get("notas") or []:
+        lines.append(f"Nota            : {note}")
+    text = document.get("texto")
+    if text:
+        lines.append("")
+        lines.append(text)
+    return "\n".join(lines)
+
+
+def render_payload(
+    payload: Any,
+    fmt: str = "json",
+    fields: str | None = None,
+    color: bool = True,
+    page: int = 1,
+) -> str:
+    if fmt == "json":
+        return output.render(payload)
+    if fmt == "csv":
+        rows, _ = _rows(payload)
+        return _csv(rows, fields)
+    if fmt == "table":
+        rows, _ = _rows(payload)
+        if rows:
+            return _table(rows, fields, color)
+        if isinstance(payload, dict) and any(
+            key in payload for key in ("convocatorias", "plazos", "favoritos", "eventos", "filas")
+        ):
+            return "Sin resultados."
+        if isinstance(payload, dict) and payload.get("referencia"):
+            return _text_detail(payload)
+        return _plain(payload) if not isinstance(payload, dict) else output.render(payload)
+    if fmt == "text":
+        if isinstance(payload, dict) and payload.get("referencia"):
+            return _text_detail(payload)
+        if isinstance(payload, dict) and "boe" in payload:
+            return _boe_detail(payload)
+        rows, _ = _rows(payload)
+        if rows:
+            return _table(rows, fields, color)
+        return output.render(payload)
+    return output.render(payload)
+
+
+def dashboard(state: Any) -> str:
+    index = getattr(state, "index", None)
+    count = index.count() if index is not None and index.exists else 0
+    last = index.meta().get("last_sync_iso") if index is not None and index.exists else None
+    lines = [
+        "oposiciones-cli",
+        "================",
+        "",
+        "Convocatorias de empleo público en España: PAG + BOE.",
+        "",
+        f"Cache     : {state.cache.root}",
+        f"Índice    : {getattr(state, 'index_path', '?')}",
+        f"Registros : {count}",
+        f"Última sync: {last or 'pendiente'}",
+        "",
+        "Ejemplos:",
+        "  oposiciones nuevas --dias 7",
+        "  oposiciones buscar administrativo --grupo C1 --abiertas",
+        "  oposiciones plazos --dias 30",
+        "  oposiciones detalle 223601",
+        "  oposiciones stats --por comunidad",
+        "",
+        "Ayuda: oposiciones --help",
+    ]
+    return "\n".join(lines)
+
+
+def terminal_width() -> int:
+    return shutil.get_terminal_size((100, 24)).columns

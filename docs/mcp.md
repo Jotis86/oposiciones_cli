@@ -1,0 +1,70 @@
+# MCP
+
+El servidor MCP expone el índice local de convocatorias a un agente. Es **de solo lectura**:
+no añade favoritos, no guarda análisis y no modifica la caché más allá de actualizar el índice
+cuando toca.
+
+## Instalación
+
+Desde el repositorio:
+
+```bash
+uv tool install '.[mcp]'
+oposiciones mcp
+```
+
+Si el paquete está publicado en PyPI: `uv tool install 'oposiciones-cli[mcp]'`.
+
+También puedes usar el ejecutable `oposiciones-mcp`.
+
+## Claude Desktop
+
+```json
+{
+  "mcpServers": {
+    "oposiciones": {
+      "command": "oposiciones",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+## Claude Code
+
+```bash
+claude mcp add oposiciones -- oposiciones mcp
+```
+
+## Herramientas
+
+| Herramienta | Para qué sirve |
+| --- | --- |
+| `oposiciones_nuevas(dias, limite)` | Novedades de los últimos días |
+| `oposiciones_buscar(texto, grupo, provincia, comunidad, organismo, abiertas, limite)` | Búsqueda combinada |
+| `oposiciones_detalle(referencia)` | Ficha completa |
+| `oposiciones_plazos(dias, limite)` | Inscripción abierta |
+| `oposiciones_calendario(dias)` | Próximos cierres por mes |
+| `oposiciones_analizar(referencia, pdf_url)` | Requisitos estructurados |
+| `oposiciones_comparar(a, b)` | Diferencias entre dos convocatorias |
+| `oposiciones_stats(por, desde, hasta)` | Estadísticas |
+| `oposiciones_favoritos_listar()` | Favoritos guardados |
+
+## Ejemplos de conversación
+
+> **Tú:** ¿Qué oposiciones de administrativo C1 hay abiertas en Madrid?
+
+El agente llama a `oposiciones_buscar(texto="administrativo", grupo="C1", provincia="Madrid",
+abiertas=True)` y resume los resultados con enlaces.
+
+> **Tú:** ¿Cuánto queda para cerrar la referencia 223601?
+
+El agente llama a `oposiciones_detalle("223601")` y responde con `cierre` y `dias_restantes`.
+
+## Límites
+
+- Devuelve como máximo 100 registros por llamada.
+- No incluye el texto completo salvo en `oposiciones_analizar`; para leer las bases, usa el
+  enlace oficial.
+- La primera llamada puede tardar si hay que descargar y construir el índice.
+- Si la fuente falla, el servidor usa la copia local y lo indica en `source.stale`.

@@ -1,0 +1,177 @@
+"""Fuente oficial de respaldo: API de datos abiertos del BOE.
+
+- Sumario diario: ``/datosabiertos/api/boe/sumario/YYYYMMDD`` (JSON).
+- Documento: ``/diario_boe/xml.php?id=BOE-A-...`` (XML con el texto completo).
+
+La sección que interesa es ``2B`` (II. Autoridades y personal. - B. Oposiciones y concursos).
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import xml.etree.ElementTree as ET
+from datetime import date
+from typing import Any
+
+from .. import config
+from ..errors import ApiChangedError, NotFoundError, UpstreamError
+from ..http import Fetched, Fetcher
+from ..normalize import clean_text, iso_date
+from ..normalize import today as today_madrid
+
+_BOE_ID = re.compile(r"BOE-[A-Z]-\d{4}-\d+")
+
+
+def extract_boe_id(value: str | None) -> str | None:
+    if not value:
+        return None
+    match = _BOE_ID.search(value)
+    return match.group(0) if match else None
+
+
+def _fecha_key(value: date | str) -> str:
+    if isinstance(value, date):
+        return value.strftime("%Y%m%d")
+    raw = value.strip()
+    if re.fullmatch(r"\d{8}", raw):
+        return raw
+    parsed = date.fromisoformat(raw[:10])
+    return parsed.strftime("%Y%m%d")
+
+
+def fetch_sumario(fetcher: Fetcher, fecha: date | str) -> Fetched:
+    key = _fecha_key(fecha)
+    ttl = config.TTL_BOE_SUMARIO if key == today_madrid().strftime("%Y%m%d") else 7 * 24 * 3600
+    return fetcher.get(
+        config.BOE_SUMARIO.format(fecha=key),
+        source="boe_sumario",
+        ttl=ttl,
+    )
+
+
+def _as_list(value: Any) -> list[Any]:
+    if value is None:
+        return []
+    return value if isinstance(value, list) else [value]
+
+
+def items(sumario: dict[str, Any]) -> list[dict[str, Any]]:
+    """Extrae los anuncios de la sección 2B del sumario."""
+    try:
+        diarios = _as_list(sumario["data"]["sumario"].get("diario"))
+    except (KeyError, TypeError) as exc:
+        raise ApiChangedError(
+            "el sumario del BOE no tiene la estructura esperada"
+        ) from exc
+
+    result: list[dict[str, Any]] = []
+    for diario in diarios:
+        for seccion in _as_list(diario.get("seccion")):
+            if str(seccion.get("codigo")) != "2B":
+                continue
+            for departamento in _as_list(seccion.get("departamento")):
+                for epigrafe in _as_list(departamento.get("epigrafe")):
+                    for item in _as_list(epigrafe.get("item")):
+                        if not isinstance(item, dict):
+                            continue
+                        result.append(
+                            {
+                                "boe_id": item.get("identificador"),
+                                "titulo": clean_text(item.get("titulo")),
+                                "departamento": clean_text(departamento.get("nombre")),
+                                "epigrafe": clean_text(epigrafe.get("nombre")),
+                                "fecha_publicacion": iso_date(
+                                    (diario.get("metadatos") or {}).get("fecha_publicacion")
+                                    if isinstance(diario.get("metadatos"), dict)
+                                    else None
+                                ),
+                                "url_xml": item.get("url_xml"),
+                                "url_html": item.get("url_html"),
+                                "url_pdf": (item.get("url_pdf") or {}).get("texto")
+                                if isinstance(item.get("url_pdf"), dict)
+                                else None,
+                            }
+                        )
+    return result
+
+
+def parse_sumario(body: bytes) -> dict[str, Any]:
+    try:
+        payload = json.loads(body.decode("utf-8", "replace"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ApiChangedError("el sumario del BOE no es JSON válido") from exc
+    status = payload.get("status") or {}
+    if str(status.get("code")) not in {"200", "None"}:
+        raise UpstreamError(
+            f"el BOE devolvió estado {status.get('code')}: {status.get('text')}"
+        )
+    return payload
+
+
+def parse_document(body: bytes) -> dict[str, Any]:
+    try:
+        root = ET.fromstring(body.decode("utf-8", "replace"))
+    except ET.ParseError as exc:
+        raise ApiChangedError("el XML del BOE no se pudo interpretar") from exc
+
+    metadata = root.find("metadatos")
+    if metadata is None:
+        raise ApiChangedError("el XML del BOE no contiene metadatos")
+
+    def text(path: str) -> str:
+        return clean_text(metadata.findtext(path))
+
+    paragraphs = [
+        clean_text(paragraph.text)
+        for paragraph in root.findall("./texto/p")
+        if clean_text(paragraph.text)
+    ]
+    notas = [
+        clean_text(note.text)
+        for note in root.findall("./analisis/notas/nota")
+        if clean_text(note.text)
+    ]
+    boe_id = text("identificador")
+    if not boe_id:
+        raise ApiChangedError("el XML del BOE no contiene identificador")
+
+    return {
+        "boe_id": boe_id,
+        "titulo": text("titulo"),
+        "organismo": text("departamento"),
+        "fecha_disposicion": iso_date(text("fecha_disposicion")),
+        "fecha_publicacion": iso_date(text("fecha_publicacion")),
+        "seccion": text("seccion"),
+        "subseccion": text("subseccion"),
+        "url_pdf": text("url_pdf"),
+        "url_html": config.BOE_DOC_HTML.format(boe_id=boe_id),
+        "url_xml": config.BOE_DOC_XML.format(boe_id=boe_id),
+        "notas": notas,
+        "texto": "\n\n".join(paragraphs),
+        "source": {
+            "name": "BOE - Documento",
+            "url": config.BOE_DOC_XML.format(boe_id=boe_id),
+            "cached": False,
+            "stale": False,
+        },
+    }
+
+
+def fetch_document(fetcher: Fetcher, boe_id: str) -> dict[str, Any]:
+    found = extract_boe_id(boe_id)
+    if not found:
+        raise NotFoundError(f"'{boe_id}' no parece un identificador del BOE")
+    fetched = fetcher.get(
+        config.BOE_DOC_XML.format(boe_id=found),
+        source="boe_doc",
+        ttl=config.TTL_BOE_DOC,
+        validate=parse_document,
+    )
+    document = fetched.parsed if fetched.parsed is not None else parse_document(fetched.body)
+    document["source"] = fetched.ref("BOE - Documento")
+    return document
+
+
+def title_from_item(item: dict[str, Any]) -> str:
+    return clean_text(item.get("titulo"))

@@ -1,0 +1,48 @@
+# oposiciones-cli
+
+CLI de solo lectura para convocatorias de empleo público en España. Lee `README.md` antes de
+cambiar comportamiento.
+
+## Comandos de desarrollo
+
+- Ejecuta el CLI desde el checkout con `./scripts/run.sh ...` (usa el venv y `PYTHONPATH=src`).
+- `./scripts/sync.sh` instala dependencias y arregla el `.pth` editable en macOS.
+- `./scripts/check.sh` ejecuta ruff, mypy y pytest con cobertura.
+- Instalación local estable: `uv tool install .` (wheel, sin `.pth` editable).
+
+## Seguridad y ética
+
+- Todo es público y de solo lectura: no hay login, tokens, Cl@ve ni datos personales.
+- No añadas comandos de pago, tasas, solicitudes ni trámites que requieran identificación.
+- Mantén el User-Agent honesto y el pacing. No subas workers ni quites la caché sin medir el
+  impacto en el PAG o en el BOE.
+- No inventes requisitos: si el PDF no permite extraer un dato, devuelve `null` y un aviso.
+- No redistribuyas PDFs ni datos completos de terceros; enlaza a la fuente oficial.
+- Los favoritos y análisis son datos locales del usuario. No los subas a issues.
+
+## Estructura
+
+- `src/oposiciones/providers/pag.py`: parser del XML del PAG y normalización.
+- `src/oposiciones/providers/boe.py`: sumario y documento XML del BOE.
+- `src/oposiciones/providers/pdf.py`: extracción determinista de requisitos.
+- `src/oposiciones/db.py`: índice SQLite, búsquedas, plazos, estadísticas y favoritos.
+- `src/oposiciones/http.py`: caché, gzip, reintentos limitados y errores tipados.
+- `src/oposiciones/commands/`: un módulo por comando.
+- `src/oposiciones/views.py`: tablas, texto y CSV. El JSON sigue siendo el defecto.
+- `tests/fixtures/`: XML/JSON recortados. Los tests live son opt-in con `OPOSICIONES_LIVE=1`.
+
+## Al añadir una fuente
+
+1. Añade la entrada en `sources.py` con URL y TTL.
+2. Crea el provider y normaliza al modelo de `db._row`.
+3. Añade fixture y tests offline.
+4. Documenta el comando en README y en `skills/oposiciones/SKILL.md`.
+5. Comprueba `oposiciones doctor --check` y `oposiciones sources --check`.
+
+## Calidad
+
+- `./scripts/check.sh` ejecuta ruff, mypy y pytest. La cobertura no debe bajar del 85 %.
+- `oposiciones doctor --audit` revisa campos vacíos del índice; úsalo antes de un release.
+- Los tests live (`OPOSICIONES_LIVE=1 pytest -m live`) solo comprueban que las fuentes
+  responden y que el esquema mínimo sigue ahí; nunca comparan contenido variable.
+- No añadas dependencias pesadas para tablas: `views.py` usa texto y ANSI.

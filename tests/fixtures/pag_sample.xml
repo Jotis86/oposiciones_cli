@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<convocatorias>
+    <convocatorias>
+        <id>1001</id>
+        <descripcion>Oficial/a de Vías Públicas y Obras</descripcion>
+        <disposiciones>
+            <id>7001</id>
+            <descripcion>Resolución de 8 de octubre de 2026, del Ayuntamiento de Alicante.</descripcion>
+            <fuente>BOLETÍN OFICIAL DEL ESTADO</fuente>
+            <fechadisposicion>08/10/2026</fechadisposicion>
+            <masinformacion>https://www.boe.es/boe/dias/2026/12/04/pdfs/BOE-A-2026-25516.pdf</masinformacion>
+        </disposiciones>
+        <plazos>
+            <id>9001</id>
+            <fechainicio>07/12/2026</fechainicio>
+            <fechafin>07/01/2027</fechafin>
+        </plazos>
+        <grupo>Graduado en educación secundaria obligatoria o equivalente</grupo>
+        <titulo>OFICIAL</titulo>
+        <grupoid>5</grupoid>
+        <comunidadautonoma>COMUNITAT VALENCIANA</comunidadautonoma>
+        <seleccion>PERSONAL FUNCIONARIO</seleccion>
+        <cuerpo>OFICIAL</cuerpo>
+        <via>INGRESO LIBRE</via>
+        <viagrupo>ACCESO LIBRE</viagrupo>
+        <viagrupoid>2</viagrupoid>
+        <diariopublicacion>BOLETÍN OFICIAL DEL ESTADO</diariopublicacion>
+        <tipopersonalid>12</tipopersonalid>
+        <cuerpoid>118214</cuerpoid>
+        <plazas>Convocadas:4 Libres:3 Internas:0 Discapacidad General:1 Discapacidad Intelectual:0</plazas>
+        <ambito>LOCAL</ambito>
+        <titulacion>Graduado en Educación Secundaria Obligatoria o titulación equivalente</titulacion>
+        <organo>Ayuntamiento de Alicante/Alacant</organo>
+        <administracionconvocanteid>3</administracionconvocanteid>
+        <administracionconvocante>Local</administracionconvocante>
+        <personalid>1</personalid>
+        <comunidadid>10</comunidadid>
+        <agid>4</agid>
+        <fechapublicacion>04/12/2026</fechapublicacion>
+        <tipoplazas>3</tipoplazas>
+        <referencia>1001</referencia>
+        <idniveltitulacion>4</idniveltitulacion>
+        <provinciaId>3</provinciaId>
+        <plazasconvocadas>4</plazasconvocadas>
+        <plazaslibres>3</plazaslibres>
+        <plazasinternas>0</plazasinternas>
+        <mostrarweb>1</mostrarweb>
+        <tipoconvocatoria>CONVOCATORIA</tipoconvocatoria>
+        <observaciones>Se reserva una plaza para personas con diversidad funcional.</observaciones>
+        <pruebasselectivas>https://sedeelectronica.alicante.es/</pruebasselectivas>
+        <provincia>ALICANTE</provincia>
+        <requisitos>Ver en la convocatoria</requisitos>
+        <direccioninternet>https://w3.alicante.es/rrhh/oposiciones/</direccioninternet>
+        <plazasdiscapacidadgeneral>1</plazasdiscapacidadgeneral>
+    </convocatorias>
+    <convocatorias>
+        <id>1002</id>
+        <descripcion>Titulados de Escuelas Técnicas</descripcion>
+        <disposiciones>
+            <id>7002</id>
+            <descripcion>Resolución del Ministerio de Transportes.</descripcion>
+            <fuente>BOLETÍN OFICIAL DEL ESTADO</fuente>
+            <fechadisposicion>03/12/2026</fechadisposicion>
+            <masinformacion>https://www.boe.es/boe/dias/2026/12/04/pdfs/BOE-A-2026-25504.pdf</masinformacion>
+        </disposiciones>
+        <plazos>
+            <id>9002</id>
+            <fechainicio>08/12/2026</fechainicio>
+            <fechafin>08/01/2027</fechafin>
+        </plazos>
+        <grupo>Grado universitario. Doctorado, licenciatura o equivalente</grupo>
+        <titulo>TITULADO SUPERIOR</titulo>
+        <grupoid>1</grupoid>
+        <seleccion>PERSONAL FUNCIONARIO</seleccion>
+        <cuerpo>TITULADOS DE ESCUELAS TÉCNICAS</cuerpo>
+        <via>INGRESO LIBRE</via>
+        <viagrupo>ACCESO LIBRE</viagrupo>
+        <viagrupoid>2</viagrupoid>
+        <diariopublicacion>BOLETÍN OFICIAL DEL ESTADO</diariopublicacion>
+        <plazas>Convocadas:22 Libres:22 Internas:0 Discapacidad General:0 Discapacidad Intelectual:0</plazas>
+        <ambito>NACIONAL</ambito>
+        <titulacion>Grado universitario o equivalente</titulacion>
+        <organo>Ministerio de Transportes y Movilidad Sostenible</organo>
+        <administracionconvocanteid>1</administracionconvocanteid>
+        <administracionconvocante>Estado</administracionconvocante>
+        <fechapublicacion>04/12/2026</fechapublicacion>
+        <referencia>1002</referencia>
+        <idniveltitulacion>1</idniveltitulacion>
+        <provinciaId>0</provinciaId>
+        <plazasconvocadas>22</plazasconvocadas>
+        <tipoconvocatoria>CONVOCATORIA</tipoconvocatoria>
+        <requisitos>Ver requisitos en la convocatoria</requisitos>
+    </convocatorias>
+    <convocatorias>
+        <id>1003</id>
+        <descripcion>Grupo Administrativo de la Función Administrativa</descripcion>
+        <disposiciones>
+            <id>7003</id>
+            <descripcion>Resolución del Servicio Madrileño de Salud.</descripcion>
+            <fuente>BOLETÍN OFICIAL DE LA COMUNIDAD DE MADRID</fuente>
+            <fechadisposicion>06/11/2026</fechadisposicion>
+            <masinformacion>https://www.bocm.es/boletin/CM_Orden_BOCM/2026/11/06/BOCM-20261106-25.PDF</masinformacion>
+        </disposiciones>
+        <plazos>
+            <id>9003</id>
+            <fechainicio>09/11/2026</fechainicio>
+            <fechafin>09/12/2026</fechafin>
+        </plazos>
+        <plazos>
+            <id>9004</id>
+            <fechainicio>10/12/2026</fechainicio>
+            <fechafin>10/01/2027</fechafin>
+        </plazos>
+        <grupo>Bachillerato, técnico superior o equivalente</grupo>
+        <titulo>ADMINISTRATIVO</titulo>
+        <grupoid>3</grupoid>
+        <comunidadautonoma>MADRID, COMUNIDAD DE</comunidadautonoma>
+        <seleccion>PERSONAL ESTATUTARIO, MILITAR, OTRO</seleccion>
+        <cuerpo>ADMINISTRATIVO</cuerpo>
+        <via>ESTATUTARIA</via>
+        <viagrupo>ACCESO LIBRE</viagrupo>
+        <viagrupoid>2</viagrupoid>
+        <diariopublicacion>BOLETÍN OFICIAL DE LA COMUNIDAD DE MADRID</diariopublicacion>
+        <plazas>Convocadas:263 Libres:263 Internas:0 Discapacidad General:0 Discapacidad Intelectual:0</plazas>
+        <ambito>AUTONÓMICO</ambito>
+        <titulacion>Bachillerato o Técnico Superior</titulacion>
+        <organo>Servicio Madrileño de Salud (SERMAS)</organo>
+        <administracionconvocanteid>2</administracionconvocanteid>
+        <administracionconvocante>Comunidad Autónoma</administracionconvocante>
+        <comunidadid>13</comunidadid>
+        <fechapublicacion>06/11/2026</fechapublicacion>
+        <referencia>1003</referencia>
+        <idniveltitulacion>3</idniveltitulacion>
+        <provinciaId>0</provinciaId>
+        <plazasconvocadas>263</plazasconvocadas>
+        <tipoconvocatoria>CONVOCATORIA</tipoconvocatoria>
+        <requisitos>Ver requisitos en la base de la convocatoria</requisitos>
+        <pruebasselectivas>https://www.comunidad.madrid/salud/</pruebasselectivas>
+    </convocatorias>
+    <convocatorias>
+        <id>1004</id>
+        <descripcion>Bolsa de empleo de auxiliares</descripcion>
+        <plazos>
+            <id>9005</id>
+            <fechainicio>01/12/2026</fechainicio>
+            <fechafin>31/12/2026</fechafin>
+        </plazos>
+        <grupo>Educación secundaria</grupo>
+        <seleccion>PERSONAL LABORAL</seleccion>
+        <via>CONTRATACIÓN TEMPORAL</via>
+        <ambito>LOCAL</ambito>
+        <organo>Ayuntamiento de Prueba</organo>
+        <fechapublicacion>01/12/2026</fechapublicacion>
+        <referencia>1004</referencia>
+        <idniveltitulacion>4</idniveltitulacion>
+        <plazasconvocadas>1</plazasconvocadas>
+        <tipoconvocatoria>BOLSA</tipoconvocatoria>
+        <provincia>MADRID</provincia>
+    </convocatorias>
+</convocatorias>

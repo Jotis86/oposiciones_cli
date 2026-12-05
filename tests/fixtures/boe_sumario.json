@@ -1,0 +1,46 @@
+{
+  "status": {"code": "200", "text": "ok"},
+  "data": {
+    "sumario": {
+      "metadatos": {"publicacion": "BOE", "fecha_publicacion": "20261204"},
+      "diario": [
+        {
+          "numero": "301",
+          "seccion": [
+            {
+              "codigo": "1",
+              "nombre": "I. Disposiciones generales",
+              "departamento": []
+            },
+            {
+              "codigo": "2B",
+              "nombre": "II. Autoridades y personal. - B. Oposiciones y concursos",
+              "departamento": [
+                {
+                  "codigo": "9525",
+                  "nombre": "ADMINISTRACIÓN LOCAL",
+                  "epigrafe": [
+                    {
+                      "nombre": "Personal funcionario y laboral",
+                      "item": [
+                        {
+                          "identificador": "BOE-A-2026-25516",
+                          "titulo": "Resolución de 8 de octubre de 2026, del Ayuntamiento de Alicante.",
+                          "url_pdf": {
+                            "texto": "https://www.boe.es/boe/dias/2026/12/04/pdfs/BOE-A-2026-25516.pdf"
+                          },
+                          "url_html": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-25516",
+                          "url_xml": "https://www.boe.es/diario_boe/xml.php?id=BOE-A-2026-25516"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
