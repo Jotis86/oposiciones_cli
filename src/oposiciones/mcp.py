@@ -195,6 +195,13 @@ def _build() -> Any:
         return _respond(lambda: _stats(por, desde, hasta))
 
     @server.tool()
+    def oposiciones_seguimiento(referencia: str | None = None) -> dict[str, Any]:
+        """Convocatorias que sigue el usuario y sus anuncios posteriores en el BOE (admitidos,
+        examen, aprobados, nombramientos). Solo lee lo ya revisado con `oposiciones seguir`;
+        no consulta el BOE. Sin referencia, lista los seguimientos."""
+        return _respond(lambda: _seguimiento(referencia))
+
+    @server.tool()
     def oposiciones_favoritos_listar() -> dict[str, Any]:
         """Lista los favoritos guardados, con su estado actual."""
         return _respond(lambda: _favoritos())
@@ -384,6 +391,21 @@ def _favoritos() -> dict[str, Any]:
             )
         rows.append(row)
     return {"favoritos": rows, "count": len(rows)}
+
+
+def _seguimiento(referencia: str | None) -> dict[str, Any]:
+    user = _state().user
+    if not referencia:
+        filas = user.follows()
+        return {"seguimientos": filas, "count": len(filas)}
+    seguimiento = user.get_follow(referencia)
+    if seguimiento is None:
+        raise NotFoundError(
+            f"no sigues la convocatoria {referencia}; empieza con `oposiciones seguir "
+            f"{referencia}`"
+        )
+    eventos = user.events(referencia)
+    return {"seguimiento": seguimiento, "eventos": eventos, "count": len(eventos)}
 
 
 def main() -> None:

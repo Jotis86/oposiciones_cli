@@ -3,7 +3,10 @@
 - Sumario diario: ``/datosabiertos/api/boe/sumario/YYYYMMDD`` (JSON).
 - Documento: ``/diario_boe/xml.php?id=BOE-A-...`` (XML con el texto completo).
 
-La sección que interesa es ``2B`` (II. Autoridades y personal. - B. Oposiciones y concursos).
+La sección que interesa es ``2B`` (II. Autoridades y personal. - B. Oposiciones y concursos);
+``seguir`` usa también la ``2A`` (Nombramientos, situaciones e incidencias).
+
+Los domingos no hay BOE: la API responde 404 y ``fetch_sumario`` devuelve ``None``.
 """
 
 from __future__ import annotations
@@ -40,14 +43,21 @@ def _fecha_key(value: date | str) -> str:
     return parsed.strftime("%Y%m%d")
 
 
-def fetch_sumario(fetcher: Fetcher, fecha: date | str) -> Fetched:
+def fetch_sumario(fetcher: Fetcher, fecha: date | str) -> Fetched | None:
+    """Sumario de un día, o ``None`` si ese día no hay BOE (domingos)."""
     key = _fecha_key(fecha)
-    ttl = config.TTL_BOE_SUMARIO if key == today_madrid().strftime("%Y%m%d") else 7 * 24 * 3600
-    return fetcher.get(
-        config.BOE_SUMARIO.format(fecha=key),
-        source="boe_sumario",
-        ttl=ttl,
-    )
+    # El sumario de hoy puede completarse durante el día; los pasados no cambian.
+    ttl = config.TTL_BOE_SUMARIO if key == today_madrid().strftime("%Y%m%d") else 180 * 24 * 3600
+    try:
+        return fetcher.get(
+            config.BOE_SUMARIO.format(fecha=key),
+            source="boe_sumario",
+            ttl=ttl,
+        )
+    except ApiChangedError as error:
+        if error.http_status == 404:
+            return None
+        raise
 
 
 def _as_list(value: Any) -> list[Any]:
@@ -56,8 +66,8 @@ def _as_list(value: Any) -> list[Any]:
     return value if isinstance(value, list) else [value]
 
 
-def items(sumario: dict[str, Any]) -> list[dict[str, Any]]:
-    """Extrae los anuncios de la sección 2B del sumario."""
+def items(sumario: dict[str, Any], secciones: tuple[str, ...] = ("2B",)) -> list[dict[str, Any]]:
+    """Extrae los anuncios de las secciones indicadas del sumario (por defecto, la 2B)."""
     try:
         diarios = _as_list(sumario["data"]["sumario"].get("diario"))
     except (KeyError, TypeError) as exc:
@@ -68,7 +78,7 @@ def items(sumario: dict[str, Any]) -> list[dict[str, Any]]:
     result: list[dict[str, Any]] = []
     for diario in diarios:
         for seccion in _as_list(diario.get("seccion")):
-            if str(seccion.get("codigo")) != "2B":
+            if str(seccion.get("codigo")) not in secciones:
                 continue
             for departamento in _as_list(seccion.get("departamento")):
                 for epigrafe in _as_list(departamento.get("epigrafe")):
@@ -78,6 +88,7 @@ def items(sumario: dict[str, Any]) -> list[dict[str, Any]]:
                         result.append(
                             {
                                 "boe_id": item.get("identificador"),
+                                "seccion": str(seccion.get("codigo")),
                                 "titulo": clean_text(item.get("titulo")),
                                 "departamento": clean_text(departamento.get("nombre")),
                                 "epigrafe": clean_text(epigrafe.get("nombre")),

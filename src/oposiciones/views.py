@@ -21,6 +21,8 @@ def _plain(value: Any) -> str:
         return ""
     if isinstance(value, bool):
         return "sí" if value else "no"
+    if isinstance(value, list) and all(isinstance(item, str) for item in value):
+        return ", ".join(value)
     if isinstance(value, (dict, list)):
         return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
     return clean_text(str(value))
@@ -48,6 +50,8 @@ def _rows(payload: Any) -> tuple[list[dict[str, Any]], list[str]]:
         "plazos",
         "favoritos",
         "eventos",
+        "novedades",
+        "seguimientos",
         "filas",
         "resultados",
         "entries",
@@ -67,6 +71,12 @@ def _parse_fields(fields: str | None) -> list[str] | None:
 def _default_columns(row: dict[str, Any]) -> list[str]:
     if "campo" in row and "a" in row and "b" in row:
         return ["campo", "a", "b"]
+    if "tipos" in row and "boe_id" in row:
+        # Anuncios de `seguir`.
+        columnas = ["fecha", "referencia"] if "referencia" in row else ["fecha"]
+        return [*columnas, "tipos", "titulo", "fecha_examen", "boe_id"]
+    if "revisado_hasta" in row and "boe_id" in row:
+        return ["referencia", "titulo", "ambito", "eventos", "ultimo_evento", "revisado_hasta"]
     if "clave" in row and "convocatorias" in row:
         return ["clave", "convocatorias", "plazas"]
     if "fin" in row and "inicio" in row:
@@ -261,7 +271,11 @@ def render_payload(
         if rows:
             return _table(rows, fields, color)
         if isinstance(payload, dict) and any(
-            key in payload for key in ("convocatorias", "plazos", "favoritos", "eventos", "filas")
+            key in payload
+            for key in (
+                "convocatorias", "plazos", "favoritos", "eventos", "novedades", "seguimientos",
+                "filas",
+            )
         ):
             return "Sin resultados."
         if isinstance(payload, dict) and payload.get("referencia"):

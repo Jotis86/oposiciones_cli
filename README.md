@@ -57,6 +57,7 @@ Para desarrollo:
 | `oposiciones analizar` | Requisitos estructurados y temario de un PDF o de una convocatoria |
 | `oposiciones comparar` | Diferencias entre dos convocatorias |
 | `oposiciones favoritos` | Guardar, listar y exportar convocatorias de interés |
+| `oposiciones seguir` | Anuncios posteriores en el BOE: admitidos, examen, aprobados, nombramientos |
 | `oposiciones stats` | Estadísticas de empleo público |
 | `oposiciones mcp` | Servidor MCP para agentes (extra `[mcp]`) |
 | `oposiciones doctor` | Comprueba instalación, caché, índice y fuentes |
@@ -81,6 +82,8 @@ oposiciones analizar --referencia 223601
 oposiciones comparar 223601 223600
 oposiciones favoritos add 223601 --nota "Mirar bases" --tag madrid
 oposiciones favoritos list
+oposiciones seguir 218460          # empieza a seguir y muestra lo publicado hasta hoy
+oposiciones seguir                 # novedades de todas las que sigues (para un cron diario)
 oposiciones stats --por comunidad --abiertas
 ```
 
@@ -150,6 +153,24 @@ Filtros personales (`buscar`, `nuevas`, `plazos` y `calendario`):
 }
 ```
 
+## Seguir una convocatoria
+
+`oposiciones seguir REFERENCIA` recorre el BOE desde la publicación de la convocatoria y
+devuelve sus anuncios posteriores: listas de admitidos, fecha del examen, aprobados,
+cambios de tribunal, nombramientos. Cada anuncio se **confirma** porque cita la convocatoria
+(su fecha de resolución) y nombra su cuerpo; no se enlaza por parecido del título.
+
+- La primera vez revisa un sumario por día (unos minutos si la convocatoria tiene meses); se
+  guarda en caché y después solo se revisan los días nuevos.
+- `oposiciones seguir` sin referencia revisa todas las que sigues y muestra solo lo nuevo.
+  Para recibirlo a diario: `0 9 * * 1-6 oposiciones seguir --format table`.
+- `--lista` muestra lo que sigues; `--dejar` deja de seguir; `--max-dias` limita la revisión
+  (400 por defecto).
+- Si un anuncio da la fecha del ejercicio, sale en `fecha_examen` y en `proximo_examen`.
+
+**Cobertura:** solo lo publicado en el BOE, sobre todo convocatorias estatales. En las
+locales y autonómicas el BOE suele publicar solo el anuncio inicial, y el comando lo avisa.
+
 ## Fuentes
 
 - **PAG / Punto de Acceso General**: buscador oficial de convocatorias de empleo público.
@@ -206,7 +227,8 @@ Configuración para Claude Desktop:
 
 Herramientas: `oposiciones_nuevas`, `oposiciones_buscar`, `oposiciones_detalle`,
 `oposiciones_plazos`, `oposiciones_calendario`, `oposiciones_analizar`,
-`oposiciones_comparar`, `oposiciones_stats` y `oposiciones_favoritos_listar`.
+`oposiciones_comparar`, `oposiciones_stats`, `oposiciones_favoritos_listar` y
+`oposiciones_seguimiento`.
 Todas son de solo lectura. Más detalles en [`docs/mcp.md`](docs/mcp.md).
 
 La skill para agentes está en [`skills/oposiciones/SKILL.md`](skills/oposiciones/SKILL.md).

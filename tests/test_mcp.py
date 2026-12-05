@@ -31,6 +31,7 @@ TOOLS = {
     "oposiciones_comparar",
     "oposiciones_stats",
     "oposiciones_favoritos_listar",
+    "oposiciones_seguimiento",
 }
 
 
@@ -241,3 +242,16 @@ def test_exito_sin_is_error(state):
     assert is_error is False
     assert "error" not in content
     assert json.loads(text)["count"] == content["count"]
+
+
+def test_seguimiento_solo_lee_lo_guardado(state):
+    assert call("oposiciones_seguimiento") == {"seguimientos": [], "count": 0}
+    error = call("oposiciones_seguimiento", referencia="1001")["error"]
+    assert error["type"] == "not_found"
+    state.user.follow("1001", "BOE-A-2026-1", "Oficial", "LOCAL", "2026-01-01")
+    state.user.add_events("1001", [{"boe_id": "BOE-A-2026-9", "fecha": "2026-02-01",
+                                    "tipos": ["aprobados"], "titulo": "Aprobados"}])
+    result = call("oposiciones_seguimiento", referencia="1001")
+    assert result["count"] == 1
+    assert result["eventos"][0]["tipos"] == ["aprobados"]
+    assert call("oposiciones_seguimiento")["seguimientos"][0]["eventos"] == 1

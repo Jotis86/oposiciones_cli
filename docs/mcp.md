@@ -52,6 +52,7 @@ claude mcp add oposiciones -- oposiciones mcp
 | `oposiciones_comparar(a, b)` | Diferencias entre dos convocatorias |
 | `oposiciones_stats(por, desde, hasta)` | Estadísticas |
 | `oposiciones_favoritos_listar()` | Favoritos guardados |
+| `oposiciones_seguimiento(referencia)` | Seguimientos y sus anuncios en el BOE (solo lo ya revisado con `oposiciones seguir`) |
 
 `mi_nivel` y `turno` funcionan como `--mi-nivel` y `--turno` en la CLI (ver README). Con
 `mi_nivel`, el resultado incluye siempre un aviso de que el filtro es orientativo.

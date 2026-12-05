@@ -34,6 +34,8 @@ oposiciones analizar --referencia 223601
 oposiciones comparar 223601 223600
 oposiciones favoritos add 223601 --nota "mirar bases"
 oposiciones favoritos list
+oposiciones seguir 218460
+oposiciones seguir
 oposiciones stats --por comunidad --abiertas
 ```
 
@@ -53,6 +55,8 @@ oposiciones stats --por comunidad --abiertas
 - Si `source.stale` es `true`, la fuente falló y se está usando caché. En MCP, los avisos
   llegan en `avisos`: transmítelos al usuario.
 - No inventes requisitos: si `analizar` devuelve `null`, dilo y enlaza a las bases.
+- `seguir` solo ve el BOE. Si no encuentra anuncios de una convocatoria local o autonómica,
+  no significa que no los haya: remite a la web del organismo y a su boletín.
 - La convocatoria oficial siempre prevalece.
 
 ## Recetas
@@ -115,7 +119,8 @@ oposiciones stats --por comunidad --abiertas --top 10
 Si el cliente lo permite, usa el servidor MCP `oposiciones mcp`. Sus herramientas son de solo
 lectura: `oposiciones_nuevas`, `oposiciones_buscar`, `oposiciones_detalle`,
 `oposiciones_plazos`, `oposiciones_calendario`, `oposiciones_analizar`,
-`oposiciones_comparar`, `oposiciones_stats` y `oposiciones_favoritos_listar`.
+`oposiciones_comparar`, `oposiciones_stats`, `oposiciones_favoritos_listar` y
+`oposiciones_seguimiento`.
 
 ## Errores
 

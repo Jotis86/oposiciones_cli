@@ -14,6 +14,7 @@ from . import (
     favoritos,
     nuevas,
     plazos,
+    seguir,
     stats,
 )
 
@@ -27,5 +28,6 @@ def register(app: typer.Typer, cache_app: typer.Typer) -> None:
     analizar.register(app)
     comparar.register(app)
     favoritos.register(app)
+    seguir.register(app)
     stats.register(app)
     admin.register(app, cache_app)

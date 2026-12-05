@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import platform
+from datetime import timedelta
 from typing import Annotated, Any
 
 import typer
 
 from .. import config, package_version, sources
-from ..errors import UsageError
+from ..errors import UpstreamError, UsageError
 from ..normalize import today as today_madrid
 from ..providers import boe
 from ..runtime import emit, ensure_index, fail, state_of
@@ -59,10 +60,20 @@ def _doctor_payload(state: Any, check: bool, audit: bool) -> dict[str, Any]:
         except Exception as exc:  # noqa: BLE001
             fuentes["pag"] = {"ok": False, "error": type(exc).__name__}
         try:
-            fetched = boe.fetch_sumario(state.fetcher, today_madrid())
+            # Los domingos no hay BOE: se comprueba el último día con sumario.
+            dia = today_madrid()
+            fetched = boe.fetch_sumario(state.fetcher, dia)
+            for _ in range(3):
+                if fetched is not None:
+                    break
+                dia -= timedelta(days=1)
+                fetched = boe.fetch_sumario(state.fetcher, dia)
+            if fetched is None:
+                raise UpstreamError("el BOE no tiene sumario en los últimos días")
             sumario = boe.parse_sumario(fetched.body)
             fuentes["boe"] = {
                 "ok": True,
+                "fecha": dia.isoformat(),
                 "items_2b": len(boe.items(sumario)),
                 "cached": fetched.cached,
             }

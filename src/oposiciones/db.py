@@ -6,6 +6,7 @@ base de datos aparte para que `cache clear` o una resincronización no los borre
 
 from __future__ import annotations
 
+import builtins
 import json
 import sqlite3
 import time
@@ -108,6 +109,24 @@ CREATE TABLE IF NOT EXISTS analisis (
     payload_json TEXT,
     created_at TEXT,
     updated_at TEXT
+);
+CREATE TABLE IF NOT EXISTS seguimientos (
+    referencia TEXT PRIMARY KEY,
+    boe_id TEXT NOT NULL,
+    titulo TEXT,
+    ambito TEXT,
+    desde TEXT NOT NULL,
+    revisado_hasta TEXT,
+    created_at TEXT,
+    updated_at TEXT
+);
+CREATE TABLE IF NOT EXISTS seguimiento_eventos (
+    referencia TEXT NOT NULL,
+    boe_id TEXT NOT NULL,
+    fecha TEXT,
+    payload_json TEXT,
+    created_at TEXT,
+    PRIMARY KEY (referencia, boe_id)
 );
 """
 
@@ -822,6 +841,75 @@ class UserStore:
         if row is None:
             return None
         return json.loads(row["payload_json"])
+
+    # ------------------------------------------------------------- seguimientos
+
+    def follow(
+        self, referencia: str, boe_id: str, titulo: str | None, ambito: str | None, desde: str
+    ) -> bool:
+        """Empieza a seguir una convocatoria. Devuelve False si ya se seguía."""
+        now = _now_iso()
+        with self._connect() as conn:
+            cursor = conn.execute(
+                "INSERT OR IGNORE INTO seguimientos (referencia, boe_id, titulo, ambito, desde, "
+                "revisado_hasta, created_at, updated_at) VALUES (?, ?, ?, ?, ?, NULL, ?, ?)",
+                (referencia, boe_id, titulo, ambito, desde, now, now),
+            )
+            return cursor.rowcount > 0
+
+    def unfollow(self, referencia: str) -> bool:
+        with self._connect() as conn:
+            conn.execute("DELETE FROM seguimiento_eventos WHERE referencia = ?", (referencia,))
+            cursor = conn.execute("DELETE FROM seguimientos WHERE referencia = ?", (referencia,))
+            return cursor.rowcount > 0
+
+    def follows(self) -> builtins.list[dict[str, Any]]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT s.*, COUNT(e.boe_id) AS eventos, MAX(e.fecha) AS ultimo_evento "
+                "FROM seguimientos s LEFT JOIN seguimiento_eventos e "
+                "ON e.referencia = s.referencia GROUP BY s.referencia ORDER BY s.created_at"
+            ).fetchall()
+        return [dict(row) for row in rows]
+
+    def get_follow(self, referencia: str) -> dict[str, Any] | None:
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM seguimientos WHERE referencia = ?", (referencia,)
+            ).fetchone()
+        return dict(row) if row else None
+
+    def set_reviewed(self, referencia: str, hasta: str) -> None:
+        with self._connect() as conn:
+            conn.execute(
+                "UPDATE seguimientos SET revisado_hasta = ?, updated_at = ? WHERE referencia = ?",
+                (hasta, _now_iso(), referencia),
+            )
+
+    def add_events(self, referencia: str, eventos: builtins.list[dict[str, Any]]) -> builtins.list[dict[str, Any]]:
+        """Guarda los anuncios encontrados y devuelve los que no se conocían."""
+        nuevos = []
+        now = _now_iso()
+        with self._connect() as conn:
+            for evento in eventos:
+                cursor = conn.execute(
+                    "INSERT OR IGNORE INTO seguimiento_eventos (referencia, boe_id, fecha, "
+                    "payload_json, created_at) VALUES (?, ?, ?, ?, ?)",
+                    (referencia, evento["boe_id"], evento.get("fecha"),
+                     json.dumps(evento, ensure_ascii=False), now),
+                )
+                if cursor.rowcount > 0:
+                    nuevos.append(evento)
+        return nuevos
+
+    def events(self, referencia: str) -> builtins.list[dict[str, Any]]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT payload_json FROM seguimiento_eventos WHERE referencia = ? "
+                "ORDER BY fecha, boe_id",
+                (referencia,),
+            ).fetchall()
+        return [json.loads(row["payload_json"]) for row in rows]
 
 
 def _with_plazo_state(row: dict[str, Any], ref: date) -> dict[str, Any]:
