@@ -105,10 +105,37 @@ def test_grupo_suelto_de_dos_caracteres_con_confianza_baja():
     assert grupo["confianza"] == 0.6
 
 
-def test_grupo_contexto_gana_a_la_ficha(sample_records):
-    record = dict(sample_records[0], grupo_codigo="C2")
-    grupo = pdf.analyze_text("Plaza del subgrupo C1.", record)["extraido"]["grupo"]
+def test_grupo_frase_de_la_plaza_gana_a_la_ficha(sample_records):
+    record = dict(sample_records[0], grupo_codigo="C2", titulo="Administrativo")
+    grupo = pdf.analyze_text("Una plaza de Administrativo, subgrupo C1.", record)["extraido"][
+        "grupo"
+    ]
     assert grupo["valor"] == "C1"
+    assert grupo["confianza"] == 0.9
+
+
+def test_grupo_de_otra_categoria_no_gana_a_la_ficha(sample_records):
+    # Anuncio con varias categorías: el subgrupo del texto es de otra plaza.
+    record = dict(sample_records[0], grupo_codigo="C2", titulo="Conserje")
+    texto = "Tres plazas de Técnico de Administración General, subgrupo A1."
+    grupo = pdf.analyze_text(texto, record)["extraido"]["grupo"]
+    assert grupo["valor"] == "C2"
+    assert grupo["evidencia"] == "Ficha del PAG"
+
+
+def test_grupo_b_explicito_gana_a_c1_de_la_ficha(sample_records):
+    record = dict(sample_records[0], grupo_codigo="C1", titulo="Otra")
+    grupo = pdf.analyze_text("Plazas encuadradas en el grupo B.", record)["extraido"]["grupo"]
+    assert grupo["valor"] == "B"
+
+
+def test_grupo_ignora_el_de_origen_de_la_promocion_interna():
+    texto = (
+        "Pertenecer como personal funcionario de carrera a alguno de los cuerpos o escalas "
+        "del subgrupo C1. Se convoca proceso selectivo para ingreso en el Cuerpo de Gestión, "
+        "subgrupo A2."
+    )
+    assert pdf.analyze_text(texto)["extraido"]["grupo"]["valor"] == "A2"
 
 
 def test_grupo_ficha_gana_a_codigo_suelto(sample_records):
@@ -307,3 +334,116 @@ def test_tasa_respaldo_por_frase():
     tasa = pdf.analyze_text(texto)["extraido"]["tasa"]
     assert tasa["valor"] == 18.0
     assert tasa["confianza"] == 0.6
+
+
+# --- casos reales de la auditoría de precisión (diciembre de 2026) --------------------------
+
+
+@pytest.mark.parametrize(
+    ("texto", "valor"),
+    [
+        # Miles con punto (Cuerpo General Auxiliar del Estado).
+        ("El número de plazas convocadas en el Cuerpo General Auxiliar por el sistema de "
+         "ingreso libre será de 1.700.", 1700),
+        ("Profesores especialistas: 1.033 plazas.", 1033),
+        # Número compuesto (Gestión de la Seguridad Social).
+        ("Se convoca proceso selectivo para cubrir sesenta y cuatro plazas de acceso libre.", 64),
+        ("Se convocan ciento veinte plazas.", 120),
+        ("Se convocan doscientas tres plazas.", 203),
+        # La frase principal ("cubrir") gana a una secundaria anterior (Subinspectores).
+        ("Asimismo, se convocan 3 plazas a petición de la Generalitat. Se convoca proceso "
+         "selectivo para cubrir 20 plazas de acceso libre.", 20),
+        # "No ser titular de una plaza" es un requisito, no las plazas (Cardiología).
+        ("No ser titular de una plaza en la misma categoría. Se convocan tres plazas de "
+         "Cardiología.", 3),
+    ],
+)
+def test_plazas_casos_reales(texto, valor):
+    assert pdf.analyze_text(texto)["extraido"]["plazas"]["valor"] == valor
+
+
+def test_plazas_documento_compartido_usa_la_ficha(sample_records):
+    texto = (
+        "Tres plazas de Técnico/a de Administración General, por oposición. "
+        "Dos plazas de Economista, por concurso-oposición. "
+        "Cinco plazas de Conserje, por concurso-oposición."
+    )
+    record = dict(sample_records[0], titulo="Economistas")
+    record["plazas"] = {**record["plazas"], "convocadas": 2}
+    plazas = pdf.analyze_text(texto, record)["extraido"]["plazas"]
+    assert plazas["valor"] == 2
+    assert plazas["confianza"] == 0.95
+    assert plazas["evidencia"].startswith("Dos plazas de Economista")
+
+    record["plazas"] = {**record["plazas"], "convocadas": 7}
+    sin_frase = pdf.analyze_text(texto, record)["extraido"]["plazas"]
+    assert (sin_frase["valor"], sin_frase["evidencia"]) == (7, "Ficha del PAG")
+
+
+def test_plazo_ignora_requisito_de_un_mes():
+    texto = (
+        "Las personas que figuren como demandantes de empleo durante el plazo de, al menos, un "
+        "mes anterior a la convocatoria. El plazo de presentación de solicitudes será de veinte "
+        "días naturales."
+    )
+    plazo = pdf.analyze_text(texto)["extraido"]["plazo"]
+    assert (plazo["dias"], plazo["tipo"], plazo["meses"]) == (20, "naturales", None)
+
+
+def test_plazo_un_mes_de_solicitudes_sigue_valiendo():
+    texto = "El plazo de presentación de solicitudes será de un mes."
+    assert pdf.analyze_text(texto)["extraido"]["plazo"]["meses"] == 1
+
+
+@pytest.mark.parametrize(
+    "texto",
+    [
+        # Niveles de idiomas del marco europeo, no grupos (Cuerpo Nacional Veterinario).
+        "Certificación de superación de prueba Nivel Avanzado C1: C1.",
+        "Conocimientos de nivel C1 o C2: 1 punto.",
+        "CertAcles C1: C1.",
+        "TOEFL Ibt, Calificación total 95-120: C1.",
+        "● Advanced: C1.",
+        # Grupo de origen de la promoción interna (Intervención-Tesorería).
+        "Las personas aspirantes que aún pertenezcan al Subgrupo A2 dispondrán de veinte días.",
+    ],
+)
+def test_grupo_suelto_ignora_idiomas_y_origen(texto):
+    assert pdf.analyze_text(texto)["extraido"]["grupo"] is None
+
+
+def test_titulacion_arquitecto_tecnico_es_a2():
+    texto = "Estar en posesión del Título de Arquitecto Técnico, Ingeniero Técnico o Diplomado."
+    assert pdf.analyze_text(texto)["extraido"]["grupo"]["valor"] == "A2"
+
+
+def test_plazo_con_numero_entre_parentesis():
+    # Caso real (Ministerio de Defensa): "veinte (20) días naturales".
+    texto = (
+        "Las personas que figuren como demandantes de empleo durante el plazo de, al menos, un "
+        "mes. El plazo de presentación de solicitudes será de veinte (20) días naturales."
+    )
+    plazo = pdf.analyze_text(texto)["extraido"]["plazo"]
+    assert (plazo["dias"], plazo["tipo"]) == (20, "naturales")
+
+
+def test_plazo_suelto_tras_encabezado_y_no_de_reclamaciones():
+    # Caso real (Policía): el plazo va en una frase suelta tras "Plazo de presentación:", y
+    # antes aparecen otros plazos que no son el de solicitudes.
+    texto = (
+        "Los aspirantes excluidos podrán formular reclamación en el plazo de diez días hábiles. "
+        "Si se produjera una renuncia dentro del plazo de diez días naturales, se cubrirá. "
+        "Plazo de presentación de solicitudes: Quince días hábiles contados a partir del día "
+        "siguiente al de la publicación."
+    )
+    plazo = pdf.analyze_text(texto)["extraido"]["plazo"]
+    assert (plazo["dias"], plazo["tipo"]) == (15, "hábiles")
+
+
+def test_plazo_de_la_ficha_si_el_texto_no_lo_da(sample_records):
+    record = dict(sample_records[0])
+    record["plazos"] = [{"mas_informacion": "Veinte días hábiles contados a partir del día "
+                                            "siguiente a la publicación."}]
+    plazo = pdf.analyze_text("Bases sin plazo.", record)["extraido"]["plazo"]
+    assert (plazo["dias"], plazo["tipo"], plazo["confianza"]) == (20, "hábiles", 0.75)
+    assert plazo["evidencia"].startswith("Ficha del PAG")

@@ -23,16 +23,36 @@ from typing import Any
 
 from ..normalize import clean_text, norm, strip_accents
 
-_TEMA = re.compile(r"^\s*tema\s+(\d{1,3})\b", re.IGNORECASE)
+# "Tema 5." y la errata real "Tama 5." (BOE-A-2026-10452, temario de Médico de buques).
+_TEMA = re.compile(r"^\s*t[ea]ma\s+(\d{1,3})\b", re.IGNORECASE)
 # "1. Texto", "1.- Texto", "1) Texto", "1º. Texto"; no "1.1 Texto" ni "1978. Texto".
 _NUMERADO = re.compile(r"^\s*(\d{1,3})(?:\s*\.-|\s*[.\-–):]|º\.?)\s+(?=[^\d\s])")
+# Encabezado de programa: "Programa", "ANEXO II. Temario", "Anexo II: Programa.",
+# "Programa de temas para el segundo ejercicio…", "Programa de la especialidad X",
+# "Temario para examen", "Temario por especialidades".
 _INICIO_PROGRAMA = re.compile(
-    r"^(anexo\s+[ivxlc\d]+\s*[.:\-–]*\s*)?(programa|temario)"
-    r"(\s+de\s+(materias|temas|contenidos|la\s+oposicion|las\s+pruebas))?\s*[.:]?\s*$"
+    r"^(anexo\s+[ivxlc\d]+(\s*\(?[a-z]\))?(\s*-\s*[a-z])?\s*[.:\-–]*\s*)?(programa|temario)"
+    r"(\s*[.:]?\s*$|\s+(de|del|para|por|general|especifico|comun|comunes)\b)"
+)
+# Encabezados de PARTE de un programa: se suman ("del primer ejercicio", "general",
+# "específico", "Parte común", "Bloque I", "Materias comunes", "A) …").
+_PARTE = re.compile(
+    r"\bejercicio\b|\bgeneral\b|especific|\bcomun(es)?\b|^parte\b|^bloque\b|^modulo\b|"
+    r"^materias?\b|^temas?\b|^[a-h](\.\d)?\)\s|^[ivx]+\.\s"
+)
+# Encabezados que no nombran la categoría: códigos, turnos, anexos.
+_SALTAR = re.compile(
+    r"^(codigos?\b|turno\b|promocion interna|acceso libre|sistema general|anexo\b)"
+)
+# Un encabezado de programa que sí nombra la plaza: "Programa de la especialidad X".
+_PROGRAMA_CON_NOMBRE = re.compile(r"\b(de la|del) (especialidad|categoria|cuerpo|escala|plaza)\b")
+# Programas secundarios: temarios opcionales de méritos (p. ej. Derecho Civil Vasco).
+_SECUNDARIO = re.compile(
+    r"merito|voluntari|opten|optativ|cuestionario|derecho civil (vasco|foral)|foral"
 )
 _ANEXO = re.compile(r"^anexo\b")
 _AMBITO = re.compile(r"^(sub)?grupo\s+[abc]\d?\b")
-_ELIGE_ASPIRANTE = re.compile(r"\b(area tematica|itinerario|opcion)\b")
+_ELIGE_ASPIRANTE = re.compile(r"\b(area tematica|itinerario|opcion|perfil)\b")
 _ENCABEZADO_LINEA = re.compile(
     r"^(anexo\b|programa\b|temario\b|parte\b|bloque\b|modulo\b|materias?\b|"
     r"temas?\s+(comunes|especificos|generales)\b|(sub)?grupo\s+[abc]\d?\b|"
@@ -51,6 +71,9 @@ class Bloque:
     contexto: list[str]
     numeros: list[int] = field(default_factory=list)
     primera: str = ""
+    # Encabezados vistos desde el último tema (y, en el primer bloque de una zona, los que
+    # preceden a su encabezado de programa): sirven para nombrar el programa.
+    previos: list[str] = field(default_factory=list)
 
     @property
     def desde(self) -> int:
@@ -78,6 +101,7 @@ class Opcion:
     programa: str | None
     bloques: list[Bloque]
     elige_aspirante: bool = False
+    turno: str | None = None
 
     @property
     def temas(self) -> int:
@@ -103,32 +127,50 @@ def _es_encabezado(unidad: str, por_parrafos: bool) -> bool:
     return bool(_ENCABEZADO_LINEA.match(norm(unidad)))
 
 
-def _region(unidades: list[str]) -> tuple[int, int, bool] | None:
-    """(inicio, fin, con "Tema N") de la zona del programa, o None si no hay programa."""
-    inicio = next(
-        (i for i, u in enumerate(unidades) if _INICIO_PROGRAMA.match(_key(u))), None
+def _es_inicio(unidad: str) -> bool:
+    key = _key(unidad)
+    return (
+        len(unidad) <= 200
+        and "doctorado" not in key
+        and bool(_INICIO_PROGRAMA.match(key))
     )
+
+
+def _regiones(unidades: list[str]) -> list[tuple[int, int, bool]]:
+    """Zonas de programa: (inicio, fin, con "Tema N"). Cada encabezado de programa abre una
+    zona que termina en el siguiente encabezado de programa o en el siguiente ANEXO."""
     fuertes = [i for i, u in enumerate(unidades) if _TEMA.match(u)]
-    if inicio is None:
-        if len(fuertes) < _MIN_TEMAS:
-            return None
-        # Sin encabezado "Programa": se empieza un poco antes del primer "Tema N" para
-        # recoger los encabezados de bloque.
-        inicio = max(0, fuertes[0] - 3)
+    inicios = [i for i, u in enumerate(unidades) if _es_inicio(u)]
+    regiones = []
+    for n, inicio in enumerate(inicios):
+        siguiente = inicios[n + 1] if n + 1 < len(inicios) else len(unidades)
+        fin = next(
+            (i for i in range(inicio + 1, siguiente)
+             if _ANEXO.match(_key(unidades[i])) and len(unidades[i]) <= _MAX_ENCABEZADO),
+            siguiente,
+        )
+        regiones.append((inicio, fin, any(inicio <= i < fin for i in fuertes)))
+    return regiones
+
+
+def _region_sin_encabezado(unidades: list[str]) -> tuple[int, int, bool] | None:
+    """Sin encabezado "Programa": desde un poco antes del primer "Tema N" (para recoger los
+    encabezados de bloque) hasta el siguiente ANEXO."""
+    fuertes = [i for i, u in enumerate(unidades) if _TEMA.match(u)]
+    if len(fuertes) < _MIN_TEMAS:
+        return None
+    inicio = max(0, fuertes[0] - 3)
     fin = next(
-        (i for i in range(inicio + 1, len(unidades))
-         if _ANEXO.match(_key(unidades[i])) and len(unidades[i]) <= _MAX_ENCABEZADO
-         and not _INICIO_PROGRAMA.match(_key(unidades[i]))),
+        (i for i in range(fuertes[0] + 1, len(unidades))
+         if _ANEXO.match(_key(unidades[i])) and len(unidades[i]) <= _MAX_ENCABEZADO),
         len(unidades),
     )
-    con_tema = any(inicio <= i < fin for i in fuertes)
-    return inicio, fin, con_tema
+    return inicio, fin, True
 
 
-def _bloques(unidades: list[str], por_parrafos: bool) -> tuple[list[Bloque], bool] | None:
-    region = _region(unidades)
-    if region is None:
-        return None
+def _bloques(
+    unidades: list[str], por_parrafos: bool, region: tuple[int, int, bool]
+) -> tuple[list[Bloque], bool] | None:
     inicio, fin, con_tema = region
     patron = _TEMA if con_tema else _NUMERADO
     bloques: list[Bloque] = []
@@ -143,7 +185,7 @@ def _bloques(unidades: list[str], por_parrafos: bool) -> tuple[list[Bloque], boo
             if numero not in (actual.hasta + 1, 1):
                 numero = None
         if numero is None:
-            if _es_encabezado(unidad, por_parrafos) and not _INICIO_PROGRAMA.match(_key(unidad)):
+            if _es_encabezado(unidad, por_parrafos):
                 if _AMBITO.match(norm(unidad)):
                     ambito = unidad
                     encabezados = []
@@ -158,11 +200,13 @@ def _bloques(unidades: list[str], por_parrafos: bool) -> tuple[list[Bloque], boo
         )
         if nuevo:
             contexto = (actual.contexto if actual and not encabezados else []) + encabezados
+            titulos = [h for h in encabezados if not _es_inicio(h) or _PARTE.search(norm(h))]
             actual = Bloque(
-                titulo=encabezados[-1] if encabezados else None,
+                titulo=titulos[-1] if titulos else (encabezados[-1] if encabezados else None),
                 ambito=ambito,
                 contexto=contexto,
                 primera=unidad,
+                previos=list(encabezados),
             )
             bloques.append(actual)
             encabezados = []
@@ -171,7 +215,76 @@ def _bloques(unidades: list[str], por_parrafos: bool) -> tuple[list[Bloque], boo
     total = sum(bloque.temas for bloque in bloques)
     if total < (2 if con_tema else _MIN_TEMAS):
         return None
+    # Lo que precede a la zona suele ser el nombre de la categoría ("Primer Oficial de
+    # Máquinas", "Plaza de Técnico de Laboratorio. / CÓDIGO PL000804").
+    anteriores: list[str] = []
+    for unidad in reversed(unidades[max(0, inicio - 3):inicio]):
+        if patron.match(unidad) or _TEMA.match(unidad) or len(unidad) > _MAX_ENCABEZADO:
+            break
+        anteriores.insert(0, unidad)
+    bloques[0].previos = anteriores + bloques[0].previos
     return bloques, con_tema
+
+
+@dataclass
+class Programa:
+    bloques: list[Bloque]
+    etiqueta: str | None
+    secundario: bool
+    turno: str | None = None
+
+
+_TURNO_INTERNA = re.compile(r"promocion interna")
+_TURNO_LIBRE = re.compile(r"turno libre|acceso libre|ingreso libre|sistema general de acceso libre")
+
+
+def _etiqueta(previos: list[str]) -> str | None:
+    for encabezado in previos:
+        clave = norm(encabezado)
+        if _PARTE.search(clave) or _SALTAR.match(clave):
+            continue
+        if _es_inicio(encabezado) and not _PROGRAMA_CON_NOMBRE.search(clave):
+            continue
+        return encabezado.rstrip(":. ")
+    return None
+
+
+def _agrupar(bloques: list[Bloque]) -> list[Programa]:
+    """Agrupa los bloques en programas.
+
+    Empieza un programa nuevo un encabezado de programa que no es una parte ("Programa",
+    "Temario para examen", "Programa de la especialidad X") o una parte que se repite en el
+    mismo subgrupo ("Temario general" otra vez: es otra categoría). Las partes distintas
+    ("del primer ejercicio", "del tercer ejercicio") se suman.
+    """
+    programas: list[Programa] = []
+    actual: Programa | None = None
+    vistos: set[tuple[str | None, str]] = set()
+    turno: str | None = None
+    for bloque in bloques:
+        # "TURNO LIBRE" / "PROMOCIÓN INTERNA" agrupan los programas que siguen.
+        for encabezado in bloque.previos:
+            clave = norm(encabezado)
+            if len(clave) <= 40 and _TURNO_INTERNA.search(clave):
+                turno = "interna"
+            elif len(clave) <= 40 and _TURNO_LIBRE.search(clave):
+                turno = "libre"
+        abre = any(_es_inicio(h) and not _PARTE.search(norm(h)) for h in bloque.previos)
+        tipo = (bloque.ambito, norm(bloque.titulo or ""))
+        repetido = bool(tipo[1]) and tipo in vistos
+        if actual is None or abre or repetido:
+            actual = Programa(
+                [],
+                _etiqueta(bloque.previos),
+                bool(_SECUNDARIO.search(norm(" ".join(bloque.previos)))),
+                turno,
+            )
+            programas.append(actual)
+            vistos = set()
+        actual.bloques.append(bloque)
+        if tipo[1]:
+            vistos.add(tipo)
+    return programas
 
 
 def _opciones(bloques: list[Bloque]) -> list[Opcion]:
@@ -193,6 +306,21 @@ def _opciones(bloques: list[Bloque]) -> list[Opcion]:
             if b.titulo and _ELIGE_ASPIRANTE.search(norm(b.titulo))
         ]
         por_numeracion = [b for b in propios if b.desde > 1 and inicios[b.desde] > 1]
+        if len(por_numeracion) < 2:
+            # Programas paralelos que reinician la numeración: varios bloques con nombre propio
+            # (no "Parte común", "Bloque I"…) con exactamente el mismo rango, p. ej. cinco
+            # especialidades de enfermería, cada una del tema 1 al 34. Las partes que se suman
+            # tienen rangos distintos (1–35 y 1–34; 1–40, 1–48 y 1–52).
+            rangos: dict[tuple[int, int], int] = {}
+            con_nombre = [
+                b for b in propios
+                if b.desde == 1 and b.titulo and not _PARTE.search(norm(b.titulo))
+            ]
+            for bloque in con_nombre:
+                rangos[(bloque.desde, bloque.hasta)] = rangos.get((bloque.desde, bloque.hasta), 0) + 1
+            paralelos = [b for b in con_nombre if rangos[(b.desde, b.hasta)] > 1]
+            if len(paralelos) > 1:
+                por_numeracion = paralelos
         elige = len(por_eleccion) > 1
         if elige:
             alternativas = por_eleccion
@@ -237,18 +365,48 @@ def _del_grupo(opciones: list[Opcion], record: dict[str, Any] | None) -> list[Op
     return mismo_grupo or opciones
 
 
+def tokens_titulo(text: str | None) -> set[str]:
+    """Palabras que distinguen un título de plaza (sin genéricas ni género)."""
+    return _tokens(text)
+
+
+def _nombre(opcion: Opcion) -> set[str]:
+    """Palabras que identifican un programa: su nombre y el título de su último bloque."""
+    return _tokens(f"{opcion.programa or ''} {opcion.bloques[-1].titulo or ''}")
+
+
+def _turno_de(record: dict[str, Any] | None) -> str | None:
+    """Turno de la ficha: por sus plazas o, si no, por la vía."""
+    plazas = (record or {}).get("plazas") or {}
+    libres, internas = plazas.get("libres") or 0, plazas.get("internas") or 0
+    if internas and not libres:
+        return "interna"
+    if libres and not internas:
+        return "libre"
+    via = norm(f"{(record or {}).get('viagrupo') or ''} {(record or {}).get('via') or ''}")
+    if "promocion interna" in via:
+        return "interna"
+    return None
+
+
+def _del_turno(opciones: list[Opcion], record: dict[str, Any] | None) -> list[Opcion]:
+    turno = _turno_de(record)
+    if turno is None or not any(o.turno for o in opciones):
+        return opciones
+    return [o for o in opciones if o.turno in (None, turno)] or opciones
+
+
 def _elegir(opciones: list[Opcion], record: dict[str, Any] | None) -> Opcion | None:
     if not record or len(opciones) < 2 or any(o.elige_aspirante for o in opciones):
         return None
-    candidatas = _del_grupo(opciones, record)
+    candidatas = _del_turno(_del_grupo(opciones, record), record)
     buscadas = _tokens(record.get("titulo"))
     if not buscadas:
         return None
     # Si la ficha nombra varias especialidades con programa propio ("Médico de admisión. 3
     # Odontología. 1"), no hay un único programa. Se mira solo lo que distingue a cada
     # opción: las palabras que no aparecen en ninguna otra.
-    propias_de = {id(o): _tokens(" ".join(b.titulo or "" for b in o.bloques[-1:]))
-                  for o in candidatas}
+    propias_de = {id(o): _nombre(o) for o in candidatas}
     frecuencia: dict[str, int] = {}
     for tokens in propias_de.values():
         for token in tokens:
@@ -261,7 +419,7 @@ def _elegir(opciones: list[Opcion], record: dict[str, Any] | None) -> Opcion | N
         return None
     puntuadas = []
     for opcion in candidatas:
-        propias = _tokens(" ".join(b.titulo or "" for b in opcion.bloques[-1:]))
+        propias = _nombre(opcion)
         if not propias:
             continue
         comunes = len(buscadas & propias)
@@ -288,9 +446,18 @@ def extraer_temario(
 ) -> tuple[dict[str, Any] | None, list[str]]:
     """Devuelve (temario, avisos). ``temario`` es None si el texto no incluye programa."""
     unidades, por_parrafos = _unidades(text)
-    resultado = _bloques(unidades, por_parrafos)
     avisos: list[str] = []
-    if resultado is None:
+    validas: list[tuple[list[Bloque], bool]] = []
+    for region in _regiones(unidades):
+        parsed = _bloques(unidades, por_parrafos, region)
+        if parsed is not None:
+            validas.append(parsed)
+    if not validas:
+        sin_encabezado = _region_sin_encabezado(unidades)
+        parsed = _bloques(unidades, por_parrafos, sin_encabezado) if sin_encabezado else None
+        if parsed is not None:
+            validas.append(parsed)
+    if not validas:
         flat = clean_text(text)
         if len(flat) < 6000 and _REMITE.search(flat):
             boletin = next(
@@ -302,8 +469,32 @@ def extraer_temario(
             )
         return None, avisos
 
-    bloques, con_tema = resultado
-    opciones = _opciones(bloques)
+    con_tema = any(ct for _, ct in validas)
+    programas = _agrupar([bloque for bloques, _ in validas for bloque in bloques])
+    principales = [p for p in programas if not p.secundario] or programas
+    for programa in programas:
+        if programa not in principales:
+            nombre = next(
+                (h.rstrip(":. ") for h in programa.bloques[0].previos if _es_inicio(h)),
+                programa.etiqueta or programa.bloques[0].titulo or "otro temario",
+            )
+            avisos.append(
+                f"las bases incluyen además «{nombre}» "
+                f"({sum(b.temas for b in programa.bloques)} temas), un temario de méritos u "
+                "opcional que no se cuenta"
+            )
+    opciones: list[Opcion] = []
+    for programa in principales:
+        propias = _opciones(programa.bloques)
+        for opcion in propias:
+            opcion.turno = programa.turno
+        if len(principales) > 1 and programa.etiqueta:
+            for opcion in propias:
+                opcion.programa = (
+                    programa.etiqueta if len(propias) == 1
+                    else f"{programa.etiqueta}: {opcion.programa}"
+                )
+        opciones.extend(propias)
     elegida = opciones[0] if len(opciones) == 1 else _elegir(opciones, record)
     confianza = 0.9 if con_tema else 0.75
 

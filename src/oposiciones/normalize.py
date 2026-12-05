@@ -11,7 +11,10 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 _SPACES = re.compile(r"\s+")
 _GROUP_WORDS = (
     (re.compile(r"doctorado|licenciatura|grado universitario|ingenieria superior|arquitectura superior"), "A1"),
-    (re.compile(r"diplomatura|ingenieria tecnica|arquitectura tecnica|grado universitario"), "A2"),
+    (re.compile(
+        r"diplomatura|diplomad[oa]|ingenieria tecnica|arquitectura tecnica|grado universitario|"
+        r"ingenier[oa]s? tecnic[oa]s?|arquitect[oa]s? tecnic[oa]s?"
+    ), "A2"),
     (re.compile(r"bachillerato|tecnico superior|tecnico auxiliar|formacion profesional de tecnico"), "C1"),
     (re.compile(r"educacion secundaria|eso\b|graduado en educacion secundaria|tecnico\b"), "C2"),
     (re.compile(r"educacion primaria|sin determinar|sin titulacion"), "SIN"),

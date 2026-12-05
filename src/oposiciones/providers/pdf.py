@@ -16,11 +16,28 @@ from typing import Any
 from .. import config
 from ..errors import UsageError
 from ..normalize import clean_text, group_from_titulacion, norm
-from .temario import extraer_temario
+from .temario import extraer_temario, tokens_titulo
 
 _SENTENCE_SPLIT = re.compile(r"(?<=[.;:])\s+|\n+")
-_PLAZAS = re.compile(r"\b(\d{1,4})\s+plazas?\b", re.IGNORECASE)
-_PLAZAS_WORD = re.compile(r"\b([a-záéíóúüñ]+)\s+plazas?\b", re.IGNORECASE)
+# "20 plazas", "1.700 plazas" (miles con punto).
+_PLAZAS = re.compile(r"(?<![\d.,])(\d{1,3}(?:\.\d{3})+|\d{1,4})\s+plazas?\b", re.IGNORECASE)
+# Hasta cuatro palabras antes de "plazas": "sesenta y cuatro plazas", "ciento veinte plazas".
+_PLAZAS_WORD = re.compile(
+    r"\b((?:[a-záéíóúüñ]+\s+){0,3}[a-záéíóúüñ]+)\s+plazas?\b", re.IGNORECASE
+)
+# "El número de plazas convocadas … será de 1.700".
+_PLAZAS_SERA = re.compile(
+    r"n[uú]mero (?:total )?de plazas[^.;]{0,160}?\bser[aá] de (\d{1,3}(?:\.\d{3})+|\d{1,4})\b",
+    re.IGNORECASE,
+)
+# Frases con "plaza" que no convocan nada ("no ser titular de una plaza", "plaza en propiedad").
+_PLAZAS_NO_CONVOCA = re.compile(
+    r"titular de|en propiedad|plaza de origen|ocupar|ocupe|desempe[nñ]|tel[eé]fono|"
+    r"no ser |no haber|haber sido",
+    re.IGNORECASE,
+)
+# "cubrir N plazas", "proveer N plazas": la frase que da el número de la convocatoria.
+_PLAZAS_CUBRIR = re.compile(r"cubrir|proveer|provisi[oó]n", re.IGNORECASE)
 # Frases que anuncian las plazas convocadas frente a las que hablan de reservas o cupos.
 _PLAZAS_CONVOCA = re.compile(
     r"(\bconvoca(?:n|r|rse|das?|dos?)?\b|proveer|provisi[oó]n|cubrir|objeto de (?:la|esta|estas))",
@@ -31,8 +48,23 @@ _PLAZAS_RESERVA = re.compile(
     re.IGNORECASE,
 )
 _CONVOCAR = re.compile(r"convocar(?:se)?\s+(?:para\s+proveer\s+)?(\d{1,4})", re.IGNORECASE)
+# "veinte días hábiles", "20 días naturales", "veinte (20) días naturales".
 _DIAS = re.compile(
-    r"\b(\d{1,3}|[a-záéíóúüñ]+)\s+d[ií]as?\s+(h[aá]biles|naturales)\b",
+    r"\b(\d{1,3}|[a-záéíóúüñ]+)(?:\s*\(\d{1,3}\))?\s+d[ií]as?\s+(h[aá]biles|naturales)\b",
+    re.IGNORECASE,
+)
+_PLAZO_SOLICITUD = re.compile(
+    r"solicitud|instancia|presentaci[oó]n|inscripci[oó]n|participar", re.IGNORECASE
+)
+# Plazos que no son el de solicitudes.
+_OTRO_PLAZO = re.compile(
+    r"reclamaci|subsana|alegaci|renuncia|impugna|recurso|revisi[oó]n|aplazamiento|"
+    r"incorpora|desaparici|omitid|excluid",
+    re.IGNORECASE,
+)
+_NO_ES_PLAZO = re.compile(
+    r"demandante|desemple|anterior a|antig[uü]edad|experiencia|servicios prestados|"
+    r"al menos|como m[ií]nimo",
     re.IGNORECASE,
 )
 _MES = re.compile(r"\b(un|dos|tres|cuatro|seis|\d{1,2})\s+mes(?:es)?\b", re.IGNORECASE)
@@ -48,6 +80,16 @@ _GRUPO_CTX = re.compile(
 # Sin contexto solo se aceptan códigos de dos caracteres: una "B" suelta es casi siempre un
 # anexo, un apartado o el permiso de conducir.
 _GRUPO_SUELTO = re.compile(r"\b(A1|A2|C1|C2)\b")
+_GRUPO_PISTA = re.compile(r"plaza|cuerpo|escala|categor|funcionari|clasifica|personal|puesto")
+_NIVEL_IDIOMA = re.compile(
+    r"\bnivel|idioma|lengua|ingles|frances|aleman|\bcert|mcer|marco comun|toefl|toeic|ielts|"
+    r"aptis|cambridge|linguaskill|\bb[12]\b"
+)
+_GRUPO_ORIGEN = re.compile(
+    r"pertenecer|pertenezcan|procedan|de origen|antig[uü]edad|desde (el|los|un) (sub)?grupo|"
+    r"cuerpos? o escalas? (del|de los) (sub)?grupos?",
+    re.IGNORECASE,
+)
 # Importe en formato español: "15,50", "1.234,56", "1.500", "30". La negación de detrás
 # evita empezar a mitad de un número.
 _IMPORTE = r"(?<![\d.,])(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)"
@@ -130,11 +172,55 @@ _NUMBER_WORDS = {
 }
 
 
+_DECENAS = {"treinta": 30, "cuarenta": 40, "cincuenta": 50, "sesenta": 60, "setenta": 70,
+            "ochenta": 80, "noventa": 90}
+_CENTENAS = {"cien": 100, "ciento": 100, "doscientos": 200, "doscientas": 200,
+             "trescientos": 300, "trescientas": 300, "cuatrocientos": 400, "cuatrocientas": 400,
+             "quinientos": 500, "quinientas": 500, "seiscientos": 600, "seiscientas": 600,
+             "setecientos": 700, "setecientas": 700, "ochocientos": 800, "ochocientas": 800,
+             "novecientos": 900, "novecientas": 900}
+
+
+def _palabras_a_numero(words: list[str]) -> int | None:
+    """"sesenta y cuatro" -> 64, "ciento veinte" -> 120, "dos mil" -> 2000. None si no es un
+    número completo."""
+    total, actual = 0, 0
+    previa: str | None = None
+    for word in words:
+        if word == "y":
+            if previa not in _DECENAS:
+                return None
+        elif word == "mil":
+            total += (actual or 1) * 1000
+            actual = 0
+        elif word in _CENTENAS:
+            actual += _CENTENAS[word]
+        elif word in _DECENAS:
+            actual += _DECENAS[word]
+        elif word in _NUMBER_WORDS:
+            actual += _NUMBER_WORDS[word]
+        else:
+            return None
+        previa = word
+    if previa in (None, "y"):
+        return None
+    return total + actual
+
+
 def _parse_number(value: str) -> int | None:
-    text = clean_text(value).casefold()
-    if text.isdigit():
-        return int(text)
-    return _NUMBER_WORDS.get(text)
+    text = norm(value)
+    if text.replace(" ", "").isdigit():
+        return int(text.replace(" ", ""))
+    if re.fullmatch(r"\d{1,3}(\.\d{3})+", clean_text(value)):
+        return int(clean_text(value).replace(".", ""))
+    words = text.split()
+    # El número más largo que termina justo antes de "plazas": "para cubrir sesenta y
+    # cuatro" -> 64 (no 4).
+    for start in range(len(words)):
+        value_int = _palabras_a_numero(words[start:])
+        if value_int is not None:
+            return value_int
+    return None
 
 
 def _require_pypdf() -> Any:
@@ -190,9 +276,9 @@ def _field(value: Any, confidence: float, evidence: str | None = None) -> dict[s
 
 
 def _plazas_in(sentence: str) -> tuple[int, float] | None:
-    match = _PLAZAS.search(sentence)
+    match = _PLAZAS_SERA.search(sentence) or _PLAZAS.search(sentence)
     if match:
-        return int(match.group(1)), 0.9
+        return int(match.group(1).replace(".", "")), 0.9
     for word in _PLAZAS_WORD.finditer(sentence):
         value = _parse_number(word.group(1))
         if value is not None:
@@ -200,29 +286,58 @@ def _plazas_in(sentence: str) -> tuple[int, float] | None:
     return None
 
 
+def _menciona(sentence: str, record: dict[str, Any] | None) -> bool:
+    """La frase nombra la plaza de la ficha (para documentos con varias categorías)."""
+    buscadas = tokens_titulo((record or {}).get("titulo"))
+    if not buscadas:
+        return False
+    return len(buscadas & tokens_titulo(sentence)) / len(buscadas) >= 0.6
+
+
 def _extract_plazas(
     sentences: list[str], record: dict[str, Any] | None = None
 ) -> dict[str, Any] | None:
-    """Prioriza la frase que convoca las plazas sobre las que hablan de reservas o cupos.
+    """Plazas convocadas.
 
-    Orden: frase con verbo de convocatoria, frase neutra, "convocar N", ficha del PAG y, solo
-    si no hay nada más, una frase de reserva (con confianza baja).
+    Con la ficha del PAG (``analizar --referencia``) el número es el de la ficha: un mismo
+    anuncio del BOE suele convocar varias categorías ("Tres plazas de TAG… Cinco plazas de
+    Conserje…") y el texto no dice cuál es la de esta referencia. El texto se usa como
+    evidencia si da el mismo número.
+
+    Sin ficha, el orden es: frase que cubre/provee plazas, frase con verbo de convocatoria,
+    frase neutra, "convocar N" y, solo si no hay nada más, una frase de reserva.
     """
+    cubrir: list[tuple[int, float, str]] = []
     convoca: list[tuple[int, float, str]] = []
     neutra: list[tuple[int, float, str]] = []
     reserva: list[tuple[int, float, str]] = []
     for sentence in sentences:
+        if _PLAZAS_NO_CONVOCA.search(sentence):
+            continue
         found = _plazas_in(sentence)
         if found is None:
             continue
         value, confidence = found
-        if _PLAZAS_CONVOCA.search(sentence):
-            convoca.append((value, confidence, sentence))
-        elif _PLAZAS_RESERVA.search(sentence):
+        if _PLAZAS_RESERVA.search(sentence) and not _PLAZAS_CONVOCA.search(sentence):
             reserva.append((value, 0.4, sentence))
+        elif _PLAZAS_CUBRIR.search(sentence):
+            cubrir.append((value, confidence, sentence))
+        elif _PLAZAS_CONVOCA.search(sentence):
+            convoca.append((value, confidence, sentence))
         else:
             neutra.append((value, confidence, sentence))
-    for group in (convoca, neutra):
+
+    ficha = (record or {}).get("plazas") or {}
+    if ficha.get("convocadas") is not None:
+        convocadas = int(ficha["convocadas"])
+        candidatas = [*cubrir, *convoca, *neutra]
+        iguales = [c for c in candidatas if c[0] == convocadas]
+        propias = [c for c in iguales if _menciona(c[2], record)]
+        if propias or iguales:
+            return _field(convocadas, 0.95, (propias or iguales)[0][2])
+        return _field(convocadas, 0.9, "Ficha del PAG")
+
+    for group in (cubrir, convoca, neutra):
         if group:
             value, confidence, sentence = group[0]
             return _field(value, confidence, sentence)
@@ -230,10 +345,6 @@ def _extract_plazas(
         match = _CONVOCAR.search(sentence)
         if match:
             return _field(int(match.group(1)), 0.6, sentence)
-    if record:
-        plazas = (record.get("plazas") or {}).get("convocadas")
-        if plazas is not None:
-            return _field(int(plazas), 0.6, "Ficha del PAG")
     if reserva:
         value, confidence, sentence = reserva[0]
         return _field(value, confidence, sentence)
@@ -259,23 +370,46 @@ def _plazo(
     }
 
 
-def _extract_plazo(sentences: list[str], text: str) -> dict[str, Any] | None:
+def _extract_plazo(
+    sentences: list[str], text: str, record: dict[str, Any] | None = None
+) -> dict[str, Any] | None:
     """Plazo de presentación.
 
     Los plazos en meses no se convierten a días: según el art. 30.4 de la Ley 39/2015 se
     computan de fecha a fecha, así que se devuelve ``meses`` y ``dias`` queda a ``None``.
     """
-    for sentence in sentences:
-        match = _DIAS.search(sentence)
-        if match:
-            days = _parse_number(match.group(1))
-            if days is not None:
-                return _plazo(days, match.group(2).casefold(), 0.8, sentence)
-        month = _MES.search(sentence)
-        if month:
-            months = _parse_number(month.group(1))
-            if months is not None:
-                return _plazo(None, "fecha a fecha", 0.7, sentence, meses=months)
+    # Primero las frases sobre la presentación de solicitudes (mirando también la frase
+    # anterior: "Plazo de presentación:" / "Quince días hábiles contados…"). Los plazos de
+    # reclamaciones, renuncias o recursos no cuentan.
+    de_solicitudes = [
+        sentence for i, sentence in enumerate(sentences)
+        if _PLAZO_SOLICITUD.search(f"{sentences[i - 1] if i else ''} {sentence}")
+    ]
+    con_plazo = [
+        sentence for i, sentence in enumerate(sentences)
+        if re.search(r"\bplazo\b", f"{sentences[i - 1] if i else ''} {sentence}", re.IGNORECASE)
+    ]
+    for grupo in (de_solicitudes, con_plazo):
+        for sentence in grupo:
+            if _OTRO_PLAZO.search(sentence):
+                continue
+            match = _DIAS.search(sentence)
+            if match:
+                days = _parse_number(match.group(1))
+                if days is not None:
+                    confianza = 0.8 if grupo is de_solicitudes else 0.6
+                    return _plazo(days, match.group(2).casefold(), confianza, sentence)
+            month = _MES.search(sentence)
+            if month and not _NO_ES_PLAZO.search(sentence):
+                months = _parse_number(month.group(1))
+                if months is not None:
+                    return _plazo(None, "fecha a fecha", 0.7, sentence, meses=months)
+    # La ficha del PAG describe el plazo ("Veinte días hábiles contados a partir…").
+    for plazo in (record or {}).get("plazos") or []:
+        info = plazo.get("mas_informacion") or ""
+        match = _DIAS.search(info)
+        if match and (days := _parse_number(match.group(1))) is not None:
+            return _plazo(days, match.group(2).casefold(), 0.75, f"Ficha del PAG: {info}")
     match = _HASTA.search(text)
     if match:
         return _plazo(
@@ -333,17 +467,43 @@ def _extract_grupo(
     titulacion: str | None,
     record: dict[str, Any] | None = None,
 ) -> dict[str, Any] | None:
-    """Grupo con contexto > ficha del PAG > código suelto > inferido por titulación."""
+    """Grupo con contexto > ficha del PAG > código suelto > inferido por titulación.
+
+    Se ignoran las frases sobre el grupo de origen de la promoción interna ("pertenecer como
+    funcionario a un cuerpo del subgrupo C1"). Con ficha, primero las frases que nombran la
+    plaza; si el texto da otro grupo, manda la ficha (el anuncio puede ser de varias
+    categorías), salvo un B explícito, que el PAG no distingue de C1.
+    """
+    con_contexto: list[tuple[str, str]] = []
     for index, sentence in enumerate(sentences):
         # "Grupo de clasificación: C1." queda partido en dos frases por los dos puntos.
         if sentence.endswith(":") and index + 1 < len(sentences):
             sentence = f"{sentence} {sentences[index + 1]}"
+        if _GRUPO_ORIGEN.search(sentence):
+            continue
         match = _GRUPO_CTX.search(sentence)
         if match:
-            return _field(match.group(1), 0.85, sentence)
-    if record and record.get("grupo_codigo"):
-        return _field(record["grupo_codigo"], 0.8, "Ficha del PAG")
-    for sentence in sentences:
+            con_contexto.append((match.group(1), sentence))
+    ficha = (record or {}).get("grupo_codigo")
+    propias = [c for c in con_contexto if _menciona(c[1], record)]
+    if propias:
+        return _field(propias[0][0], 0.9, propias[0][1])
+    if con_contexto:
+        valor, frase = con_contexto[0]
+        if not ficha or valor == ficha or (valor == "B" and ficha == "C1"):
+            return _field(valor, 0.85, frase)
+    if ficha:
+        return _field(ficha, 0.8, "Ficha del PAG")
+    for index, sentence in enumerate(sentences):
+        # Un código suelto no vale si la frase (o la anterior: "Nivel Avanzado C1: C1.") habla
+        # del grupo de origen o de idiomas (niveles del marco europeo de lenguas, no grupos).
+        contexto = f"{sentences[index - 1] if index else ''} {sentence}"
+        if _GRUPO_ORIGEN.search(contexto) or _NIVEL_IDIOMA.search(norm(contexto)):
+            continue
+        # Y la frase tiene que hablar de la plaza: en listas ("● Advanced: C1.") un código
+        # suelto casi nunca es un grupo.
+        if not _GRUPO_PISTA.search(norm(sentence)):
+            continue
         match = _GRUPO_SUELTO.search(sentence)
         if match:
             return _field(match.group(1), 0.6, sentence)
@@ -426,7 +586,7 @@ def analyze_text(text: str, record: dict[str, Any] | None = None) -> dict[str, A
     extraido: dict[str, Any] = {
         "organismo": _extract_organismo(sentences, record),
         "plazas": _extract_plazas(sentences, record),
-        "plazo": _extract_plazo(sentences, cleaned),
+        "plazo": _extract_plazo(sentences, cleaned, record),
         "grupo": grupo,
         "titulacion": titulacion,
         "tasa": _extract_tasa(sentences, cleaned),

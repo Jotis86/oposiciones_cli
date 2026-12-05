@@ -21,9 +21,9 @@
 | Campo | Cómo se obtiene |
 | --- | --- |
 | `organismo` | Ficha del PAG o primera mención de Ayuntamiento, Consejería, Universidad... |
-| `plazas` | “N plazas” o “cuatro plazas”, priorizando la frase que convoca (“se convocan”, “proveer”) sobre reservas y cupos; luego “convocar N”, ficha del PAG y, como último recurso, una frase de reserva |
-| `plazo` | “N días hábiles/naturales”, “N meses” o “hasta el ... de ... de ...”. Los meses no se pasan a días: se devuelve `meses` con `dias: null` y `tipo: "fecha a fecha"` (art. 30.4 Ley 39/2015) |
-| `grupo` | “grupo/subgrupo X” en el texto; si no, ficha del PAG; si no, A1/A2/C1/C2 suelto; si no, inferido de la titulación. Una “B” sin “grupo” delante nunca cuenta |
+| `plazas` | Con `--referencia`, **las de la ficha del PAG** (un mismo anuncio del BOE suele convocar varias categorías y el texto no dice cuál es la de esta referencia); el texto sirve de evidencia si da el mismo número. Sin ficha: “cubrir/proveer N plazas” > “se convocan” > frase neutra, con miles (“1.700”) y números compuestos (“sesenta y cuatro”); se ignoran frases como “titular de una plaza” |
+| `plazo` | Frases sobre la presentación de solicitudes (mirando también la anterior: “Plazo de presentación:” / “Quince días hábiles…”), con “veinte (20) días”. Se descartan los plazos de reclamaciones, subsanación, renuncias o recursos, y “al menos un mes” de requisitos. Los meses no se pasan a días: `meses` con `dias: null` y `tipo: "fecha a fecha"` (art. 30.4 Ley 39/2015). Con ficha, si el texto no lo da, el plazo descrito en la ficha del PAG |
+| `grupo` | “grupo/subgrupo X” en el texto, sin las frases sobre el grupo **de origen** de la promoción interna. Con ficha: primero las frases que nombran la plaza; si el texto da otro grupo, manda la ficha (salvo un B explícito, que el PAG no distingue de C1). Un código suelto solo cuenta en frases sobre la plaza, nunca en listas de idiomas (“Nivel Avanzado C1”). Una “B” sin “grupo” delante nunca cuenta |
 | `titulacion` | La frase con más señales de titulación (“título”, “titulación”, “graduado”, “bachiller”...); a igualdad, la primera. Se descartan el permiso de conducir, certificados, el nombre de la plaza y la documentación a aportar. Si no hay ninguna, ficha del PAG |
 | `tasa` | “tasa” o “derechos de examen” + importe en euros. `valor` es un número (`15.5`), interpretado en formato español (“1.234,56” → `1234.56`, “30 €” → `30.0`); la evidencia es la frase completa |
 | `requisitos` | Frases con nacionalidad, edad, titulación, habilitación, experiencia... |
@@ -31,9 +31,24 @@
 | `observaciones` | Frases con “observaciones”, “nota informativa” o “advertencia” |
 | `temario` | Número de temas del programa de las bases, por bloques. Ver abajo |
 
+## Precisión medida
+
+Auditoría con 50 convocatorias reales del BOE (diciembre de 2026) y control con otras 30 que
+no se usaron para ajustar las reglas:
+
+| Campo | Con `--referencia` | Sin ficha (`--pdf`), documentos de una plaza |
+| --- | --- | --- |
+| Plazas | 80/80 coinciden con el PAG | 31/38 correctas, 6 `null`, 1 dudosa |
+| Grupo | 80/80 | 13/38 correctas, 25 `null`, 0 errores |
+| Plazo | sin errores; `null` solo cuando el texto no lo da | — |
+| Temario | 17 temarios revisados a mano, 17 correctos | — |
+
+`null` es preferible a un dato inventado: la herramienta avisa y remite a las bases.
+
 ## Confianza
 
-- `0.9`: patrón muy específico en el texto.
+- `0.95`: plazas de la ficha del PAG confirmadas por el texto.
+- `0.9`: patrón muy específico en el texto, plazas de la ficha o grupo en la frase de la plaza.
 - `0.85`: grupo con contexto (“subgrupo A1”).
 - `0.8`: patrón razonable, dato del BOE o grupo de la ficha del PAG.
 - `0.7`: plazo expresado en meses.

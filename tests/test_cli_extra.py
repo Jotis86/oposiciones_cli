@@ -124,7 +124,10 @@ def test_analizar_pdf_remoto(built_index, tmp_path):
         result = invoke(built_index, tmp_path, ["analizar", "--referencia", "1003"])
         assert result.exit_code == 0, result.output
         payload = json.loads(result.output)
-        assert payload["extraido"]["plazas"]["valor"] == 4
+        # Con --referencia manda la ficha del PAG (263 en la fixture), no el texto del PDF:
+        # un mismo anuncio puede convocar varias categorías.
+        assert payload["extraido"]["plazas"]["valor"] == 263
+        assert payload["extraido"]["plazas"]["evidencia"] == "Ficha del PAG"
         assert payload["fuente"]["tipo"] == "pdf"
     finally:
         set_default_transport(None)

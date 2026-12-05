@@ -366,3 +366,88 @@ def test_ficha_con_dos_especialidades_no_elige_programa():
     elegido, _ = extraer_temario(texto, una)
     assert "Odontología" in elegido["programa"]
     assert elegido["temas"] == 85
+
+
+def test_especialidades_paralelas_que_reinician_no_se_suman():
+    # Caso real (Ministerio de Defensa, 218207): cinco especialidades, cada una del 1 al 34.
+    texto = _boe(
+        "Programa",
+        "Temas específicos",
+        "Enfermero/a especialista en Enfermería Familiar y Comunitaria",
+        *_numerados(1, 34),
+        "Enfermero/a especialista en Enfermería Pediátrica",
+        *_numerados(1, 34),
+        "Fisioterapeuta",
+        *_numerados(1, 34),
+        "Terapeuta Ocupacional",
+        *_numerados(1, 34),
+    )
+    temario, avisos = extraer_temario(texto)
+    assert temario["temas"] == 34
+    assert len(temario["opciones"]) == 4
+    elegido, _ = extraer_temario(texto, {"titulo": "TERAPEUTA OCUPACIONAL"})
+    assert elegido["programa"] == "Terapeuta Ocupacional"
+
+
+def test_partes_con_rangos_distintos_se_suman():
+    # Caso real (Seguridad Social, 218520): programas de ejercicios distintos se suman.
+    texto = _boe(
+        "Programa de temas del primer ejercicio",
+        "Derecho Civil",
+        *_numerados(1, 35),
+        "Programa de temas del tercer ejercicio",
+        "Derecho Presupuestario",
+        *_numerados(1, 34),
+    )
+    assert extraer_temario(texto)[0]["temas"] == 69
+
+
+def test_partes_que_se_repiten_son_otra_categoria():
+    # Caso real (buques, 220294): "Temario general" otra vez = otra categoría, con su turno.
+    texto = _boe(
+        "Temario",
+        "TURNO LIBRE",
+        "Primer Oficial de Máquinas",
+        "Temario general: Organización de la Administración",
+        *_numerados(1, 19, "Tema "),
+        "Temario específico",
+        *_numerados(1, 36, "Tema "),
+        "Médico",
+        "Temario general: Organización de la Administración",
+        *_numerados(1, 18, "Tema "),
+        "Temario específico",
+        *_numerados(1, 36, "Tema "),
+        "PROMOCIÓN INTERNA",
+        "Primer Oficial de Máquinas",
+        "Temario específico",
+        *_numerados(1, 30, "Tema "),
+    )
+    libre = {"titulo": "PRIMER OFICIAL DE MÁQUINAS",
+             "plazas": {"convocadas": 3, "libres": 3, "internas": 0}}
+    interna = {"titulo": "PRIMER OFICIAL DE MÁQUINAS",
+               "plazas": {"convocadas": 2, "libres": 0, "internas": 2}}
+    assert extraer_temario(texto, libre)[0]["temas"] == 55
+    assert extraer_temario(texto, interna)[0]["temas"] == 30
+    medico, _ = extraer_temario(texto, {"titulo": "MÉDICO"})
+    assert (medico["programa"], medico["temas"]) == ("Médico", 54)
+
+
+def test_temario_de_meritos_se_aparta():
+    # Caso real (Justicia, País Vasco): temario opcional de Derecho Civil Vasco + programa.
+    texto = _boe(
+        "El cuestionario versará sobre el temario siguiente:",
+        "Temario para examen",
+        *_numerados(1, 6, "Tema "),
+        "ANEXO II",
+        "Programa",
+        *_numerados(1, 35, "Tema "),
+    )
+    temario, avisos = extraer_temario(texto)
+    assert temario["temas"] == 35
+    assert "«Temario para examen» (6 temas)" in avisos[0]
+
+
+def test_errata_tama():
+    texto = _boe("Programa", "Tema 1. Uno.", "Tema 2. Dos.", "Tama 3. Tres.", "Tema 4. Cuatro.")
+    temario, avisos = extraer_temario(texto)
+    assert temario["temas"] == 4 and avisos == []
