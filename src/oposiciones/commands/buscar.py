@@ -10,6 +10,7 @@ from ..errors import UsageError
 from ..runtime import emit, ensure_index, fail, state_of
 from .common import (
     apply_output,
+    filtros_personales,
     limit_offset,
     list_payload,
     parse_iso,
@@ -29,6 +30,20 @@ def register(app: typer.Typer) -> None:
         texto: Annotated[str | None, typer.Argument(help="Texto libre.")] = None,
         grupo: Annotated[
             str | None, typer.Option("--grupo", help="A1, A2, B, C1, C2 o SIN.")
+        ] = None,
+        mi_nivel: Annotated[
+            str | None,
+            typer.Option(
+                "--mi-nivel",
+                help="Tu titulación más alta (grado, master, diplomatura, tecnico-superior, "
+                "bachillerato, tecnico, eso...). Orientativo: compara el nivel, no el título.",
+            ),
+        ] = None,
+        turno: Annotated[
+            str | None,
+            typer.Option(
+                "--turno", help="Solo con plazas de ese turno: libre, interna o discapacidad."
+            ),
         ] = None,
         provincia: Annotated[
             str | None, typer.Option("--provincia", help="Provincia o comunidad.")
@@ -94,12 +109,16 @@ def register(app: typer.Typer) -> None:
         if limit < 1:
             fail(UsageError("--limit debe ser mayor que 0"))
 
+        nivel, turno_filtro = filtros_personales(state, mi_nivel, turno)
+
         def run():
             index = ensure_index(state)
             warn_grupo(state, grupo)
             records, total = index.search(
                 texto=texto,
                 grupo=grupo.upper() if grupo else None,
+                mi_nivel=nivel,
+                turno=turno_filtro,
                 provincia=provincia,
                 comunidad=comunidad,
                 organismo=organismo,
@@ -133,6 +152,8 @@ def register(app: typer.Typer) -> None:
                         "abiertas": abiertas,
                         "desde": desde,
                         "hasta": hasta,
+                        "mi_nivel": nivel.nombre if nivel else None,
+                        "turno": turno_filtro,
                     }
                 },
             )

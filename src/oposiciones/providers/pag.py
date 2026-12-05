@@ -253,6 +253,13 @@ def compact(record: dict[str, Any]) -> dict[str, Any]:
     data = {key: record.get(key) for key in keys}
     plazas = record.get("plazas") or {}
     data["plazas"] = plazas.get("convocadas")
+    data["plazas_libres"] = plazas.get("libres")
+    data["plazas_internas"] = plazas.get("internas")
+    general = plazas.get("discapacidad_general")
+    intelectual = plazas.get("discapacidad_intelectual")
+    data["plazas_discapacidad"] = (
+        None if general is None and intelectual is None else (general or 0) + (intelectual or 0)
+    )
     data["enlaces"] = record.get("enlaces")
     return data
 

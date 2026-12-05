@@ -9,7 +9,15 @@ import typer
 
 from ..normalize import today as today_madrid
 from ..runtime import emit, ensure_index, state_of
-from .common import apply_output, limit_offset, list_payload, source_info, tipo_filter, warn_grupo
+from .common import (
+    apply_output,
+    filtros_personales,
+    limit_offset,
+    list_payload,
+    source_info,
+    tipo_filter,
+    warn_grupo,
+)
 
 
 def register(app: typer.Typer) -> None:
@@ -29,6 +37,20 @@ def register(app: typer.Typer) -> None:
         grupo: Annotated[
             str | None, typer.Option("--grupo", help="A1, A2, B, C1, C2 o SIN.")
         ] = None,
+        mi_nivel: Annotated[
+            str | None,
+            typer.Option(
+                "--mi-nivel",
+                help="Tu titulación más alta (grado, master, diplomatura, tecnico-superior, "
+                "bachillerato, tecnico, eso...). Orientativo: compara el nivel, no el título.",
+            ),
+        ] = None,
+        turno: Annotated[
+            str | None,
+            typer.Option(
+                "--turno", help="Solo con plazas de ese turno: libre, interna o discapacidad."
+            ),
+        ] = None,
         incluir_bolsas: Annotated[
             bool, typer.Option("--incluir-bolsas", help="Incluye bolsas de empleo.")
         ] = False,
@@ -45,6 +67,8 @@ def register(app: typer.Typer) -> None:
         state = state_of(ctx)
         apply_output(state, output_format, fields, page)
 
+        nivel, turno_filtro = filtros_personales(state, mi_nivel, turno)
+
         def run():
             index = ensure_index(state)
             end = today_madrid()
@@ -57,6 +81,8 @@ def register(app: typer.Typer) -> None:
                 comunidad=comunidad,
                 provincia=provincia,
                 grupo=grupo.upper() if grupo else None,
+                mi_nivel=nivel,
+                turno=turno_filtro,
                 tipo=tipo_filter(incluir_bolsas),
                 sort="fecha",
                 limit=max(1, limit),

@@ -25,6 +25,8 @@ Si ya está publicado en PyPI: `uv tool install 'oposiciones-cli[mcp,pdf]'`.
 oposiciones nuevas --dias 7
 oposiciones buscar administrativo --grupo C1 --abiertas
 oposiciones buscar enfermería --provincia Sevilla --plazas-min 5
+oposiciones buscar --mi-nivel grado --provincia Pontevedra --abiertas
+oposiciones plazos --turno interna --dias 30
 oposiciones detalle 223601 --texto
 oposiciones plazos --dias 30
 oposiciones calendario --dias 120
@@ -39,9 +41,17 @@ oposiciones stats --por comunidad --abiertas
 
 - Por defecto solo se muestran convocatorias; usa `--incluir-bolsas` para bolsas.
 - `--provincia` busca en provincia **o** comunidad; `--comunidad` filtra estrictamente.
-- El grupo A1/A2/B/C1/C2 es orientativo: se deriva de la titulación del PAG.
+- El grupo A1/A2/B/C1/C2 es orientativo: se deriva de la titulación del PAG. `--grupo B`
+  devuelve las de nivel C1 (el PAG no distingue B) y lo avisa.
+- `--mi-nivel` filtra por **nivel** de titulación, no por el título concreto: un grado encaja
+  en una plaza A1 aunque sea de otra especialidad. Nunca digas "puedes presentarte"; di
+  "encaja por nivel de titulación" y remite a las bases. Las plazas que exigen doctorado solo
+  salen con `--mi-nivel doctorado`.
+- `--turno libre|interna|discapacidad` deja las convocatorias con plazas de ese turno. Cada
+  resultado trae `plazas_libres`, `plazas_internas` y `plazas_discapacidad`.
 - Los plazos se calculan en Europe/Madrid. `dias_restantes` puede ser 0 el último día.
-- Si `source.stale` es `true`, la fuente falló y se está usando caché.
+- Si `source.stale` es `true`, la fuente falló y se está usando caché. En MCP, los avisos
+  llegan en `avisos`: transmítelos al usuario.
 - No inventes requisitos: si `analizar` devuelve `null`, dilo y enlaza a las bases.
 - La convocatoria oficial siempre prevalece.
 
@@ -57,6 +67,19 @@ oposiciones nuevas --dias 7 --format table
 
 ```bash
 oposiciones buscar --grupo A2 --provincia Valencia --abiertas --format table
+```
+
+**Abiertas que encajan con mi titulación**
+
+```bash
+oposiciones buscar --mi-nivel "FP superior" --provincia Pontevedra --abiertas --format table
+```
+
+**Plazas de promoción interna que cierran pronto**
+
+```bash
+oposiciones plazos --turno interna --dias 30 --format table \
+  --fields referencia,titulo,fin,plazas,plazas_internas
 ```
 
 **Qué cierra antes**

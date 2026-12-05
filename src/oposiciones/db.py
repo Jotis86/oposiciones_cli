@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from . import config
+from .niveles import Nivel, clausulas, exige_doctorado
 from .normalize import norm, parse_date, plazo_estado, today
 
 SCHEMA = """
@@ -140,6 +141,13 @@ def grupo_filtro(grupo: str | None) -> tuple[str | None, str | None]:
     return code, None
 
 
+# Plazas por turno en las consultas de plazos y calendario (alias c = convocatorias).
+_PLAZAS_TURNO_SQL = (
+    "c.plazas_libres, c.plazas_internas, "
+    "(COALESCE(c.plazas_discapacidad_general, 0) "
+    "+ COALESCE(c.plazas_discapacidad_intelectual, 0)) AS plazas_discapacidad"
+)
+
 SORT_COLUMNS = {
     "fecha": "fecha_publicacion DESC, referencia DESC",
     "fecha-asc": "fecha_publicacion ASC, referencia ASC",
@@ -210,6 +218,8 @@ class Index:
         conn = sqlite3.connect(self.path)
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA foreign_keys = ON")
+        # Usada por --mi-nivel: detectar en SQL plazas que exigen doctorado.
+        conn.create_function("exige_doctorado", 1, exige_doctorado, deterministic=True)
         return conn
 
     def init(self) -> None:
@@ -423,6 +433,8 @@ class Index:
         tipo: str = "convocatoria",
         include_future: bool = False,
         include_unknown_deadline: bool = False,
+        mi_nivel: Nivel | None = None,
+        turno: str | None = None,
         base: date | None = None,
     ) -> tuple[str, list[Any]]:
         clauses: list[str] = []
@@ -499,6 +511,10 @@ class Index:
             )
             params.extend([ref.isoformat(), ref.isoformat()])
 
+        extra_clauses, extra_params = clausulas(mi_nivel, turno)
+        clauses.extend(extra_clauses)
+        params.extend(extra_params)
+
         if include_unknown_deadline:
             clauses.append(
                 "NOT EXISTS (SELECT 1 FROM plazos p WHERE p.referencia = convocatorias.referencia)"
@@ -549,6 +565,8 @@ class Index:
         grupo: str | None = None,
         tipo: str = "convocatoria",
         limit: int = 50,
+        mi_nivel: Nivel | None = None,
+        turno: str | None = None,
         base: date | None = None,
     ) -> list[dict[str, Any]]:
         if not self.exists:
@@ -577,10 +595,14 @@ class Index:
         if grupo:
             clauses.append("c.grupo_codigo = ?")
             params.append(grupo_filtro(grupo)[0])
+        extra_clauses, extra_params = clausulas(mi_nivel, turno, prefix="c.")
+        clauses.extend(extra_clauses)
+        params.extend(extra_params)
         where = " WHERE " + " AND ".join(clauses)
         sql = (
             "SELECT c.referencia, c.titulo, c.organismo, c.comunidad, c.provincia, "
-            "c.grupo_codigo, c.plazas_convocadas AS plazas, p.inicio, p.fin, p.plazo_id "
+            "c.grupo_codigo, c.plazas_convocadas AS plazas, " + _PLAZAS_TURNO_SQL + ", "
+            "p.inicio, p.fin, p.plazo_id "
             "FROM plazos p JOIN convocatorias c ON c.referencia = p.referencia"
             f"{where} ORDER BY p.fin ASC, c.referencia ASC LIMIT ?"
         )
@@ -597,6 +619,8 @@ class Index:
         tipo: str = "convocatoria",
         base: date | None = None,
         limit: int = 500,
+        mi_nivel: Nivel | None = None,
+        turno: str | None = None,
     ) -> list[dict[str, Any]]:
         if not self.exists:
             return []
@@ -614,10 +638,14 @@ class Index:
         if grupo:
             clauses.append("c.grupo_codigo = ?")
             params.append(grupo_filtro(grupo)[0])
+        extra_clauses, extra_params = clausulas(mi_nivel, turno, prefix="c.")
+        clauses.extend(extra_clauses)
+        params.extend(extra_params)
         where = " WHERE " + " AND ".join(clauses)
         sql = (
             "SELECT c.referencia, c.titulo, c.organismo, c.comunidad, c.provincia, "
-            "c.grupo_codigo, c.plazas_convocadas AS plazas, p.inicio, p.fin "
+            "c.grupo_codigo, c.plazas_convocadas AS plazas, " + _PLAZAS_TURNO_SQL + ", "
+            "p.inicio, p.fin "
             "FROM plazos p JOIN convocatorias c ON c.referencia = p.referencia"
             f"{where} ORDER BY p.fin ASC, c.referencia ASC LIMIT ?"
         )

@@ -10,6 +10,7 @@ from typing import Any
 from .. import config
 from ..db import Index, grupo_filtro
 from ..errors import NotFoundError, UsageError
+from ..niveles import AVISO_NIVEL, Nivel, resolver_nivel, resolver_turno
 from ..normalize import iso_date
 from ..normalize import today as today_madrid
 from ..providers.pag import compact
@@ -106,6 +107,21 @@ def warn_grupo(state: Any, grupo: str | None) -> None:
     aviso = grupo_filtro(grupo)[1]
     if aviso and aviso not in state.warnings:
         state.warnings.append(aviso)
+
+
+def filtros_personales(
+    state: Any, mi_nivel: str | None, turno: str | None
+) -> tuple[Nivel | None, str | None]:
+    """Valida ``--mi-nivel`` y ``--turno``. Con ``--mi-nivel`` añade el aviso de que el
+    filtro es orientativo."""
+    try:
+        nivel = resolver_nivel(mi_nivel)
+        turno_filtro = resolver_turno(turno)
+    except UsageError as error:
+        fail(error)
+    if nivel is not None and AVISO_NIVEL not in state.warnings:
+        state.warnings.append(AVISO_NIVEL)
+    return nivel, turno_filtro
 
 
 def today_iso() -> str:

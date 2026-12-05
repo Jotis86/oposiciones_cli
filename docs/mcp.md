@@ -44,14 +44,17 @@ claude mcp add oposiciones -- oposiciones mcp
 | Herramienta | Para qué sirve |
 | --- | --- |
 | `oposiciones_nuevas(dias, limite)` | Novedades de los últimos días |
-| `oposiciones_buscar(texto, grupo, provincia, comunidad, organismo, abiertas, limite)` | Búsqueda combinada |
+| `oposiciones_buscar(texto, grupo, provincia, comunidad, organismo, abiertas, limite, mi_nivel, turno)` | Búsqueda combinada |
 | `oposiciones_detalle(referencia)` | Ficha completa |
-| `oposiciones_plazos(dias, limite)` | Inscripción abierta |
+| `oposiciones_plazos(dias, limite, mi_nivel, turno)` | Inscripción abierta |
 | `oposiciones_calendario(dias)` | Próximos cierres por mes |
 | `oposiciones_analizar(referencia, pdf_url)` | Requisitos estructurados |
 | `oposiciones_comparar(a, b)` | Diferencias entre dos convocatorias |
 | `oposiciones_stats(por, desde, hasta)` | Estadísticas |
 | `oposiciones_favoritos_listar()` | Favoritos guardados |
+
+`mi_nivel` y `turno` funcionan como `--mi-nivel` y `--turno` en la CLI (ver README). Con
+`mi_nivel`, el resultado incluye siempre un aviso de que el filtro es orientativo.
 
 ## Ejemplos de conversación
 
@@ -63,6 +66,12 @@ abiertas=True)` y resume los resultados con enlaces.
 > **Tú:** ¿Cuánto queda para cerrar la referencia 223601?
 
 El agente llama a `oposiciones_detalle("223601")` y responde con `cierre` y `dias_restantes`.
+
+> **Tú:** Tengo un ciclo de grado superior. ¿Qué hay abierto en Pontevedra?
+
+El agente llama a `oposiciones_buscar(mi_nivel="tecnico-superior", provincia="Pontevedra",
+abiertas=True)` y presenta los resultados como "encajan por nivel de titulación", recordando
+revisar los requisitos de cada convocatoria.
 
 ## Límites
 

@@ -19,6 +19,7 @@ from . import config
 from .cache import Cache
 from .db import grupo_filtro
 from .errors import NotFoundError, OposicionesError, UsageError
+from .niveles import AVISO_NIVEL, Nivel, resolver_nivel, resolver_turno
 from .normalize import iso_date
 from .normalize import today as today_madrid
 from .providers import boe
@@ -71,6 +72,14 @@ def _grupo(grupo: str | None) -> str | None:
     if aviso:
         _state().warnings.append(aviso)
     return code
+
+
+def _personales(mi_nivel: str | None, turno: str | None) -> tuple[Nivel | None, str | None]:
+    nivel = resolver_nivel(mi_nivel)
+    turno_filtro = resolver_turno(turno)
+    if nivel is not None:
+        _state().warnings.append(AVISO_NIVEL)
+    return nivel, turno_filtro
 
 
 def _fecha(value: str | None, label: str) -> str | None:
@@ -129,10 +138,19 @@ def _build() -> Any:
         organismo: str | None = None,
         abiertas: bool = False,
         limite: int = 20,
+        mi_nivel: str | None = None,
+        turno: str | None = None,
     ) -> dict[str, Any]:
-        """Busca convocatorias por texto, grupo, provincia u organismo."""
+        """Busca convocatorias por texto, grupo, provincia u organismo.
+
+        mi_nivel (grado, master, diplomatura, tecnico-superior, bachillerato, tecnico, eso,
+        sin-titulacion) deja solo las que encajan por nivel de titulación; es orientativo y
+        no comprueba el título concreto. turno: libre, interna o discapacidad.
+        """
         return _respond(
-            lambda: _buscar(texto, grupo, provincia, comunidad, organismo, abiertas, limite)
+            lambda: _buscar(
+                texto, grupo, provincia, comunidad, organismo, abiertas, limite, mi_nivel, turno
+            )
         )
 
     @server.tool()
@@ -141,9 +159,14 @@ def _build() -> Any:
         return _respond(lambda: _detalle(referencia))
 
     @server.tool()
-    def oposiciones_plazos(dias: int = 30, limite: int = 20) -> dict[str, Any]:
-        """Convocatorias con inscripción abierta."""
-        return _respond(lambda: _plazos(dias, limite))
+    def oposiciones_plazos(
+        dias: int = 30,
+        limite: int = 20,
+        mi_nivel: str | None = None,
+        turno: str | None = None,
+    ) -> dict[str, Any]:
+        """Convocatorias con inscripción abierta. mi_nivel y turno como en buscar."""
+        return _respond(lambda: _plazos(dias, limite, mi_nivel, turno))
 
     @server.tool()
     def oposiciones_calendario(dias: int = 90) -> dict[str, Any]:
@@ -211,8 +234,11 @@ def _buscar(
     organismo: str | None,
     abiertas: bool,
     limite: int,
+    mi_nivel: str | None = None,
+    turno: str | None = None,
 ) -> dict[str, Any]:
     code = _grupo(grupo)
+    nivel, turno_filtro = _personales(mi_nivel, turno)
     index = _index()
     records, total = index.search(
         texto=texto,
@@ -223,6 +249,8 @@ def _buscar(
         abiertas=abiertas,
         tipo="convocatoria",
         limit=max(1, min(limite, 100)),
+        mi_nivel=nivel,
+        turno=turno_filtro,
     )
     return {"convocatorias": _compact(records), "count": len(records), "total": total}
 
@@ -233,13 +261,18 @@ def _detalle(referencia: str) -> dict[str, Any]:
     return record
 
 
-def _plazos(dias: int, limite: int) -> dict[str, Any]:
+def _plazos(
+    dias: int, limite: int, mi_nivel: str | None = None, turno: str | None = None
+) -> dict[str, Any]:
+    nivel, turno_filtro = _personales(mi_nivel, turno)
     index = _index()
     rows = index.plazos(
         dias=max(0, dias),
         solo_abiertos=True,
         tipo="convocatoria",
         limit=max(1, min(limite, 100)),
+        mi_nivel=nivel,
+        turno=turno_filtro,
     )
     return {"plazos": rows, "count": len(rows)}
 

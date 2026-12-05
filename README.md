@@ -72,6 +72,8 @@ oposiciones nuevas --dias 7
 oposiciones nuevas --comunidad Madrid --grupo A1
 oposiciones buscar administrativo --grupo C1 --abiertas
 oposiciones buscar enfermería --provincia Sevilla --plazas-min 5
+oposiciones buscar --mi-nivel grado --provincia Pontevedra --abiertas
+oposiciones plazos --turno interna --dias 30
 oposiciones detalle 223601 --texto
 oposiciones plazos --dias 30
 oposiciones calendario --dias 120
@@ -103,6 +105,18 @@ Opciones globales:
 - `--no-color`.
 - `--page N`: página de resultados (empieza en 1).
 
+Filtros personales (`buscar`, `nuevas`, `plazos` y `calendario`):
+
+- `--mi-nivel NIVEL`: solo las convocatorias que encajan **por nivel** con tu titulación más
+  alta: `doctorado`, `master`, `grado`, `licenciatura`, `diplomatura`, `tecnico-superior`,
+  `bachillerato`, `tecnico`, `eso` o `sin-titulacion` (acepta variantes como "FP superior" o
+  "Bachiller"). Un título superior incluye los grupos inferiores. Las plazas que exigen
+  doctorado solo salen con `doctorado`. **Es orientativo**: no comprueba el título concreto
+  (un grado en Derecho no sirve para una plaza de Enfermería) ni el resto de requisitos.
+- `--turno libre|interna|discapacidad`: solo las que tienen plazas de ese turno. Los
+  resultados traen `plazas_libres`, `plazas_internas` y `plazas_discapacidad`; en tablas, pídelos
+  con `--fields`.
+
 ## Ejemplos de JSON
 
 ```json
@@ -119,7 +133,10 @@ Opciones globales:
       "estado": "abierto",
       "cierre": "2027-01-07",
       "dias_restantes": 34,
-      "plazas": 4
+      "plazas": 4,
+      "plazas_libres": 4,
+      "plazas_internas": 0,
+      "plazas_discapacidad": 0
     }
   ],
   "count": 1,
