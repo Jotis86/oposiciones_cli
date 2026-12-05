@@ -42,11 +42,21 @@ _NUEVA = re.compile(
 # Lo que no es una convocatoria nueva de acceso: correcciones, listas de un proceso en
 # marcha, provisión de puestos entre funcionarios (libre designación, traslados).
 _NO_NUEVA = re.compile(
-    r"correcci|corrigen|modifica|deja sin efecto|anula|relaci[oó]n de|puestos? de trabajo|"
+    r"correcci|corrigen|modifica|rectifica|deja sin efecto|anula|"
+    r"relaci[oó]n (?:provisional |definitiva )?de|admitidas y excluidas|puestos? de trabajo|"
     r"libre designaci|traslados|provisi[oó]n de puestos|concurso de m[eé]ritos|"
     r"concurso espec[ií]fico|comisi[oó]n de servicios|vocales",
     re.IGNORECASE,
 )
+# Exclusiones decididas: los concursos de acceso a cuerpos docentes universitarios exigen
+# acreditación previa y el PAG tampoco los recoge.
+_EXCLUIDA = re.compile(
+    r"concurso de acceso a (?:la |las )?plazas? (?:vinculadas? )?de (?:los )?cuerpos docentes",
+    re.IGNORECASE,
+)
+# Palabras de convocatoria. Un anuncio descartado que las tiene sin que lo explique ninguna
+# regla de descarte puede ser una convocatoria con una fórmula nueva: se señala para revisarlo.
+_PARECE_CONVOCATORIA = re.compile(r"convoca|selectiv|oposici|para proveer", re.IGNORECASE)
 _ORGANISMOS = (
     r"Ayuntamiento|Diputaci[oó]n|Consell|Consejo|Cabildo|Mancomunidad|Mancomunitat|Consorcio|"
     r"Comarca|Junta Vecinal|Entidad Local|Universidad|Universitat|Universidade|Unibertsitatea|"
@@ -166,6 +176,79 @@ def grupo_por_subescala(texto: str) -> dict[str, Any] | None:
 def es_convocatoria_nueva(item: dict[str, Any]) -> bool:
     titulo = item.get("titulo") or ""
     return bool(_NUEVA.search(titulo)) and not _NO_NUEVA.search(titulo)
+
+
+def descarte_dudoso(item: dict[str, Any]) -> bool:
+    """Descartado sin una razón explícita, pero con palabras de convocatoria: quizá una
+    fórmula que ``_NUEVA`` aún no reconoce (así se perdieron dos de la Universidad de
+    Zaragoza). No se incorpora; se avisa para revisarlo."""
+    titulo = item.get("titulo") or ""
+    return (
+        not es_convocatoria_nueva(item)
+        and not _NO_NUEVA.search(titulo)
+        and not _EXCLUIDA.search(titulo)
+        and bool(_PARECE_CONVOCATORIA.search(titulo))
+    )
+
+
+# Porcentaje de fichas sin un dato a partir del cual el formato del BOE puede haber cambiado.
+# En la auditoría de diciembre de 2026 era 0 en todos (116 fichas).
+UMBRAL_CALIDAD = 0.10
+MINIMO_FICHAS = 20
+
+
+def calidad(
+    registros: list[dict[str, Any]], dudosos: list[dict[str, Any]]
+) -> dict[str, Any]:
+    """Cuántas fichas del BOE se quedaron sin cada dato y qué descartes conviene revisar.
+
+    Un aumento brusco indica que el BOE ha cambiado de redacción y las reglas ya no la
+    reconocen (los datos quedan vacíos, no se inventan)."""
+    locales = [r for r in registros if r.get("ambito") == "LOCAL"]
+    faltan = {
+        "sin_plazas": sum(1 for r in registros if (r.get("plazas") or {}).get("convocadas") is None),
+        "sin_plazo": sum(1 for r in registros if not r.get("plazos")),
+        # Solo locales: en las estatales el organismo es el ministerio (sale del departamento).
+        "locales_sin_organismo": sum(
+            1 for r in locales
+            if norm(r.get("organismo")) == norm((r.get("raw") or {}).get("departamento"))
+        ),
+        "locales_sin_provincia": sum(1 for r in locales if not r.get("provincia")),
+    }
+    return {
+        "fichas": len(registros),
+        **faltan,
+        "descartes_dudosos": [
+            {"boe_id": d.get("boe_id"), "titulo": (d.get("titulo") or "")[:200]}
+            for d in dudosos
+        ],
+    }
+
+
+def alertas(datos: dict[str, Any]) -> list[str]:
+    """Avisos legibles a partir de ``calidad``."""
+    textos = []
+    total = datos.get("fichas") or 0
+    if total >= MINIMO_FICHAS:
+        nombres = {
+            "sin_plazas": "sin plazas", "sin_plazo": "sin plazo",
+            "locales_sin_organismo": "locales sin organismo",
+            "locales_sin_provincia": "locales sin provincia",
+        }
+        for clave, nombre in nombres.items():
+            if datos.get(clave, 0) / total > UMBRAL_CALIDAD:
+                textos.append(
+                    f"{datos[clave]} de {total} fichas del BOE {nombre}: puede que el BOE haya "
+                    "cambiado de formato; revisa con `oposiciones estado`"
+                )
+    dudosos = datos.get("descartes_dudosos") or []
+    if dudosos:
+        ids = ", ".join(d["boe_id"] for d in dudosos[:3]) + ("…" if len(dudosos) > 3 else "")
+        textos.append(
+            f"{len(dudosos)} anuncios del BOE parecen convocatorias pero no se han incorporado "
+            f"({ids}); `oposiciones estado` los lista"
+        )
+    return textos
 
 
 # Universidades que dependen del Estado y no de una comunidad autónoma.
@@ -384,10 +467,14 @@ def sincronizar(
     hasta: date,
     conocidos: set[str],
     progreso: Callable[[int, int], None] | None = None,
+    dudosos: list[dict[str, Any]] | None = None,
 ) -> tuple[list[dict[str, Any]], list[str]]:
     """Convocatorias nuevas del BOE entre dos fechas que no están en ``conocidos`` (ids del
     BOE que ya tiene el PAG). Un día que falla no impide leer los demás; si el formato
-    cambió o la fuente bloquea, se corta y se devuelve lo obtenido con un aviso."""
+    cambió o la fuente bloquea, se corta y se devuelve lo obtenido con un aviso.
+
+    Si se pasa ``dudosos``, se añaden ahí los anuncios descartados que parecen convocatorias
+    (``descarte_dudoso``)."""
     pendientes: list[tuple[dict[str, Any], date]] = []
     avisos: list[str] = []
     vistos = set(conocidos)
@@ -410,6 +497,8 @@ def sincronizar(
                 if boe_id and boe_id not in vistos and es_convocatoria_nueva(item):
                     pendientes.append((item, dia))
                     vistos.add(boe_id)
+                elif dudosos is not None and descarte_dudoso(item):
+                    dudosos.append(item)
         dia += timedelta(days=1)
 
     registros: list[dict[str, Any]] = []

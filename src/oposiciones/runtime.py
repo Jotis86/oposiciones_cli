@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -29,6 +30,8 @@ class State:
     refresh: bool = False
     # `actualizar` (sin --rapido): completar todos los días de BOE.
     boe_completo: bool = False
+    # Calidad de la última lectura del BOE (``boe_convocatorias.calidad``).
+    boe_calidad: dict[str, Any] | None = None
     offline: bool = False
     timeout: float = config.TIMEOUT_SECONDS
     output_format: str = "json"
@@ -106,6 +109,10 @@ def ensure_index(state: State) -> Index:
         index.set_meta("boe_intentado", "1")
         if boe_ok:
             index.set_meta("boe_desde", desde.isoformat())
+        if state.boe_calidad is not None:
+            index.set_meta("boe_calidad", json.dumps(state.boe_calidad, ensure_ascii=False))
+            for alerta in boe_convocatorias.alertas(state.boe_calidad):
+                _aviso(state, f"BOE: {alerta}")
         if fetched.stale:
             state.warnings.append(
                 "el índice se ha construido con una copia antigua del PAG"
@@ -204,8 +211,9 @@ def _convocatorias_boe(
         with Fetcher(
             state.cache, refresh=False, offline=state.offline, timeout=state.timeout
         ) as boe_fetcher:
+            dudosos: list[dict[str, Any]] = []
             registros, avisos = boe_convocatorias.sincronizar(
-                boe_fetcher, desde, hasta, conocidos, progreso
+                boe_fetcher, desde, hasta, conocidos, progreso, dudosos
             )
     except Exception as error:  # noqa: BLE001 - el BOE nunca debe impedir actualizar con el PAG
         detalle = error.message if isinstance(error, OposicionesError) else type(error).__name__
@@ -216,6 +224,7 @@ def _convocatorias_boe(
     for registro in registros:
         registro["source"] = fuente
     state.warnings.extend(f"BOE: {aviso}" for aviso in avisos)
+    state.boe_calidad = boe_convocatorias.calidad(registros, dudosos)
     dias_ok = not any(aviso.startswith("no se pudo leer el BOE del") for aviso in avisos)
     return registros, dias_ok
 

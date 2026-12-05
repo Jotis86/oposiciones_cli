@@ -75,6 +75,8 @@ o `seguir`.
   anuncio (regla fija por ley en la Administración local): dilo así, no como dato declarado.
   Si hay `grupos` (varias plazas de grupos distintos), menciónalos todos; si además
   `grupo_incompleto` es `true`, di que hay otras plazas cuyo grupo no se conoce.
+- Si `estado` trae `calidad_boe.alertas` o `descartes_dudosos`, díselo al usuario: puede haber
+  convocatorias del BOE que no están en el índice o fichas con datos que faltan.
 - La primera vez el índice solo cubre la última semana del BOE; `estado` dice desde qué día
   hay datos (`boe_desde`). Para completar los 45 días: `actualizar`. Los comandos normales no
   descargan por su cuenta: si el índice es parcial o antiguo, avisan.

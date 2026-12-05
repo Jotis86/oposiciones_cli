@@ -323,6 +323,22 @@ def estado_text(payload: dict[str, Any]) -> str:
         lineas.append(f"  desde: {payload['boe_desde']}")
 
     diaria = payload.get("actualizacion_diaria") or {}
+    calidad = payload.get("calidad_boe")
+    if calidad:
+        total = calidad.get("fichas") or 0
+        lineas.append(
+            f"  calidad: de {total} fichas, {calidad.get('sin_plazas', 0)} sin plazas, "
+            f"{calidad.get('sin_plazo', 0)} sin plazo; locales: "
+            f"{calidad.get('locales_sin_organismo', 0)} sin organismo, "
+            f"{calidad.get('locales_sin_provincia', 0)} sin provincia"
+        )
+        for alerta in calidad.get("alertas") or []:
+            lineas.append(f"  ALERTA: {alerta}")
+        dudosos = calidad.get("descartes_dudosos") or []
+        if dudosos:
+            lineas.append("  descartados que parecen convocatorias (revísalos):")
+            lineas += [f"    {d['boe_id']}: {_corto(d.get('titulo'), 90)}" for d in dudosos]
+
     lineas += ["", "Actualización diaria:"]
     if diaria.get("programado"):
         lineas.append(f"  programada a las {diaria.get('hora')}")

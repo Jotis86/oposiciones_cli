@@ -95,6 +95,13 @@ diciembre de 2026, con los valores comprobados a mano (30 de ajuste, 14 de contr
 antes de ejecutar el código y 72 revisados uno a uno). Esa misma semana se revisó el filtro de
 entrada con los 256 anuncios de la sección II.B.
 
+Entre auditorías, cada actualización guarda en el índice (`meta.boe_calidad`) cuántas fichas
+se quedaron sin cada dato y qué anuncios descartados parecen convocatorias
+(`boe_convocatorias.calidad`, `descarte_dudoso` y `alertas`). `estado` lo muestra y
+`actualizar` avisa si algo pasa del umbral. Un descarte dudoso se resuelve añadiendo su fórmula
+a `_NUEVA` (si es una convocatoria), a `_NO_NUEVA` (si no lo es) o a `_EXCLUIDA` (si se decide
+dejarla fuera), con un test y, si es una convocatoria, un caso en la auditoría.
+
 Cuando una ficha del PAG enlaza a un PDF del BOE, `analizar` prefiere el XML del BOE: es más
 limpio y no requiere OCR. Para PDFs de boletines autonómicos se usa `pypdf` y extracción
 determinista.

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import platform
 from dataclasses import replace
 from datetime import timedelta
@@ -13,9 +14,24 @@ from .. import config, package_version, programar, sources
 from ..errors import UpstreamError, UsageError
 from ..normalize import parse_date
 from ..normalize import today as today_madrid
-from ..providers import boe
+from ..providers import boe, boe_convocatorias
 from ..runtime import emit, ensure_index, fail, state_of
 from .common import apply_output
+
+
+def _calidad_boe(index: Any) -> dict[str, Any] | None:
+    """Calidad de la última lectura del BOE guardada en el índice, con sus alertas."""
+    if index is None:
+        return None
+    raw = index.meta().get("boe_calidad")
+    if not raw:
+        return None
+    try:
+        datos: dict[str, Any] = json.loads(raw)
+    except json.JSONDecodeError:
+        return None
+    datos["alertas"] = boe_convocatorias.alertas(datos)
+    return datos
 
 
 def _doctor_payload(state: Any, check: bool, audit: bool) -> dict[str, Any]:
@@ -43,6 +59,7 @@ def _doctor_payload(state: Any, check: bool, audit: bool) -> dict[str, Any]:
         ),
         "offline": state.offline,
         "actualizacion_diaria": programar.estado(),
+        "calidad_boe": _calidad_boe(index),
     }
     try:
         import pypdf  # noqa: F401

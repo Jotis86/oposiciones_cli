@@ -256,6 +256,21 @@ avisan con la orden exacta para actualizarlo. `estado` muestra desde qué día h
 (`boe_desde`). En Linux, `--programar` muestra la línea de `cron` para añadirla con
 `crontab -e`.
 
+### Vigilancia del BOE
+
+Las fichas del BOE salen de reglas sobre el texto de los anuncios. Si el BOE cambia de
+redacción, lo normal es que un dato quede vacío (no se inventa) o que una convocatoria no se
+reconozca. Cada actualización lo mide y `estado` lo muestra:
+
+- **Calidad**: cuántas fichas quedan sin plazas o sin plazo, y cuántas locales sin organismo o
+  sin provincia. En diciembre de 2026 eran 0 de 116. Si alguna pasa del 10 % (con al menos 20
+  fichas), `actualizar` avisa de que el formato puede haber cambiado.
+- **Descartes dudosos**: anuncios que no se incorporan, que ninguna regla de descarte explica
+  (corrección, listas, libre designación…) y que tienen palabras de convocatoria («convoca»,
+  «selectivo», «oposición», «para proveer»). Se listan para revisarlos; no se incorporan.
+  Con esta vigilancia se habrían detectado las dos convocatorias de la Universidad de Zaragoza
+  que el filtro perdía antes de la auditoría.
+
 ### Solo lo vigente
 
 `buscar` muestra por defecto solo convocatorias **vigentes**: con el plazo abierto o por abrir
