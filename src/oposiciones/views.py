@@ -433,13 +433,14 @@ def dashboard(state: Any) -> str:
         lines.extend([
             "Todavía no hay datos en este equipo.",
             "",
-            "Primera carga rápida (última semana, ~1 min):",
+            "Primera carga rápida (última semana del BOE, 1-2 min):",
             "  oposiciones nuevas",
             "",
-            "Histórico completo (45 días del BOE, ~7 min):",
+            "Histórico completo (45 días del BOE, 8-10 min la primera vez):",
             "  oposiciones actualizar",
             "",
-            "Después, 'oposiciones' mostrará el resumen y los comandos.",
+            "Mientras descarga se ve una barra de progreso. Después las consultas son",
+            "instantáneas y 'oposiciones' mostrará el resumen y los comandos.",
         ])
         return "\n".join(lines)
 
@@ -495,7 +496,7 @@ def dashboard(state: Any) -> str:
         "  oposiciones seguir REF          avisos posteriores del BOE",
         "",
         "Datos:",
-        "  oposiciones actualizar          los 45 días del BOE",
+        "  oposiciones actualizar          pone los datos al día (<1 min)",
         "  oposiciones estado              cobertura y salud del índice",
         "",
         "Más: analizar, comparar, estadisticas. Ocultos: sources, cache, mcp.",

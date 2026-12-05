@@ -12,7 +12,7 @@ from typing import Any, NoReturn
 
 import typer
 
-from . import config, views
+from . import config, progreso, views
 from .cache import Cache
 from .db import Index, UserStore
 from .errors import InternalError, OfflineError, OposicionesError
@@ -95,9 +95,23 @@ def ensure_index(state: State) -> Index:
         _avisar_estado(state, index)
         return index
 
+    progreso.cabecera(_cabecera(state, usable))
+    paso_pag = progreso.Paso("PAG", "descargando las convocatorias del Punto de Acceso General")
     try:
-        fetched = pag.fetch(state.fetcher)
-        records = fetched.parsed if fetched.parsed is not None else pag.parse(fetched.body)
+        try:
+            fetched = pag.fetch(state.fetcher)
+            records = (
+                fetched.parsed if fetched.parsed is not None else pag.parse(fetched.body)
+            )
+        except Exception as error:
+            paso_pag.falla(
+                error.message if isinstance(error, OposicionesError) else "error inesperado"
+            )
+            raise
+        paso_pag.fin(
+            f"{len(records):,}".replace(",", ".") + " convocatorias"
+            + (" (copia en caché)" if fetched.cached else "")
+        )
         source = fetched.ref("PAG - Buscador de convocatorias de empleo público")
         for record in records:
             record["source"] = source
@@ -105,7 +119,9 @@ def ensure_index(state: State) -> Index:
         desde = _desde_boe(state, index, hoy)
         registros, boe_ok = _convocatorias_boe(state, records, desde, hoy)
         records += registros
+        paso_indice = progreso.Paso("Índice", "guardando")
         index.rebuild(records, source)
+        paso_indice.fin(f"{len(records):,}".replace(",", ".") + " convocatorias")
         index.set_meta("boe_intentado", "1")
         if boe_ok:
             index.set_meta("boe_desde", desde.isoformat())
@@ -127,6 +143,22 @@ def ensure_index(state: State) -> Index:
             _avisar_estado(state, index)
             return index
         raise
+
+
+def _cabecera(state: State, habia_indice: bool) -> str:
+    """Qué se va a hacer y cuánto suele tardar, para quien no sabe que se lee el BOE."""
+    if not habia_indice:
+        return (
+            f"Primera vez: preparo los datos (PAG + los últimos {config.BOE_DIAS_INICIAL} días "
+            "del BOE). Suele tardar 1-2 minutos; después las consultas son instantáneas."
+        )
+    if state.boe_completo:
+        return (
+            f"Actualizando: PAG + {config.BOE_DIAS} días del BOE. Lo ya leído está en caché: "
+            "suele tardar menos de 1 minuto; la primera vez que se completan los "
+            f"{config.BOE_DIAS} días, unos 8-10 minutos."
+        )
+    return "Actualizando: PAG + BOE reciente. Suele tardar menos de 1 minuto."
 
 
 def _aviso(state: State, texto: str) -> None:
@@ -193,17 +225,29 @@ def _convocatorias_boe(
     cobertura guardada en el índice.
     """
     conocidos = {r["boe_id"] for r in pag_records if r.get("boe_id")}
-    avisado = False
+    barras: dict[str, progreso.Barra] = {}
 
-    def progreso(n: int, total: int) -> None:
-        nonlocal avisado
-        if n == 1 and total > 50 and not avisado:
-            avisado = True
-            typer.echo(
-                f"leyendo {total} anuncios de convocatorias del BOE; sin caché puede tardar "
-                f"unos {max(1, round(total * config.PACING_SECONDS / 60 + 0.5))} min",
-                err=True,
+    def progreso_dias(n: int, total: int) -> None:
+        if "dias" not in barras:
+            barras["dias"] = progreso.Barra("BOE días", total, "sumarios")
+        barras["dias"].avanza(n - 1)
+
+    def progreso_anuncios(n: int, total: int) -> None:
+        if "anuncios" not in barras:
+            if "dias" in barras:
+                barras["dias"].fin(f"{total_dias(barras['dias'])} sumarios leídos")
+            minutos = max(1, round(total * config.PACING_SECONDS / 60 + 0.5))
+            barras["anuncios"] = progreso.Barra(
+                "BOE", total, "anuncios",
+                aviso=(
+                    f"leyendo {total} anuncios de convocatorias del BOE; sin caché puede "
+                    f"tardar unos {minutos} min"
+                ) if total > 50 else None,
             )
+        barras["anuncios"].avanza(n - 1)
+
+    def total_dias(barra: progreso.Barra) -> str:
+        return f"{barra.total:,}".replace(",", ".")
 
     try:
         # Los documentos del BOE no cambian: no se fuerzan aunque `actualizar` refresque el
@@ -213,9 +257,19 @@ def _convocatorias_boe(
         ) as boe_fetcher:
             dudosos: list[dict[str, Any]] = []
             registros, avisos = boe_convocatorias.sincronizar(
-                boe_fetcher, desde, hasta, conocidos, progreso, dudosos
+                boe_fetcher, desde, hasta, conocidos, progreso_anuncios, dudosos,
+                progreso_dias=progreso_dias,
+            )
+        if "dias" in barras and "anuncios" not in barras:
+            barras["dias"].fin(f"{total_dias(barras['dias'])} sumarios leídos")
+        if "anuncios" in barras:
+            barras["anuncios"].fin(
+                f"{len(registros)} convocatorias que no están en el PAG"
+                f" ({barras['anuncios'].total} anuncios leídos)"
             )
     except Exception as error:  # noqa: BLE001 - el BOE nunca debe impedir actualizar con el PAG
+        for barra in barras.values():
+            barra.fin("interrumpido")
         detalle = error.message if isinstance(error, OposicionesError) else type(error).__name__
         state.warnings.append(f"BOE: no se pudieron incorporar sus convocatorias ({detalle})")
         return [], False

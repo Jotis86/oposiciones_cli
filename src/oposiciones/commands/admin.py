@@ -113,6 +113,18 @@ def _doctor_payload(state: Any, check: bool, audit: bool) -> dict[str, Any]:
     return payload
 
 
+AYUDA_ACTUALIZAR = (
+    "Pone los datos al día: PAG y los últimos 45 días del BOE.\n\n"
+    "Cuánto tarda: descarga el PAG (unos 30 s) y lee el sumario y los anuncios de "
+    "convocatorias del BOE de cada día. Lo ya leído se guarda, así que normalmente tarda "
+    "menos de 1 minuto. La primera vez que completa los 45 días lee unos 750 anuncios al "
+    "ritmo que permite el BOE: unos 8-10 minutos. Mientras, se ve una barra de progreso con "
+    "el tiempo que queda.\n\n"
+    "Con --rapido solo refresca lo reciente y conserva la cobertura que ya hubiera. Con "
+    "--seguimientos revisa además en el BOE lo que sigues (la tarea diaria lo hace)."
+)
+
+
 def register(app: typer.Typer, cache_app: typer.Typer) -> None:
     def doctor(
         ctx: typer.Context,
@@ -170,7 +182,7 @@ def register(app: typer.Typer, cache_app: typer.Typer) -> None:
 
         emit(run, state)
 
-    @app.command("actualizar", rich_help_panel="Datos")
+    @app.command("actualizar", rich_help_panel="Datos", help=AYUDA_ACTUALIZAR)
     def actualizar(
         ctx: typer.Context,
         seguimientos: Annotated[
@@ -202,10 +214,7 @@ def register(app: typer.Typer, cache_app: typer.Typer) -> None:
             bool, typer.Option("--desprogramar", help="Quita la actualización diaria.")
         ] = False,
     ) -> None:
-        """Pone los datos al día: PAG y los últimos 45 días del BOE.
-
-        Con --rapido solo refresca lo reciente y conserva la cobertura que ya hubiera.
-        """
+        """Pone los datos al día: PAG y los últimos 45 días del BOE (ver AYUDA_ACTUALIZAR)."""
         state = state_of(ctx)
         state.boe_completo = not rapido or completo
         if programar_ or desprogramar_:

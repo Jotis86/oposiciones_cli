@@ -42,8 +42,26 @@ Primera vez:
 ```bash
 oposiciones                  # pantalla de inicio y estado
 oposiciones nuevas           # carga rápida: última semana (~1-2 min)
-oposiciones actualizar       # histórico completo: 45 días del BOE
+oposiciones actualizar       # histórico completo: 45 días del BOE (~8-10 min la primera vez)
 ```
+
+**¿Por qué tarda?** Las consultas (`nuevas`, `buscar`, `abiertas`…) usan los datos guardados en
+tu equipo y son instantáneas. Lo que tarda es prepararlos: descargar el PAG (unos 30 s) y leer el
+sumario y los anuncios de convocatorias de cada día del BOE, al ritmo que permite el BOE. Eso
+pasa la primera vez (la última semana: 1-2 min) y con `actualizar`. Lo ya leído se guarda, así
+que una actualización normal tarda menos de 1 minuto; solo la primera que completa los 45 días
+lee unos 750 anuncios (8-10 min). Mientras, en la terminal se ve cada fase con una barra y el
+tiempo que queda:
+
+```text
+Actualizando: PAG + 45 días del BOE. Lo ya leído está en caché: suele tardar menos de 1 minuto…
+PAG        ✓ 10.000 convocatorias · 31 s
+BOE días   ✓ 40 sumarios leídos · 1 s
+BOE        [██████████░░░░░░░░░░░░░░░░░░░░]  34%  256/754 anuncios · quedan ~5 min
+```
+
+Fuera de una terminal (cron, pipes, MCP) no se dibuja la barra, para no ensuciar la salida.
+`OPOSICIONES_PROGRESO=0` la desactiva y `OPOSICIONES_PROGRESO=1` la fuerza.
 
 Para desarrollo:
 

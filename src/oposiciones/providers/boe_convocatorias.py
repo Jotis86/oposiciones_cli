@@ -639,19 +639,27 @@ def sincronizar(
     conocidos: set[str],
     progreso: Callable[[int, int], None] | None = None,
     dudosos: list[dict[str, Any]] | None = None,
+    progreso_dias: Callable[[int, int], None] | None = None,
 ) -> tuple[list[dict[str, Any]], list[str]]:
     """Convocatorias nuevas del BOE entre dos fechas que no están en ``conocidos`` (ids del
     BOE que ya tiene el PAG). Un día que falla no impide leer los demás; si el formato
     cambió o la fuente bloquea, se corta y se devuelve lo obtenido con un aviso.
 
     Si se pasa ``dudosos``, se añaden ahí los anuncios descartados que parecen convocatorias
-    (``descarte_dudoso``)."""
+    (``descarte_dudoso``). ``progreso_dias(n, total)`` y ``progreso(n, total)`` informan de
+    los sumarios leídos y de los anuncios (para la barra de progreso)."""
     pendientes: list[tuple[dict[str, Any], date]] = []
     avisos: list[str] = []
     vistos = set(conocidos)
+    dias = [desde + timedelta(days=n) for n in range((hasta - desde).days + 1)]
+    total_dias = sum(1 for d in dias if d.weekday() != 6)
+    leidos = 0
     dia = desde
     while dia <= hasta:
         if dia.weekday() != 6:
+            leidos += 1
+            if progreso_dias:
+                progreso_dias(leidos, total_dias)
             try:
                 fetched = boe.fetch_sumario(fetcher, dia)
                 sumario = None

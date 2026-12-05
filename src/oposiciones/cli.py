@@ -22,7 +22,12 @@ app = typer.Typer(
     help=(
         "Convocatorias de empleo público en España: PAG + BOE.\n\n"
         "Sin argumentos muestra un resumen y las órdenes más útiles. "
-        "Salida JSON; tablas y texto con --format."
+        "Salida JSON; tablas y texto con --format.\n\n"
+        "Tiempos: las consultas usan los datos guardados en tu equipo y son instantáneas. "
+        "Solo tardan la primera vez (1-2 min: descarga el PAG y lee la última semana del "
+        "BOE) y `actualizar` (menos de 1 min con lo ya descargado; la primera vez que "
+        "completa los 45 días del BOE, unos 8-10 min). Mientras, se ve una barra de "
+        "progreso."
     ),
     epilog="Ocultos: sources, cache, mcp (siguen disponibles).",
     no_args_is_help=False,
