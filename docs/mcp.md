@@ -45,9 +45,9 @@ claude mcp add oposiciones -- oposiciones mcp
 | Herramienta | Para qué sirve |
 | --- | --- |
 | `oposiciones_nuevas(dias, limite)` | Novedades de los últimos días |
-| `oposiciones_buscar(texto, grupo, provincia, comunidad, organismo, abiertas, limite, mi_nivel, turno, historico)` | Búsqueda combinada |
+| `oposiciones_buscar(texto, grupo, provincia, comunidad, organismo, abiertas, limite, mi_nivel, turno, historico, incluir_sin_grupo)` | Búsqueda combinada |
 | `oposiciones_detalle(referencia)` | Ficha completa |
-| `oposiciones_plazos(dias, limite, mi_nivel, turno)` | Inscripción abierta |
+| `oposiciones_plazos(dias, limite, mi_nivel, turno, incluir_sin_grupo)` | Inscripción abierta |
 | `oposiciones_calendario(dias)` | Próximos cierres por mes |
 | `oposiciones_analizar(referencia, pdf_url)` | Requisitos estructurados |
 | `oposiciones_comparar(a, b)` | Diferencias entre dos convocatorias |
@@ -59,7 +59,8 @@ claude mcp add oposiciones -- oposiciones mcp
 La `referencia` puede ser numérica (`223601`, PAG) o un ID del BOE (`BOE-A-2026-...`); es el
 mismo valor del campo `referencia` de cada resultado.
 
-`mi_nivel` y `turno` funcionan como `--mi-nivel` y `--turno` en la CLI (ver README).
+`mi_nivel`, `turno` e `incluir_sin_grupo` funcionan como `--mi-nivel`, `--turno` e
+`--incluir-sin-grupo` en la CLI (ver README). `grupo_origen` dice de dónde sale el grupo.
 `oposiciones_buscar` devuelve solo convocatorias vigentes salvo `historico=true`. Las que
 vienen del BOE llevan `fuente: "BOE"` y `cierre_estimado: true`. Con
 `mi_nivel`, el resultado incluye siempre un aviso de que el filtro es orientativo.

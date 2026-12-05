@@ -139,8 +139,9 @@ def test_no_exige_doctorado(titulacion):
 
 def test_clausulas_con_prefijo():
     clauses, params = clausulas(NIVELES["eso"], "discapacidad", prefix="c.")
-    assert clauses[0] == "c.grupo_codigo IN (?, ?)"
-    assert params == ["C2", "SIN"]
+    assert clauses[0].startswith("(c.grupo_codigo IN (?, ?) OR")
+    assert "json_each(c.raw_json, '$.grupos')" in clauses[0]
+    assert params == ["C2", "SIN", "C2", "SIN"]
     assert "NOT exige_doctorado(c.titulacion)" in clauses
     assert "c.plazas_discapacidad_general" in clauses[-1]
     assert clausulas(None, None) == ([], [])

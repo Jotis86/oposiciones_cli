@@ -76,6 +76,77 @@ _CUERPO = re.compile(
 )
 
 
+# Escala, subescala y clase de la plaza: "perteneciente a la escala de Administración
+# General, subescala Auxiliar" o "…de Administración Especial, subescala Técnica, clase
+# Media". Solo con "perteneciente(s) a la": así no se confunde con la escala de origen que se
+# exige en la promoción interna.
+_SUBESCALA = re.compile(
+    r"pertenecientes?\s+a\s+la\s+escala:?\s+(?:de\s+)?Administraci[oó]n\s+"
+    r"(General|Especial)[,;]?\s+subescala:?\s+([A-Za-zÁÉÍÓÚáéíóúñÑ ]+?)"
+    r"(?:(?:[,;]|,?\s+y)\s+clase:?\s+([A-Za-zÁÉÍÓÚáéíóúñÑ ]+?))?"
+    r"(?=\s*[,;.(]|\s+por\s|\s+y\s|\s+mediante|\s+del?\s|\s+en\s|$)",
+    re.IGNORECASE,
+)
+# Grupo de cada subescala de la Administración local (TRRL, RDLeg. 781/1986, arts. 169-172,
+# y EBEP, disp. trans. 3.ª). La subescala Subalterna son agrupaciones profesionales (SIN).
+# Servicios Especiales (Policía Local, cometidos especiales, oficios) no tiene un grupo fijo,
+# y la clase Auxiliar de la subescala Técnica puede ser B o C1: no se deducen.
+_GRUPO_GENERAL = {
+    "tecnica": "A1",
+    "gestion": "A2",
+    "administrativa": "C1",
+    "auxiliar": "C2",
+    "subalterna": "SIN",
+}
+_GRUPO_ESPECIAL_TECNICA = {"superior": "A1", "media": "A2"}
+# En Administración General la clase no existe en la ley, pero muchos anuncios la añaden. Si
+# no cuadra con la subescala ("subescala Administrativa y clase Auxiliar" para una plaza de
+# Auxiliar Administrativo, que es C2), el anuncio se contradice y no se deduce nada.
+_CLASE_COHERENTE = {
+    "tecnica": {"superior", "tecnica"},
+    "gestion": {"media", "gestion"},
+    "administrativa": {"administrativa"},
+    "auxiliar": {"auxiliar"},
+    "subalterna": {"subalterna"},
+}
+
+
+def _grupo_de_subescala(escala: str, subescala: str, clase: str | None) -> str | None:
+    escala, subescala, clase = norm(escala), norm(subescala), norm(clase)
+    if escala == "general":
+        if clase and clase not in _CLASE_COHERENTE.get(subescala, set()):
+            return None
+        return _GRUPO_GENERAL.get(subescala)
+    if escala == "especial" and subescala == "tecnica":
+        return _GRUPO_ESPECIAL_TECNICA.get(clase)
+    return None
+
+
+def grupo_por_subescala(texto: str) -> dict[str, Any] | None:
+    """Grupo deducido de la escala y subescala que cita el anuncio.
+
+    Devuelve ``None`` si el anuncio no cita ninguna o si alguna no tiene un grupo fijo por ley
+    (mejor vacío que adivinado). Si las plazas son de grupos distintos, ``grupo`` es ``None``
+    y ``grupos`` los lista.
+    """
+    grupos: list[str] = []
+    evidencias: list[str] = []
+    for match in _SUBESCALA.finditer(texto):
+        grupo = _grupo_de_subescala(match.group(1), match.group(2), match.group(3))
+        if grupo is None:
+            return None
+        if grupo not in grupos:
+            grupos.append(grupo)
+        evidencias.append(clean_text(match.group(0)))
+    if not grupos:
+        return None
+    return {
+        "grupo": grupos[0] if len(grupos) == 1 else None,
+        "grupos": grupos,
+        "evidencia": "; ".join(dict.fromkeys(evidencias))[:300],
+    }
+
+
 def es_convocatoria_nueva(item: dict[str, Any]) -> bool:
     titulo = item.get("titulo") or ""
     return bool(_NUEVA.search(titulo)) and not _NO_NUEVA.search(titulo)
@@ -197,6 +268,23 @@ def registro(item: dict[str, Any], documento: dict[str, Any], publicado: date) -
         })
 
     grupo = (extraido.get("grupo") or {}).get("valor")
+    grupo_texto = ""
+    raw_grupo: dict[str, Any] = {}
+    if grupo:
+        raw_grupo["grupo_origen"] = "anuncio"
+    else:
+        deducido = grupo_por_subescala(texto)
+        if deducido:
+            grupo = deducido["grupo"]
+            raw_grupo = {
+                "grupo_origen": "subescala",
+                "grupos": deducido["grupos"],
+                "grupo_evidencia": deducido["evidencia"],
+            }
+            grupo_texto = (
+                f"Deducido de la subescala ({', '.join(deducido['grupos'])}): "
+                f"{deducido['evidencia']}"
+            )[:300]
     titulacion = (extraido.get("titulacion") or {}).get("valor")
     boe_id = item["boe_id"]
     data: dict[str, Any] = {
@@ -207,7 +295,7 @@ def registro(item: dict[str, Any], documento: dict[str, Any], publicado: date) -
         "ambito": ambito,
         "comunidad": comunidad or "",
         "provincia": provincia or "",
-        "grupo": grupo or "",
+        "grupo": grupo_texto or grupo or "",
         "grupo_codigo": grupo,
         "nivel_titulacion": None,
         "cuerpo": "",
@@ -234,7 +322,8 @@ def registro(item: dict[str, Any], documento: dict[str, Any], publicado: date) -
             "pruebas": "",
             "web": "",
         },
-        "raw": {"fuente": "BOE", "epigrafe": item.get("epigrafe"), "departamento": departamento},
+        "raw": {"fuente": "BOE", "epigrafe": item.get("epigrafe"), "departamento": departamento,
+                **raw_grupo},
     }
     data["search_text"] = search_text(data)
     return data

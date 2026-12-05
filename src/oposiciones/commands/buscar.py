@@ -45,6 +45,14 @@ def register(app: typer.Typer) -> None:
                 "--turno", help="Solo con plazas de ese turno: libre, interna o discapacidad."
             ),
         ] = None,
+        incluir_sin_grupo: Annotated[
+            bool,
+            typer.Option(
+                "--incluir-sin-grupo",
+                help="Con --grupo o --mi-nivel, incluye también las convocatorias sin grupo "
+                "conocido (muchas locales del BOE no lo indican).",
+            ),
+        ] = False,
         provincia: Annotated[
             str | None, typer.Option("--provincia", help="Provincia o comunidad.")
         ] = None,
@@ -116,7 +124,9 @@ def register(app: typer.Typer) -> None:
         if limit < 1:
             fail(UsageError("--limit debe ser mayor que 0"))
 
-        nivel, turno_filtro = filtros_personales(state, mi_nivel, turno)
+        nivel, turno_filtro = filtros_personales(
+            state, mi_nivel, turno, sin_grupo=incluir_sin_grupo, grupo=grupo
+        )
 
         def run():
             index = ensure_index(state)
@@ -126,6 +136,7 @@ def register(app: typer.Typer) -> None:
                 grupo=grupo.upper() if grupo else None,
                 mi_nivel=nivel,
                 turno=turno_filtro,
+                sin_grupo=incluir_sin_grupo,
                 provincia=provincia,
                 comunidad=comunidad,
                 organismo=organismo,
@@ -162,6 +173,7 @@ def register(app: typer.Typer) -> None:
                         "desde": desde,
                         "hasta": hasta,
                         "mi_nivel": nivel.nombre if nivel else None,
+                        "incluir_sin_grupo": incluir_sin_grupo,
                         "turno": turno_filtro,
                     }
                 },

@@ -69,8 +69,11 @@ o `seguir`.
 - Si una convocatoria tiene `"cierre_estimado": true` (viene del BOE), di que la fecha de
   cierre es aproximada y que la confirme en las bases: no descuenta festivos locales.
 - Muchas convocatorias que vienen del BOE no traen `grupo_codigo`, `plazas` ni `provincia`.
-  Si el usuario filtra por grupo o nivel, avisa de que esas quedan fuera; no rellenes los
-  campos por suposición.
+  Si el usuario filtra por grupo o nivel, avisa de que esas quedan fuera y ofrece repetir con
+  `--incluir-sin-grupo`; no rellenes los campos por suposición.
+- `grupo_origen: "subescala"` significa que el grupo se dedujo de la subescala que cita el
+  anuncio (regla fija por ley en la Administración local): dilo así, no como dato declarado.
+  Si hay `grupos` (varias plazas de grupos distintos), menciónalos todos.
 - La primera vez el índice solo cubre la última semana del BOE; `estado` dice desde qué día
   hay datos (`boe_desde`). Para completar los 45 días: `actualizar`. Los comandos normales no
   descargan por su cuenta: si el índice es parcial o antiguo, avisan.

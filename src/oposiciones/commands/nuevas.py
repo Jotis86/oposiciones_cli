@@ -51,6 +51,14 @@ def register(app: typer.Typer) -> None:
                 "--turno", help="Solo con plazas de ese turno: libre, interna o discapacidad."
             ),
         ] = None,
+        incluir_sin_grupo: Annotated[
+            bool,
+            typer.Option(
+                "--incluir-sin-grupo",
+                help="Con --grupo o --mi-nivel, incluye también las convocatorias sin grupo "
+                "conocido (muchas locales del BOE no lo indican).",
+            ),
+        ] = False,
         incluir_bolsas: Annotated[
             bool, typer.Option("--incluir-bolsas", help="Incluye bolsas de empleo.")
         ] = False,
@@ -67,7 +75,9 @@ def register(app: typer.Typer) -> None:
         state = state_of(ctx)
         apply_output(state, output_format, fields, page)
 
-        nivel, turno_filtro = filtros_personales(state, mi_nivel, turno)
+        nivel, turno_filtro = filtros_personales(
+            state, mi_nivel, turno, sin_grupo=incluir_sin_grupo, grupo=grupo
+        )
 
         def run():
             index = ensure_index(state)
@@ -83,6 +93,7 @@ def register(app: typer.Typer) -> None:
                 grupo=grupo.upper() if grupo else None,
                 mi_nivel=nivel,
                 turno=turno_filtro,
+                sin_grupo=incluir_sin_grupo,
                 tipo=tipo_filter(incluir_bolsas),
                 sort="fecha",
                 limit=max(1, limit),

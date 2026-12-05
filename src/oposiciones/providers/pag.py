@@ -264,6 +264,12 @@ def compact(record: dict[str, Any]) -> dict[str, Any]:
     data["enlaces"] = record.get("enlaces")
     # Las convocatorias que el PAG aún no tiene vienen del BOE, con el cierre estimado.
     data["fuente"] = "BOE" if str(record.get("referencia") or "").startswith("BOE-") else "PAG"
+    raw = record.get("raw") or {}
+    data["grupo_origen"] = raw.get("grupo_origen") or (
+        (data["fuente"] if record.get("grupo_codigo") else None)
+    )
+    if raw.get("grupos") and len(raw["grupos"]) > 1:
+        data["grupos"] = raw["grupos"]
     data["cierre_estimado"] = any(
         p.get("plazo_id") == PLAZO_ESTIMADO and p.get("fin") == record.get("cierre")
         for p in record.get("plazos") or []

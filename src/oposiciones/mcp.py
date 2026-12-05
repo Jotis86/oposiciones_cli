@@ -19,7 +19,7 @@ from . import config
 from .cache import Cache
 from .db import grupo_filtro
 from .errors import NotFoundError, OposicionesError, UsageError
-from .niveles import AVISO_NIVEL, Nivel, resolver_nivel, resolver_turno
+from .niveles import AVISO_NIVEL, AVISO_SIN_GRUPO, Nivel, resolver_nivel, resolver_turno
 from .normalize import iso_date
 from .normalize import today as today_madrid
 from .providers import boe
@@ -74,11 +74,18 @@ def _grupo(grupo: str | None) -> str | None:
     return code
 
 
-def _personales(mi_nivel: str | None, turno: str | None) -> tuple[Nivel | None, str | None]:
+def _personales(
+    mi_nivel: str | None,
+    turno: str | None,
+    sin_grupo: bool = False,
+    grupo: str | None = None,
+) -> tuple[Nivel | None, str | None]:
     nivel = resolver_nivel(mi_nivel)
     turno_filtro = resolver_turno(turno)
     if nivel is not None:
         _state().warnings.append(AVISO_NIVEL)
+    if sin_grupo and (nivel is not None or grupo):
+        _state().warnings.append(AVISO_SIN_GRUPO)
     return nivel, turno_filtro
 
 
@@ -141,6 +148,7 @@ def _build() -> Any:
         mi_nivel: str | None = None,
         turno: str | None = None,
         historico: bool = False,
+        incluir_sin_grupo: bool = False,
     ) -> dict[str, Any]:
         """Busca convocatorias vigentes por texto, grupo, provincia u organismo. Con
         historico=True incluye también las cerradas y antiguas.
@@ -148,11 +156,13 @@ def _build() -> Any:
         mi_nivel (grado, master, diplomatura, tecnico-superior, bachillerato, tecnico, eso,
         sin-titulacion) deja solo las que encajan por nivel de titulación; es orientativo y
         no comprueba el título concreto. turno: libre, interna o discapacidad.
+        incluir_sin_grupo=True añade, con grupo o mi_nivel, las convocatorias sin grupo
+        conocido (muchas locales del BOE); grupo_origen dice de dónde sale el grupo.
         """
         return _respond(
             lambda: _buscar(
                 texto, grupo, provincia, comunidad, organismo, abiertas, limite, mi_nivel, turno,
-                historico,
+                historico, incluir_sin_grupo,
             )
         )
 
@@ -167,9 +177,11 @@ def _build() -> Any:
         limite: int = 20,
         mi_nivel: str | None = None,
         turno: str | None = None,
+        incluir_sin_grupo: bool = False,
     ) -> dict[str, Any]:
-        """Convocatorias con inscripción abierta. mi_nivel y turno como en buscar."""
-        return _respond(lambda: _plazos(dias, limite, mi_nivel, turno))
+        """Convocatorias con inscripción abierta. mi_nivel, turno e incluir_sin_grupo como
+        en buscar."""
+        return _respond(lambda: _plazos(dias, limite, mi_nivel, turno, incluir_sin_grupo))
 
     @server.tool()
     def oposiciones_calendario(dias: int = 90) -> dict[str, Any]:
@@ -253,9 +265,10 @@ def _buscar(
     mi_nivel: str | None = None,
     turno: str | None = None,
     historico: bool = False,
+    incluir_sin_grupo: bool = False,
 ) -> dict[str, Any]:
     code = _grupo(grupo)
-    nivel, turno_filtro = _personales(mi_nivel, turno)
+    nivel, turno_filtro = _personales(mi_nivel, turno, incluir_sin_grupo, code)
     index = _index()
     records, total = index.search(
         texto=texto,
@@ -269,6 +282,7 @@ def _buscar(
         limit=max(1, min(limite, 100)),
         mi_nivel=nivel,
         turno=turno_filtro,
+        sin_grupo=incluir_sin_grupo,
     )
     return {"convocatorias": _compact(records), "count": len(records), "total": total}
 
@@ -280,9 +294,13 @@ def _detalle(referencia: str) -> dict[str, Any]:
 
 
 def _plazos(
-    dias: int, limite: int, mi_nivel: str | None = None, turno: str | None = None
+    dias: int,
+    limite: int,
+    mi_nivel: str | None = None,
+    turno: str | None = None,
+    incluir_sin_grupo: bool = False,
 ) -> dict[str, Any]:
-    nivel, turno_filtro = _personales(mi_nivel, turno)
+    nivel, turno_filtro = _personales(mi_nivel, turno, incluir_sin_grupo)
     index = _index()
     rows = index.plazos(
         dias=max(0, dias),
@@ -291,6 +309,7 @@ def _plazos(
         limit=max(1, min(limite, 100)),
         mi_nivel=nivel,
         turno=turno_filtro,
+        sin_grupo=incluir_sin_grupo,
     )
     return {"plazos": rows, "count": len(rows)}
 

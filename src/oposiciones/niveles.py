@@ -145,17 +145,46 @@ def resolver_turno(value: str | None) -> str | None:
     return turno
 
 
+AVISO_SIN_GRUPO = (
+    "--incluir-sin-grupo: también salen convocatorias sin grupo conocido (grupo_codigo "
+    "vacío); el anuncio no lo dice y hay que mirarlo en las bases"
+)
+
+
+def clausula_grupo(
+    codigos: tuple[str, ...] | list[str], prefix: str = "", sin_grupo: bool = False
+) -> tuple[str, list[str]]:
+    """Cláusula SQL de grupo para ``--grupo`` y ``--mi-nivel``.
+
+    Una convocatoria del BOE con plazas de varios grupos tiene ``grupo_codigo`` vacío y los
+    grupos en ``raw_json`` (``$.grupos``): encaja si alguno coincide. Con ``sin_grupo``
+    también entran las que no tienen ningún grupo conocido.
+    """
+    marks = ", ".join("?" for _ in codigos)
+    vacio = f"({prefix}grupo_codigo IS NULL OR {prefix}grupo_codigo = '')"
+    partes = [
+        f"{prefix}grupo_codigo IN ({marks})",
+        f"({vacio} AND EXISTS (SELECT 1 FROM json_each({prefix}raw_json, '$.grupos') "
+        f"WHERE value IN ({marks})))",
+    ]
+    if sin_grupo:
+        partes.append(
+            f"({vacio} AND COALESCE(json_array_length({prefix}raw_json, '$.grupos'), 0) = 0)"
+        )
+    return "(" + " OR ".join(partes) + ")", [*codigos, *codigos]
+
+
 def clausulas(
-    nivel: Nivel | None, turno: str | None, prefix: str = ""
+    nivel: Nivel | None, turno: str | None, prefix: str = "", sin_grupo: bool = False
 ) -> tuple[list[str], list[str]]:
     """Cláusulas SQL para ``--mi-nivel`` y ``--turno``. ``prefix`` es el alias de la tabla
     de convocatorias (``"c."`` en las consultas con JOIN)."""
     clauses: list[str] = []
     params: list[str] = []
     if nivel is not None:
-        marks = ", ".join("?" for _ in nivel.grupos)
-        clauses.append(f"{prefix}grupo_codigo IN ({marks})")
-        params.extend(nivel.grupos)
+        clause, grupo_params = clausula_grupo(nivel.grupos, prefix, sin_grupo)
+        clauses.append(clause)
+        params.extend(grupo_params)
         if not nivel.doctorado:
             clauses.append(f"NOT exige_doctorado({prefix}titulacion)")
     if turno is not None:

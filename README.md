@@ -138,6 +138,12 @@ Filtros personales (`buscar`, `nuevas`, `abiertas` y `abiertas --calendario`):
 - `--turno libre|interna|discapacidad`: solo las que tienen plazas de ese turno. Los
   resultados traen `plazas_libres`, `plazas_internas` y `plazas_discapacidad`; en tablas, pídelos
   con `--fields`.
+- `--incluir-sin-grupo`: con `--grupo` o `--mi-nivel`, añade las convocatorias cuyo grupo no
+  se conoce (sobre todo laborales y Policía Local del BOE). Salen con `grupo_codigo` vacío y
+  un aviso: el grupo hay que mirarlo en las bases.
+
+Cada convocatoria lleva `grupo_origen`: `PAG` (lo declara el PAG), `anuncio` (lo dice el texto
+del BOE), `subescala` (deducido de la subescala, ver abajo) o `null` (no se sabe).
 
 ## Ejemplos de JSON
 
@@ -320,8 +326,16 @@ La skill para agentes está en [`skills/oposiciones/SKILL.md`](skills/oposicione
 - **Datos incompletos**: `requisitos` suele remitir a las bases; `provincia` solo aparece en
   convocatorias locales. Para autonómicas usa `--comunidad`.
 - **Fichas del BOE**: el anuncio a veces no dice plazas, grupo ni provincia; esos campos
-  quedan vacíos. `--grupo` y `--mi-nivel` solo ven las que declaran grupo, así que muchas
-  convocatorias locales no salen con esos filtros.
+  quedan vacíos. El grupo casi nunca aparece, pero sí la escala y subescala de la plaza, y en
+  la Administración local la ley fija su grupo (TRRL, arts. 169-172): Administración General
+  Técnica A1, Gestión A2, Administrativa C1, Auxiliar C2 y Subalterna agrupaciones
+  profesionales; Administración Especial Técnica, clase Superior A1 y Media A2. Así se
+  clasifica más o menos la mitad (`grupo_origen: "subescala"`). No se deduce en Servicios
+  Especiales (Policía Local, cometidos especiales, oficios), en la clase Auxiliar de la
+  Técnica (puede ser B o C1), cuando la clase contradice la subescala, ni en el personal
+  laboral. Esas quedan sin grupo: para verlas con `--grupo` o `--mi-nivel`, añade
+  `--incluir-sin-grupo`. Si un anuncio tiene plazas de varios grupos, `grupo_codigo` queda
+  vacío, `grupos` los lista y los filtros lo encuentran por cualquiera de ellos.
 - **Grupo orientativo**: la conversión a A1/A2/C1/C2 se basa en la titulación declarada por
   el PAG; no es una clasificación oficial. El PAG no distingue el grupo **B**: `--grupo B`
   muestra las de nivel C1 (que incluyen las del grupo B) y lo avisa por stderr.

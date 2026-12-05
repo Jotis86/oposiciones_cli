@@ -74,7 +74,10 @@ BOE (la API responde 404).
 El organismo sale del título («…del Ayuntamiento de Utebo (Zaragoza), referente a…»), y la
 provincia, del paréntesis o, si no lo hay, del nombre del organismo («Ayuntamiento de
 Palencia»). Si el anuncio no dice plazas, grupo o provincia, el campo queda vacío: no se
-deduce por parecido. Un día que falla no impide leer los demás; un cambio de formato o un
+deduce por parecido. La única excepción es el grupo cuando el anuncio cita la escala y
+subescala de la plaza («perteneciente a la escala de Administración General, subescala
+Auxiliar»): la ley fija su grupo y se guarda con `grupo_origen: "subescala"` y la frase como
+evidencia (`providers/boe_convocatorias.grupo_por_subescala`). Un día que falla no impide leer los demás; un cambio de formato o un
 bloqueo sí cortan la lectura.
 
 Cuando una ficha del PAG enlaza a un PDF del BOE, `analizar` prefiere el XML del BOE: es más

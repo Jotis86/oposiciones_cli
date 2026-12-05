@@ -27,6 +27,7 @@ def calendario_payload(
     turno: str | None,
     incluir_bolsas: bool,
     limit: int,
+    sin_grupo: bool = False,
 ) -> dict[str, Any]:
     index = ensure_index(state)
     today = today_madrid()
@@ -37,6 +38,7 @@ def calendario_payload(
         grupo=grupo.upper() if grupo else None,
         mi_nivel=mi_nivel,
         turno=turno,
+        sin_grupo=sin_grupo,
         tipo=tipo_filter(incluir_bolsas),
         limit=max(1, limit),
     )
@@ -102,6 +104,14 @@ def register(app: typer.Typer) -> None:
                 "--turno", help="Solo con plazas de ese turno: libre, interna o discapacidad."
             ),
         ] = None,
+        incluir_sin_grupo: Annotated[
+            bool,
+            typer.Option(
+                "--incluir-sin-grupo",
+                help="Con --grupo o --mi-nivel, incluye también las convocatorias sin grupo "
+                "conocido (muchas locales del BOE no lo indican).",
+            ),
+        ] = False,
         incluir_bolsas: Annotated[
             bool, typer.Option("--incluir-bolsas", help="Incluye bolsas de empleo.")
         ] = False,
@@ -117,7 +127,9 @@ def register(app: typer.Typer) -> None:
         """Agrupa los próximos cierres por mes."""
         state = state_of(ctx)
         apply_output(state, output_format, fields, page)
-        nivel, turno_filtro = filtros_personales(state, mi_nivel, turno)
+        nivel, turno_filtro = filtros_personales(
+            state, mi_nivel, turno, sin_grupo=incluir_sin_grupo, grupo=grupo
+        )
         emit(
             lambda: calendario_payload(
                 state,
@@ -126,6 +138,7 @@ def register(app: typer.Typer) -> None:
                 grupo=grupo,
                 mi_nivel=nivel,
                 turno=turno_filtro,
+                sin_grupo=incluir_sin_grupo,
                 incluir_bolsas=incluir_bolsas,
                 limit=limit,
             ),

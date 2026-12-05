@@ -10,7 +10,7 @@ from typing import Any
 from .. import config
 from ..db import Index, grupo_filtro
 from ..errors import NotFoundError, UsageError
-from ..niveles import AVISO_NIVEL, Nivel, resolver_nivel, resolver_turno
+from ..niveles import AVISO_NIVEL, AVISO_SIN_GRUPO, Nivel, resolver_nivel, resolver_turno
 from ..normalize import iso_date
 from ..normalize import today as today_madrid
 from ..providers.pag import compact
@@ -110,10 +110,15 @@ def warn_grupo(state: Any, grupo: str | None) -> None:
 
 
 def filtros_personales(
-    state: Any, mi_nivel: str | None, turno: str | None
+    state: Any,
+    mi_nivel: str | None,
+    turno: str | None,
+    *,
+    sin_grupo: bool = False,
+    grupo: str | None = None,
 ) -> tuple[Nivel | None, str | None]:
     """Valida ``--mi-nivel`` y ``--turno``. Con ``--mi-nivel`` añade el aviso de que el
-    filtro es orientativo."""
+    filtro es orientativo; con ``--incluir-sin-grupo``, que esas convocatorias no dicen grupo."""
     try:
         nivel = resolver_nivel(mi_nivel)
         turno_filtro = resolver_turno(turno)
@@ -121,6 +126,8 @@ def filtros_personales(
         fail(error)
     if nivel is not None and AVISO_NIVEL not in state.warnings:
         state.warnings.append(AVISO_NIVEL)
+    if sin_grupo and (nivel is not None or grupo) and AVISO_SIN_GRUPO not in state.warnings:
+        state.warnings.append(AVISO_SIN_GRUPO)
     return nivel, turno_filtro
 
 

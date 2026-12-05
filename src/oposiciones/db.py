@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from . import config
-from .niveles import Nivel, clausulas, exige_doctorado
+from .niveles import Nivel, clausula_grupo, clausulas, exige_doctorado
 from .normalize import norm, parse_date, plazo_estado, today
 from .plazos import PLAZO_ESTIMADO
 
@@ -489,6 +489,7 @@ class Index:
         mi_nivel: Nivel | None = None,
         turno: str | None = None,
         vigentes: bool = False,
+        sin_grupo: bool = False,
         base: date | None = None,
     ) -> tuple[str, list[Any]]:
         clauses: list[str] = []
@@ -514,8 +515,9 @@ class Index:
                 params.append(f"%{token}%")
 
         if grupo:
-            clauses.append("grupo_codigo = ?")
-            params.append(grupo_filtro(grupo)[0])
+            clause, grupo_params = clausula_grupo([grupo_filtro(grupo)[0] or ""], "", sin_grupo)
+            clauses.append(clause)
+            params.extend(grupo_params)
 
         if organismo:
             clauses.append("organismo_norm LIKE ?")
@@ -565,7 +567,7 @@ class Index:
             )
             params.extend([ref.isoformat(), ref.isoformat()])
 
-        extra_clauses, extra_params = clausulas(mi_nivel, turno)
+        extra_clauses, extra_params = clausulas(mi_nivel, turno, sin_grupo=sin_grupo)
         clauses.extend(extra_clauses)
         params.extend(extra_params)
 
@@ -635,6 +637,7 @@ class Index:
         limit: int = 50,
         mi_nivel: Nivel | None = None,
         turno: str | None = None,
+        sin_grupo: bool = False,
         base: date | None = None,
     ) -> list[dict[str, Any]]:
         if not self.exists:
@@ -661,9 +664,12 @@ class Index:
             clauses.append("(c.provincia_norm LIKE ? OR c.comunidad_norm LIKE ?)")
             params.extend([f"%{token}%", f"%{token}%"])
         if grupo:
-            clauses.append("c.grupo_codigo = ?")
-            params.append(grupo_filtro(grupo)[0])
-        extra_clauses, extra_params = clausulas(mi_nivel, turno, prefix="c.")
+            clause, grupo_params = clausula_grupo(
+                [grupo_filtro(grupo)[0] or ""], "c.", sin_grupo
+            )
+            clauses.append(clause)
+            params.extend(grupo_params)
+        extra_clauses, extra_params = clausulas(mi_nivel, turno, prefix="c.", sin_grupo=sin_grupo)
         clauses.extend(extra_clauses)
         params.extend(extra_params)
         where = " WHERE " + " AND ".join(clauses)
@@ -689,6 +695,7 @@ class Index:
         limit: int = 500,
         mi_nivel: Nivel | None = None,
         turno: str | None = None,
+        sin_grupo: bool = False,
     ) -> list[dict[str, Any]]:
         if not self.exists:
             return []
@@ -704,9 +711,12 @@ class Index:
             clauses.append("c.comunidad_norm LIKE ?")
             params.append(f"%{norm(comunidad)}%")
         if grupo:
-            clauses.append("c.grupo_codigo = ?")
-            params.append(grupo_filtro(grupo)[0])
-        extra_clauses, extra_params = clausulas(mi_nivel, turno, prefix="c.")
+            clause, grupo_params = clausula_grupo(
+                [grupo_filtro(grupo)[0] or ""], "c.", sin_grupo
+            )
+            clauses.append(clause)
+            params.extend(grupo_params)
+        extra_clauses, extra_params = clausulas(mi_nivel, turno, prefix="c.", sin_grupo=sin_grupo)
         clauses.extend(extra_clauses)
         params.extend(extra_params)
         where = " WHERE " + " AND ".join(clauses)
@@ -991,9 +1001,21 @@ def _with_plazo_state(row: dict[str, Any], ref: date) -> dict[str, Any]:
     return row
 
 
+def grupo_origen(record: dict[str, Any]) -> str | None:
+    """De dónde sale el grupo: ``PAG`` (declarado), ``anuncio`` (lo dice el texto del BOE),
+    ``subescala`` (deducido de la subescala que cita el anuncio) o ``None`` si no se sabe."""
+    raw = record.get("raw") or {}
+    if raw.get("grupo_origen"):
+        return str(raw["grupo_origen"])
+    if not record.get("grupo_codigo"):
+        return None
+    return "BOE" if str(record.get("referencia") or "").startswith("BOE-") else "PAG"
+
+
 def _marcar_origen(record: dict[str, Any]) -> dict[str, Any]:
     """Añade de dónde viene la ficha y si su cierre es una estimación del BOE."""
     record["fuente"] = "BOE" if str(record.get("referencia") or "").startswith("BOE-") else "PAG"
+    record["grupo_origen"] = grupo_origen(record)
     record["cierre_estimado"] = any(
         plazo.get("plazo_id") == PLAZO_ESTIMADO and plazo.get("fin") == record.get("cierre")
         for plazo in record.get("plazos") or []
