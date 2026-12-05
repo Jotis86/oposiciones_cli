@@ -53,6 +53,8 @@ def fetch_sumario(fetcher: Fetcher, fecha: date | str) -> Fetched | None:
             config.BOE_SUMARIO.format(fecha=key),
             source="boe_sumario",
             ttl=ttl,
+            # Un sumario inválido no sustituye a la última copia válida de la caché.
+            validate=parse_sumario,
         )
     except ApiChangedError as error:
         if error.http_status == 404:

@@ -32,13 +32,15 @@ def test_version():
 def test_dashboard():
     result = runner.invoke(app, [])
     assert result.exit_code == 0
-    assert "oposiciones-cli" in result.output
+    assert "oposiciones - convocatorias" in result.output
+    assert "oposiciones nuevas" in result.output
+    assert "oposiciones actualizar" in result.output
 
 
 def test_nuevas(built_index, tmp_path):
     result = invoke(built_index, tmp_path, ["nuevas", "--dias", "7", "--limit", "5"])
     assert result.exit_code == 0, result.output
-    payload = json.loads(result.output)
+    payload = json.loads(result.stdout)
     assert payload["total"] == 3
     assert len(payload["convocatorias"]) == 3
     assert all(item["tipo"] == "CONVOCATORIA" for item in payload["convocatorias"])
@@ -58,7 +60,7 @@ def test_buscar_table(built_index, tmp_path):
 def test_detalle(built_index, tmp_path):
     result = invoke(built_index, tmp_path, ["detalle", "1001"])
     assert result.exit_code == 0, result.output
-    payload = json.loads(result.output)
+    payload = json.loads(result.stdout)
     assert payload["referencia"] == "1001"
     assert payload["plazas"]["convocadas"] == 4
 
@@ -66,14 +68,14 @@ def test_detalle(built_index, tmp_path):
 def test_plazos(built_index, tmp_path):
     result = invoke(built_index, tmp_path, ["plazos", "--dias", "30"])
     assert result.exit_code == 0, result.output
-    payload = json.loads(result.output)
+    payload = json.loads(result.stdout)
     assert {item["referencia"] for item in payload["plazos"]} == {"1001", "1003"}
 
 
 def test_stats(built_index, tmp_path):
     result = invoke(built_index, tmp_path, ["stats", "--por", "comunidad"])
     assert result.exit_code == 0, result.output
-    payload = json.loads(result.output)
+    payload = json.loads(result.stdout)
     assert payload["totales"]["convocatorias"] == 3
     assert payload["totales"]["plazas"] == 289
 

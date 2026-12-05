@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any, NoReturn
 
@@ -14,8 +16,10 @@ from .cache import Cache
 from .db import Index, UserStore
 from .errors import InternalError, OfflineError, OposicionesError
 from .http import Fetcher
+from .normalize import parse_date
+from .normalize import today as today_madrid
 from .output import render_error
-from .providers import pag
+from .providers import boe_convocatorias, pag
 
 
 @dataclass
@@ -23,6 +27,8 @@ class State:
     cache: Cache
     data_dir: Path
     refresh: bool = False
+    # `actualizar` (sin --rapido): completar todos los días de BOE.
+    boe_completo: bool = False
     offline: bool = False
     timeout: float = config.TIMEOUT_SECONDS
     output_format: str = "json"
@@ -65,18 +71,25 @@ class State:
 
 
 def ensure_index(state: State) -> Index:
-    """Devuelve un índice utilizable, actualizándolo si toca."""
+    """Devuelve el índice local.
+
+    No actualiza nada por su cuenta: si ya existe, se usa tal cual (aunque tenga unos días) y
+    se avisa. Solo se construye la primera vez o cuando un comando lo pide con ``refresh``
+    (``actualizar`` o ``--refresh``).
+    """
     index = state.index
     usable = index.exists and index.count() > 0
 
     if state.offline:
         if usable:
+            _avisar_estado(state, index)
             return index
         raise OfflineError(
             "modo offline: no hay índice local; ejecuta antes sin --offline"
         )
 
-    if not state.refresh and usable and index.is_fresh(config.TTL_INDEX):
+    if usable and not state.refresh:
+        _avisar_estado(state, index)
         return index
 
     try:
@@ -85,19 +98,126 @@ def ensure_index(state: State) -> Index:
         source = fetched.ref("PAG - Buscador de convocatorias de empleo público")
         for record in records:
             record["source"] = source
+        hoy = today_madrid()
+        desde = _desde_boe(state, index, hoy)
+        registros, boe_ok = _convocatorias_boe(state, records, desde, hoy)
+        records += registros
         index.rebuild(records, source)
+        index.set_meta("boe_intentado", "1")
+        if boe_ok:
+            index.set_meta("boe_desde", desde.isoformat())
         if fetched.stale:
             state.warnings.append(
                 "el índice se ha construido con una copia antigua del PAG"
             )
+        _avisar_estado(state, index)
         return index
     except OposicionesError as error:
         if usable:
             state.warnings.append(
                 f"no se pudo actualizar el índice ({error.message}); uso la copia local"
             )
+            _avisar_estado(state, index)
             return index
         raise
+
+
+def _aviso(state: State, texto: str) -> None:
+    if texto not in state.warnings:
+        state.warnings.append(texto)
+
+
+def _avisar_estado(state: State, index: Index) -> None:
+    """Avisa de datos viejos o de una cobertura parcial, sin bloquear el comando."""
+    if not index.exists or index.count() == 0:
+        return
+    last_ts = index.last_sync_ts()
+    if not last_ts or time.time() - last_ts > config.TTL_INDEX:
+        fecha = (index.meta().get("last_sync_iso") or "")[:10]
+        cuando = f"de {fecha}" if fecha else "antiguos"
+        _aviso(
+            state,
+            f"los datos son {cuando}; `oposiciones actualizar` los pone al día",
+        )
+    # Si el índice no tiene ninguna ficha del BOE no hay una cobertura que anunciar; los
+    # índices antiguos con BOE sí se detectan por su ficha más antigua.
+    desde = parse_date(index.boe_desde())
+    if desde is None:
+        if index.meta().get("boe_intentado"):
+            _aviso(
+                state,
+                "el índice no tiene convocatorias del BOE; "
+                "`oposiciones actualizar` las añade",
+            )
+        return
+    dias = max(0, (today_madrid() - desde).days)
+    if dias < config.BOE_DIAS:
+        _aviso(
+            state,
+            f"cobertura del BOE: últimos {dias} de {config.BOE_DIAS} días; "
+            "`oposiciones actualizar` la completa",
+        )
+
+
+def _desde_boe(state: State, index: Index, hoy: date) -> date:
+    """Primer día del BOE que hay que leer.
+
+    La primera vez, solo la última semana. Después se respeta la cobertura que ya haya:
+    ``actualizar`` la amplía a ``config.BOE_DIAS`` y ``--rapido`` no la toca.
+    """
+    max_atras = hoy - timedelta(days=config.BOE_DIAS)
+    if state.boe_completo:
+        return max_atras
+    cubierto = parse_date(index.boe_desde())
+    if cubierto is None:
+        return max(max_atras, hoy - timedelta(days=config.BOE_DIAS_INICIAL))
+    return max(max_atras, min(cubierto, hoy))
+
+
+def _convocatorias_boe(
+    state: State, pag_records: list[dict[str, Any]], desde: date, hasta: date
+) -> tuple[list[dict[str, Any]], bool]:
+    """Convocatorias del BOE entre dos fechas que el PAG no tiene.
+
+    El PAG solo recoge una parte (sobre todo, pocas locales) y con 1-3 días de retraso. Si el
+    BOE falla, el índice se construye igual con el PAG y se avisa.
+
+    Devuelve las fichas y si se pudieron leer todos los días: solo entonces se avanza la
+    cobertura guardada en el índice.
+    """
+    conocidos = {r["boe_id"] for r in pag_records if r.get("boe_id")}
+    avisado = False
+
+    def progreso(n: int, total: int) -> None:
+        nonlocal avisado
+        if n == 1 and total > 50 and not avisado:
+            avisado = True
+            typer.echo(
+                f"leyendo {total} anuncios de convocatorias del BOE; sin caché puede tardar "
+                f"unos {max(1, round(total * config.PACING_SECONDS / 60 + 0.5))} min",
+                err=True,
+            )
+
+    try:
+        # Los documentos del BOE no cambian: no se fuerzan aunque `actualizar` refresque el
+        # PAG, o cada ejecución volvería a descargar los días ya leídos.
+        with Fetcher(
+            state.cache, refresh=False, offline=state.offline, timeout=state.timeout
+        ) as boe_fetcher:
+            registros, avisos = boe_convocatorias.sincronizar(
+                boe_fetcher, desde, hasta, conocidos, progreso
+            )
+    except Exception as error:  # noqa: BLE001 - el BOE nunca debe impedir actualizar con el PAG
+        detalle = error.message if isinstance(error, OposicionesError) else type(error).__name__
+        state.warnings.append(f"BOE: no se pudieron incorporar sus convocatorias ({detalle})")
+        return [], False
+    fuente = {"name": "BOE - Sumario diario (sección 2B)", "url": config.BOE_SUMARIO,
+              "cached": False}
+    for registro in registros:
+        registro["source"] = fuente
+    state.warnings.extend(f"BOE: {aviso}" for aviso in avisos)
+    dias_ok = not any(aviso.startswith("no se pudo leer el BOE del") for aviso in avisos)
+    return registros, dias_ok
 
 
 def fail(error: OposicionesError) -> NoReturn:

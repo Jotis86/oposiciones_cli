@@ -62,11 +62,15 @@ def _summary(record: dict[str, Any]) -> dict[str, Any]:
 
 
 def register(app: typer.Typer) -> None:
-    @app.command("comparar")
+    @app.command("comparar", rich_help_panel="Avanzado")
     def comparar(
         ctx: typer.Context,
-        a: Annotated[str, typer.Argument(help="Primera referencia.")],
-        b: Annotated[str, typer.Argument(help="Segunda referencia.")],
+        a: Annotated[
+            str, typer.Argument(help="Primera referencia: 223601 o BOE-A-2026-...")
+        ],
+        b: Annotated[
+            str, typer.Argument(help="Segunda referencia: 223601 o BOE-A-2026-...")
+        ],
         campos: Annotated[
             str | None,
             typer.Option("--campos", help="Lista de campos separados por comas."),

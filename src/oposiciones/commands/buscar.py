@@ -24,7 +24,7 @@ _SORTS = {"relevancia", "fecha", "fecha-asc", "cierre", "plazas", "titulo"}
 
 
 def register(app: typer.Typer) -> None:
-    @app.command("buscar")
+    @app.command("buscar", rich_help_panel="Consultar")
     def buscar(
         ctx: typer.Context,
         texto: Annotated[str | None, typer.Argument(help="Texto libre.")] = None,
@@ -69,6 +69,13 @@ def register(app: typer.Typer) -> None:
         ] = None,
         abiertas: Annotated[
             bool, typer.Option("--abiertas", help="Solo inscripción abierta.")
+        ] = False,
+        historico: Annotated[
+            bool,
+            typer.Option(
+                "--historico",
+                help="Incluye convocatorias cerradas y antiguas (por defecto solo las vigentes).",
+            ),
         ] = False,
         desde: Annotated[
             str | None, typer.Option("--desde", help="Publicación desde (YYYY-MM-DD).")
@@ -127,6 +134,7 @@ def register(app: typer.Typer) -> None:
                 tipo_personal=tipo_personal,
                 via=via,
                 abiertas=abiertas,
+                vigentes=not historico,
                 desde=parse_iso(desde, "--desde"),
                 hasta=parse_iso(hasta, "--hasta"),
                 plazas_min=plazas_min,
@@ -150,6 +158,7 @@ def register(app: typer.Typer) -> None:
                         "organismo": organismo,
                         "especialidad": especialidad,
                         "abiertas": abiertas,
+                        "vigentes": not historico,
                         "desde": desde,
                         "hasta": hasta,
                         "mi_nivel": nivel.nombre if nivel else None,

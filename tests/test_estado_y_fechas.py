@@ -97,7 +97,7 @@ def test_cli_buscar_no_muestra_abierto_lo_cerrado(tmp_path, sample_records):
     result = CliRunner().invoke(
         app,
         ["--cache-dir", str(tmp_path), "--data-dir", str(tmp_path / "data"), "--offline",
-         "buscar", "--sort", "fecha"],
+         "buscar", "--sort", "fecha", "--historico"],
     )
     assert result.exit_code == 0, result.output
     item = json.loads(result.stdout)["convocatorias"][0]

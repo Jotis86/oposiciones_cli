@@ -350,6 +350,7 @@ def test_tasa_respaldo_por_frase():
         ("Se convoca proceso selectivo para cubrir sesenta y cuatro plazas de acceso libre.", 64),
         ("Se convocan ciento veinte plazas.", 120),
         ("Se convocan doscientas tres plazas.", 203),
+        ("Se convocan veintinueve plazas de subalterno/a.", 29),
         # La frase principal ("cubrir") gana a una secundaria anterior (Subinspectores).
         ("Asimismo, se convocan 3 plazas a petición de la Generalitat. Se convoca proceso "
          "selectivo para cubrir 20 plazas de acceso libre.", 20),

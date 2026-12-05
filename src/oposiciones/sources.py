@@ -32,7 +32,7 @@ SOURCES: dict[str, Source] = {
         config.BOE_SUMARIO.format(fecha="YYYYMMDD"),
         config.TTL_BOE_SUMARIO,
         "json",
-        "Sección II.B: oposiciones y concursos",
+        "Sección II.B: oposiciones y concursos; alimenta el índice con las convocatorias nuevas",
     ),
     "boe_doc": Source(
         "boe_doc",

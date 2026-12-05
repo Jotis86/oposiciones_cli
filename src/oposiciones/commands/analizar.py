@@ -70,15 +70,21 @@ def _from_record(state: Any, record: dict[str, Any], texto: bool) -> dict[str, A
 
 
 def register(app: typer.Typer) -> None:
-    @app.command("analizar")
+    @app.command("analizar", rich_help_panel="Avanzado")
     def analizar(
         ctx: typer.Context,
         fuente: Annotated[
             str | None,
-            typer.Argument(help="Referencia del PAG, ID del BOE, ruta o URL de un PDF."),
+            typer.Argument(
+                help="Referencia del PAG (223601), ID del BOE (BOE-A-...), ruta o URL de un PDF."
+            ),
         ] = None,
         referencia: Annotated[
-            str | None, typer.Option("--referencia", help="Referencia del PAG.")
+            str | None,
+            typer.Option(
+                "--referencia",
+                help="Referencia del PAG (223601) o ID del BOE (BOE-A-...).",
+            ),
         ] = None,
         pdf: Annotated[
             str | None, typer.Option("--pdf", help="Ruta o URL de un PDF.")

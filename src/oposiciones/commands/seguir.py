@@ -145,12 +145,15 @@ def _novedades(state: Any, max_dias: int) -> dict[str, Any]:
 
 
 def register(app: typer.Typer) -> None:
-    @app.command("seguir", help=AYUDA)
+    @app.command("seguir", help=AYUDA, rich_help_panel="Mi espacio")
     def seguir(
         ctx: typer.Context,
         referencia: Annotated[
             str | None,
-            typer.Argument(help="Referencia del PAG o ID del BOE. Sin ella: novedades de todas."),
+            typer.Argument(
+                help="Referencia del PAG (223601) o ID del BOE (BOE-A-...). "
+                "Sin ella: novedades de todas."
+            ),
         ] = None,
         lista: Annotated[
             bool, typer.Option("--lista", help="Lista las convocatorias que sigues.")

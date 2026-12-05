@@ -22,7 +22,7 @@ Necesitas [uv](https://docs.astral.sh/uv/). Desde el repositorio:
 
 ```bash
 uv tool install '.[mcp,pdf]'
-oposiciones doctor
+oposiciones estado
 ```
 
 Solo terminal, sin MCP ni PDF:
@@ -37,6 +37,14 @@ Cuando el paquete esté publicado en PyPI, el comando será:
 uv tool install 'oposiciones-cli[mcp,pdf]'
 ```
 
+Primera vez:
+
+```bash
+oposiciones                  # pantalla de inicio y estado
+oposiciones nuevas           # carga rápida: última semana (~1-2 min)
+oposiciones actualizar       # histórico completo: 45 días del BOE
+```
+
 Para desarrollo:
 
 ```bash
@@ -48,26 +56,34 @@ Para desarrollo:
 
 ## Todos los comandos
 
-| Comando | Qué devuelve |
+`oposiciones` sin argumentos muestra un resumen y estas mismas órdenes.
+
+| Comando | Qué hace |
 | --- | --- |
 | `oposiciones nuevas` | Convocatorias publicadas en los últimos días |
 | `oposiciones buscar` | Búsqueda por texto, grupo, provincia, organismo o especialidad |
-| `oposiciones detalle` | Ficha completa de una convocatoria |
-| `oposiciones plazos` | Convocatorias con inscripción abierta |
-| `oposiciones calendario` | Próximos cierres agrupados por mes |
-| `oposiciones analizar` | Requisitos estructurados y temario de un PDF o de una convocatoria |
-| `oposiciones comparar` | Diferencias entre dos convocatorias |
+| `oposiciones ver` | Ficha completa de una convocatoria: `223601` (PAG) o `BOE-A-...` (BOE); alias: `detalle` |
+| `oposiciones abiertas` | Inscripciones abiertas o que empiezan pronto (alias: `plazos`) |
+| `oposiciones abiertas --calendario` | Próximos cierres agrupados por mes (alias: `calendario`) |
+| `oposiciones hoy` | Resumen del día para ti (alias: `panel`) |
+| `oposiciones agenda` | Tus fechas (plazos de favoritos y exámenes); `--ics` para el calendario |
 | `oposiciones favoritos` | Guardar, listar y exportar convocatorias de interés |
 | `oposiciones seguir` | Anuncios posteriores en el BOE: admitidos, examen, aprobados, nombramientos |
-| `oposiciones agenda` | Tus fechas (plazos de favoritos y exámenes); `--ics` para el calendario |
-| `oposiciones panel` | Resumen del día: plazos, exámenes, novedades y nuevas convocatorias para ti |
-| `oposiciones stats` | Estadísticas de empleo público |
-| `oposiciones mcp` | Servidor MCP para agentes (extra `[mcp]`) |
-| `oposiciones doctor` | Comprueba instalación, caché, índice y fuentes |
-| `oposiciones sources` | Lista las fuentes |
-| `oposiciones cache info` | Contenido de la caché |
-| `oposiciones cache clear` | Limpia la caché y el índice |
-| `oposiciones actualizar` | Fuerza la descarga y reconstrucción del índice |
+| `oposiciones actualizar` | Pone al día el PAG y los 45 días del BOE; `--rapido` solo lo reciente |
+| `oposiciones estado` | Cobertura del BOE, instalación, caché y fuentes (alias: `doctor`) |
+
+Avanzado: `analizar`, `comparar`, `estadisticas` (alias `stats`), `sources`, `cache` y `mcp`.
+
+## Referencias
+
+Cuando un comando devuelve una convocatoria, el campo `"referencia"` es el identificador que
+se pasa a `ver`, `analizar`, `comparar`, `favoritos` o `seguir`. Hay dos formatos:
+
+- **PAG**: numérico, por ejemplo `223601`.
+- **BOE**: identificador del BOE, por ejemplo `BOE-A-2026-25610`.
+
+No es un número de página ni de fila: es el ID estable de la convocatoria. Copia el valor tal
+cual del resultado.
 
 ## Uso rápido
 
@@ -77,26 +93,26 @@ oposiciones nuevas --comunidad Madrid --grupo A1
 oposiciones buscar administrativo --grupo C1 --abiertas
 oposiciones buscar enfermería --provincia Sevilla --plazas-min 5
 oposiciones buscar --mi-nivel grado --provincia Pontevedra --abiertas
-oposiciones plazos --turno interna --dias 30
-oposiciones detalle 223601 --texto
-oposiciones plazos --dias 30
-oposiciones calendario --dias 120
-oposiciones analizar --referencia 223601
+oposiciones abiertas --turno interna --en 30
+oposiciones abiertas --calendario --en 120
+oposiciones ver 223601 --texto
+oposiciones ver BOE-A-2026-25610
+oposiciones analizar --referencia BOE-A-2026-25610
 oposiciones comparar 223601 223600
-oposiciones favoritos add 223601 --nota "Mirar bases" --tag madrid
+oposiciones favoritos add BOE-A-2026-25610 --nota "Mirar bases" --tag madrid
 oposiciones favoritos list
 oposiciones seguir 218460          # empieza a seguir y muestra lo publicado hasta hoy
 oposiciones seguir                 # novedades de todas las que sigues (para un cron diario)
-oposiciones stats --por comunidad --abiertas
+oposiciones estadisticas --por comunidad --abiertas
 ```
 
 Salida JSON por defecto. Para humanos:
 
 ```bash
 oposiciones buscar administrativo --format table
-oposiciones plazos --format table
-oposiciones detalle 223601 --format text
-oposiciones stats --por grupo --format table
+oposiciones abiertas --format table
+oposiciones ver 223601 --format text
+oposiciones estadisticas --por grupo --format table
 ```
 
 Opciones globales:
@@ -111,7 +127,7 @@ Opciones globales:
 - `--no-color`.
 - `--page N`: página de resultados (empieza en 1).
 
-Filtros personales (`buscar`, `nuevas`, `plazos` y `calendario`):
+Filtros personales (`buscar`, `nuevas`, `abiertas` y `abiertas --calendario`):
 
 - `--mi-nivel NIVEL`: solo las convocatorias que encajan **por nivel** con tu titulación más
   alta: `doctorado`, `master`, `grado`, `licenciatura`, `diplomatura`, `tecnico-superior`,
@@ -156,15 +172,15 @@ Filtros personales (`buscar`, `nuevas`, `plazos` y `calendario`):
 }
 ```
 
-## Tu día a día: agenda y panel
+## Tu día a día: hoy y agenda
 
 ```bash
-oposiciones panel --provincia Pontevedra --mi-nivel grado --guardar   # la primera vez
-oposiciones panel --format text                                       # después, cada día
-oposiciones agenda --ics ~/oposiciones.ics                            # para tu calendario
+oposiciones hoy --provincia Pontevedra --mi-nivel grado --guardar   # la primera vez
+oposiciones hoy --format text                                       # después, cada día
+oposiciones agenda --ics ~/oposiciones.ics                          # para tu calendario
 ```
 
-- `panel` junta los plazos de tus favoritos que abren o cierran pronto, los próximos
+- `hoy` junta los plazos de tus favoritos que abren o cierran pronto, los próximos
   exámenes y las novedades de lo que sigues, y las nuevas convocatorias abiertas que encajan
   con tus filtros. `--guardar` recuerda los filtros; `--olvidar` los borra. No consulta el
   BOE: ejecuta antes `oposiciones seguir`.
@@ -190,21 +206,65 @@ cambios de tribunal, nombramientos. Cada anuncio se **confirma** porque cita la 
 **Cobertura:** solo lo publicado en el BOE, sobre todo convocatorias estatales. En las
 locales y autonómicas el BOE suele publicar solo el anuncio inicial, y el comando lo avisa.
 
-## Fuentes
+## Fuentes y actualidad
 
-- **PAG / Punto de Acceso General**: buscador oficial de convocatorias de empleo público.
-  Se consulta su exportación XML (máximo 10.000 registros) y se normaliza a un índice local.
-- **BOE Open Data**: sumario diario (sección II.B) y XML de cada disposición para el texto
-  oficial. Se usa como respaldo y para `detalle --texto` y `analizar`.
+El índice combina dos fuentes oficiales:
 
-El PAG es la fuente principal porque agrega administración estatal, autonómica y local. El
-endpoint de exportación no está documentado: si cambia, el CLI lo detecta con un error
-`api_changed` y conserva la última copia válida. Más detalles en [`docs/fuentes.md`](docs/fuentes.md).
+- **BOE, sumario diario (sección II.B)**: todas las convocatorias que se publican en el BOE
+  de los últimos 45 días, incluidas las de ayuntamientos y diputaciones, que por ley se
+  anuncian ahí. Están en el índice **el mismo día** de su publicación. La primera vez se lee
+  solo la última semana para que el CLI arranque rápido; el resto se completa en las
+  siguientes actualizaciones.
+- **PAG (Punto de Acceso General)**: aporta datos estructurados (grupo, titulación, desglose
+  de plazas, fechas oficiales del plazo) y convocatorias que no pasan por el BOE.
+
+Medido en diciembre de 2026: el PAG solo tenía unas 340 convocatorias abiertas, con alrededor
+del 16 % de las locales que se anunciaron en el BOE, y tardaba de 1 a 3 días en incorporar las
+estatales. Por eso el BOE es ahora la fuente de lo nuevo y el PAG la complementa.
+
+Las convocatorias que vienen solo del BOE llevan `"fuente": "BOE"`. Su organismo, provincia,
+plazas y plazo salen del anuncio; la fecha de cierre es **estimada** (`"cierre_estimado":
+true`): cuenta los días hábiles o naturales desde la publicación descontando fines de semana y
+festivos nacionales, pero no los autonómicos ni locales. Compruébala siempre en las bases.
+Cuando el anuncio no permite extraer un dato (plazas, grupo, provincia), se deja vacío: no se
+rellena por suposición.
+
+No cubre lo que no se publica en el BOE ni en el PAG (muchas bolsas y contrataciones
+temporales, que solo salen en boletines provinciales o webs municipales). Más detalles en
+[`docs/fuentes.md`](docs/fuentes.md).
+
+### Al día sin esperar
+
+```bash
+oposiciones actualizar                   # PAG + 45 días del BOE (lo normal)
+oposiciones actualizar --rapido          # solo lo reciente, sin completar el histórico
+oposiciones actualizar --programar       # cada día a las 07:30 (macOS: launchd)
+oposiciones actualizar --programar --hora 06:45
+oposiciones actualizar --desprogramar
+oposiciones estado                       # cobertura del BOE y programación
+```
+
+La tarea diaria actualiza el índice y revisa lo que sigues (`seguir`). Los comandos normales
+**no descargan nada por su cuenta**: usan el índice local y, si es antiguo o le falta BOE, lo
+avisan con la orden exacta para actualizarlo. `estado` muestra desde qué día hay datos
+(`boe_desde`). En Linux, `--programar` muestra la línea de `cron` para añadirla con
+`crontab -e`.
+
+### Solo lo vigente
+
+`buscar` muestra por defecto solo convocatorias **vigentes**: con el plazo abierto o por abrir
+o, si no se conoce el plazo, publicadas en los últimos 90 días. Para ver también las cerradas y
+antiguas: `--historico`.
 
 ## Caché e índice
 
-- El XML del PAG se guarda comprimido y se refresca cada 12 horas.
+- El XML del PAG se guarda comprimido y se descarga la primera vez o cuando ejecutas
+  `actualizar`.
 - El índice SQLite se reconstruye de forma atómica; los favoritos viven en otra base de datos.
+- Los documentos del BOE se guardan un año (no cambian una vez publicados). La primera vez
+  que usas el CLI se lee solo la última semana (**1-2 minutos**), no los 45 días: así el primer
+  uso es rápido. `actualizar` completa los 45 días. Normalmente solo hay unos 30 anuncios
+  nuevos al día.
 - Cada respuesta se valida antes de guardarla: un XML roto o una página de error con HTTP 200
   nunca sustituye a la última copia válida.
 - Si la fuente falla (timeout, 5xx, bloqueo, 404 o formato inesperado), se usa la última
@@ -254,10 +314,14 @@ La skill para agentes está en [`skills/oposiciones/SKILL.md`](skills/oposicione
 
 ## Limitaciones
 
-- **Cobertura**: el PAG devuelve hasta 10.000 registros, principalmente 2025-2026. No es un
-  histórico completo.
+- **Cobertura**: BOE de los últimos 45 días (al principio solo la última semana; `estado`
+  indica `boe_desde`) y lo que tenga el PAG. No es un histórico completo ni cubre bolsas y
+  contrataciones que solo salen en boletines provinciales.
 - **Datos incompletos**: `requisitos` suele remitir a las bases; `provincia` solo aparece en
   convocatorias locales. Para autonómicas usa `--comunidad`.
+- **Fichas del BOE**: el anuncio a veces no dice plazas, grupo ni provincia; esos campos
+  quedan vacíos. `--grupo` y `--mi-nivel` solo ven las que declaran grupo, así que muchas
+  convocatorias locales no salen con esos filtros.
 - **Grupo orientativo**: la conversión a A1/A2/C1/C2 se basa en la titulación declarada por
   el PAG; no es una clasificación oficial. El PAG no distingue el grupo **B**: `--grupo B`
   muestra las de nivel C1 (que incluyen las del grupo B) y lo avisa por stderr.

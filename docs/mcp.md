@@ -1,8 +1,9 @@
 # MCP
 
 El servidor MCP expone el índice local de convocatorias a un agente. Es **de solo lectura**:
-no añade favoritos, no guarda análisis y no modifica la caché más allá de actualizar el índice
-cuando toca.
+no añade favoritos, no guarda análisis y no actualiza datos. Si quieres datos frescos, ejecuta
+antes `oposiciones actualizar` (o `--rapido`); si el índice es antiguo o parcial, las
+respuestas lo avisan en `avisos`.
 
 ## Instalación
 
@@ -15,7 +16,7 @@ oposiciones mcp
 
 Si el paquete está publicado en PyPI: `uv tool install 'oposiciones-cli[mcp]'`.
 
-Requiere `mcp` 2.x. `oposiciones doctor` indica `"mcp": true` solo si está instalada una
+Requiere `mcp` 2.x. `oposiciones estado` indica `"mcp": true` solo si está instalada una
 versión compatible.
 
 También puedes usar el ejecutable `oposiciones-mcp`.
@@ -44,7 +45,7 @@ claude mcp add oposiciones -- oposiciones mcp
 | Herramienta | Para qué sirve |
 | --- | --- |
 | `oposiciones_nuevas(dias, limite)` | Novedades de los últimos días |
-| `oposiciones_buscar(texto, grupo, provincia, comunidad, organismo, abiertas, limite, mi_nivel, turno)` | Búsqueda combinada |
+| `oposiciones_buscar(texto, grupo, provincia, comunidad, organismo, abiertas, limite, mi_nivel, turno, historico)` | Búsqueda combinada |
 | `oposiciones_detalle(referencia)` | Ficha completa |
 | `oposiciones_plazos(dias, limite, mi_nivel, turno)` | Inscripción abierta |
 | `oposiciones_calendario(dias)` | Próximos cierres por mes |
@@ -55,7 +56,12 @@ claude mcp add oposiciones -- oposiciones mcp
 | `oposiciones_agenda(dias)` | Próximas fechas del usuario: plazos de sus favoritos y exámenes |
 | `oposiciones_seguimiento(referencia)` | Seguimientos y sus anuncios en el BOE (solo lo ya revisado con `oposiciones seguir`) |
 
-`mi_nivel` y `turno` funcionan como `--mi-nivel` y `--turno` en la CLI (ver README). Con
+La `referencia` puede ser numérica (`223601`, PAG) o un ID del BOE (`BOE-A-2026-...`); es el
+mismo valor del campo `referencia` de cada resultado.
+
+`mi_nivel` y `turno` funcionan como `--mi-nivel` y `--turno` en la CLI (ver README).
+`oposiciones_buscar` devuelve solo convocatorias vigentes salvo `historico=true`. Las que
+vienen del BOE llevan `fuente: "BOE"` y `cierre_estimado: true`. Con
 `mi_nivel`, el resultado incluye siempre un aviso de que el filtro es orientativo.
 
 ## Ejemplos de conversación
@@ -80,8 +86,9 @@ revisar los requisitos de cada convocatoria.
 - Devuelve como máximo 100 registros por llamada.
 - No incluye el texto completo salvo en `oposiciones_analizar`; para leer las bases, usa el
   enlace oficial.
-- La primera llamada puede tardar si hay que descargar y construir el índice.
-- Si la fuente falla, el servidor usa la copia local y lo indica en `avisos`.
+- La primera llamada construye el índice si no existe (última semana, ~1 min). Para los 45
+  días, ejecuta `oposiciones actualizar`.
+- Si el índice es antiguo o parcial, el servidor usa la copia local y lo indica en `avisos`.
 
 ## Errores y avisos
 

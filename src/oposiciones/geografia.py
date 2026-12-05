@@ -1,0 +1,93 @@
+"""Provincias y comunidades con los nombres que usa el PAG, para que las convocatorias que
+vienen del BOE se filtren igual que las del PAG (`--provincia`, `--comunidad`)."""
+
+from __future__ import annotations
+
+from .normalize import norm
+
+AND, ARA, AST, BAL, CAN, CANT = (
+    "ANDALUCÍA", "ARAGÓN", "ASTURIAS, PRINCIPADO DE", "BALEARS, ILLES", "CANARIAS", "CANTABRIA",
+)
+CYL, CLM, CAT, VAL, EXT, GAL = (
+    "CASTILLA Y LEÓN", "CASTILLA-LA MANCHA", "CATALUÑA", "COMUNITAT VALENCIANA", "EXTREMADURA",
+    "GALICIA",
+)
+MAD, MUR, NAV, PV, RIO = (
+    "MADRID, COMUNIDAD DE", "MURCIA, REGIÓN DE", "NAVARRA, COMUNIDAD FORAL DE", "PAÍS VASCO",
+    "RIOJA, LA",
+)
+
+# Provincia (como la escribe el PAG) -> comunidad.
+PROVINCIAS: dict[str, str] = {
+    "ALMERÍA": AND, "CÁDIZ": AND, "CÓRDOBA": AND, "GRANADA": AND, "HUELVA": AND, "JAÉN": AND,
+    "MÁLAGA": AND, "SEVILLA": AND,
+    "HUESCA": ARA, "TERUEL": ARA, "ZARAGOZA": ARA,
+    "ASTURIAS": AST, "BALEARS (ILLES)": BAL, "LAS PALMAS": CAN, "SANTA CRUZ DE TENERIFE": CAN,
+    "CANTABRIA": CANT,
+    "ÁVILA": CYL, "BURGOS": CYL, "LEÓN": CYL, "PALENCIA": CYL, "SALAMANCA": CYL, "SEGOVIA": CYL,
+    "SORIA": CYL, "VALLADOLID": CYL, "ZAMORA": CYL,
+    "ALBACETE": CLM, "CIUDAD REAL": CLM, "CUENCA": CLM, "GUADALAJARA": CLM, "TOLEDO": CLM,
+    "BARCELONA": CAT, "GIRONA": CAT, "LLEIDA": CAT, "TARRAGONA": CAT,
+    "ALICANTE": VAL, "CASTELLÓN": VAL, "VALENCIA": VAL,
+    "BADAJOZ": EXT, "CÁCERES": EXT,
+    "A CORUÑA": GAL, "LUGO": GAL, "OURENSE": GAL, "PONTEVEDRA": GAL,
+    "MADRID": MAD, "MURCIA": MUR, "NAVARRA": NAV,
+    "ARABA/ÁLAVA": PV, "BIZKAIA": PV, "GIPUZKOA": PV,
+    "LA RIOJA": RIO, "CEUTA": "CIUDAD DE CEUTA", "MELILLA": "CIUDAD DE MELILLA",
+}
+
+# Variantes que aparecen en los títulos del BOE: "(Alicante/Alacant)", "(Illes Balears)"...
+_VARIANTES = {
+    "alacant": "ALICANTE", "castello": "CASTELLÓN", "valencia": "VALENCIA",
+    "illes balears": "BALEARS (ILLES)", "baleares": "BALEARS (ILLES)", "balears": "BALEARS (ILLES)",
+    "alava": "ARABA/ÁLAVA", "araba": "ARABA/ÁLAVA", "vizcaya": "BIZKAIA", "guipuzcoa": "GIPUZKOA",
+    "la coruna": "A CORUÑA", "coruna": "A CORUÑA", "orense": "OURENSE", "gerona": "GIRONA",
+    "lerida": "LLEIDA", "rioja": "LA RIOJA", "principado de asturias": "ASTURIAS",
+    "comunidad de madrid": "MADRID", "region de murcia": "MURCIA",
+    "comunidad foral de navarra": "NAVARRA", "nafarroa": "NAVARRA", "tenerife": "SANTA CRUZ DE TENERIFE",
+    # Capitales e islas que aparecen en el nombre del organismo y no son la provincia.
+    "las palmas de gran canaria": "LAS PALMAS", "gran canaria": "LAS PALMAS",
+    "fuerteventura": "LAS PALMAS", "lanzarote": "LAS PALMAS", "la palma": "SANTA CRUZ DE TENERIFE",
+    "santa cruz de tenerife": "SANTA CRUZ DE TENERIFE", "mallorca": "BALEARS (ILLES)",
+    "menorca": "BALEARS (ILLES)", "eivissa": "BALEARS (ILLES)", "ibiza": "BALEARS (ILLES)",
+    "formentera": "BALEARS (ILLES)", "palma de mallorca": "BALEARS (ILLES)",
+    "vitoria gasteiz": "ARABA/ÁLAVA", "vitoria": "ARABA/ÁLAVA", "bilbao": "BIZKAIA",
+    "donostia": "GIPUZKOA", "san sebastian": "GIPUZKOA", "pamplona": "NAVARRA",
+    "iruna": "NAVARRA", "logrono": "LA RIOJA", "santander": "CANTABRIA", "oviedo": "ASTURIAS",
+    "merida": "BADAJOZ", "santiago de compostela": "A CORUÑA", "cartagena": "MURCIA",
+    "elche": "ALICANTE", "elx": "ALICANTE", "jerez de la frontera": "CÁDIZ",
+    "algeciras": "CÁDIZ", "marbella": "MÁLAGA",
+}
+_POR_CLAVE = {norm(p): p for p in PROVINCIAS} | {norm(k): v for k, v in _VARIANTES.items()}
+
+# "COMUNIDAD AUTÓNOMA DE ARAGÓN" (departamento del BOE) -> comunidad del PAG.
+_COMUNIDADES = {norm(c.split(",")[0]): c for c in set(PROVINCIAS.values())} | {
+    "principado de asturias": AST, "illes balears": BAL, "comunidad de madrid": MAD,
+    "region de murcia": MUR, "comunidad foral de navarra": NAV, "la rioja": RIO,
+    "pais vasco": PV, "cataluna": CAT, "comunitat valenciana": VAL,
+    "las illes balears": BAL, "la region de murcia": MUR,
+}
+
+
+def provincia(texto: str | None) -> str | None:
+    """"Alicante/Alacant", "Valencia/València", "Illes Balears" -> provincia del PAG."""
+    if not texto:
+        return None
+    for parte in [texto, *texto.split("/")]:
+        clave = norm(parte)
+        if clave in _POR_CLAVE:
+            return _POR_CLAVE[clave]
+    return None
+
+
+def comunidad_de(provincia_pag: str | None) -> str | None:
+    return PROVINCIAS.get(provincia_pag or "")
+
+
+def comunidad_de_departamento(departamento: str | None) -> str | None:
+    """"COMUNIDAD AUTÓNOMA DE ARAGÓN", "COMUNITAT VALENCIANA" -> comunidad del PAG."""
+    clave = norm(departamento)
+    for prefijo in ("comunidad autonoma de ", "comunidad autonoma del ", "comunidad autonoma "):
+        if clave.startswith(prefijo):
+            clave = clave[len(prefijo):]
+    return _COMUNIDADES.get(clave)

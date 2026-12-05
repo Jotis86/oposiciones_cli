@@ -37,7 +37,7 @@ cambiar comportamiento.
 2. Crea el provider y normaliza al modelo de `db._row`.
 3. Añade fixture y tests offline.
 4. Documenta el comando en README y en `skills/oposiciones/SKILL.md`.
-5. Comprueba `oposiciones doctor --check` y `oposiciones sources --check`.
+5. Comprueba `oposiciones estado --check` y `oposiciones sources --check`.
 
 ## Calidad
 

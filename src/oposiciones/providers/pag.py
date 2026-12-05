@@ -30,6 +30,7 @@ from ..normalize import (
     search_text,
     today,
 )
+from ..plazos import PLAZO_ESTIMADO
 
 EXPORT_DATA = {
     "type": "xml",
@@ -261,6 +262,12 @@ def compact(record: dict[str, Any]) -> dict[str, Any]:
         None if general is None and intelectual is None else (general or 0) + (intelectual or 0)
     )
     data["enlaces"] = record.get("enlaces")
+    # Las convocatorias que el PAG aún no tiene vienen del BOE, con el cierre estimado.
+    data["fuente"] = "BOE" if str(record.get("referencia") or "").startswith("BOE-") else "PAG"
+    data["cierre_estimado"] = any(
+        p.get("plazo_id") == PLAZO_ESTIMADO and p.get("fin") == record.get("cierre")
+        for p in record.get("plazos") or []
+    )
     return data
 
 

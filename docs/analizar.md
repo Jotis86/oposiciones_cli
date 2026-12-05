@@ -105,7 +105,8 @@ se ha elegido un programa entre varios, y `0.15` menos si la numeración tiene s
 ## Ejemplos
 
 ```bash
-oposiciones analizar --referencia 223601
+oposiciones analizar --referencia 223601                  # referencia del PAG
+oposiciones analizar --referencia BOE-A-2026-25610        # ID del BOE
 oposiciones analizar --pdf ./bases.pdf --texto
 oposiciones analizar --pdf https://www.boe.es/boe/dias/2026/12/04/pdfs/BOE-A-2026-25516.pdf
 oposiciones analizar --referencia 223601 --guardar

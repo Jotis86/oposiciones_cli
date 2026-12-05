@@ -21,7 +21,7 @@ from .common import (
 
 
 def register(app: typer.Typer) -> None:
-    @app.command("nuevas")
+    @app.command("nuevas", rich_help_panel="Consultar")
     def nuevas(
         ctx: typer.Context,
         dias: Annotated[int, typer.Option("--dias", help="Ventana en días (por defecto 7).")] = 7,

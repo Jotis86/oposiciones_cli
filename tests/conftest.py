@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from oposiciones import config
 from oposiciones.db import Index, UserStore, refresh_states
 from oposiciones.providers import pag
 
@@ -65,3 +66,9 @@ def built_index(tmp_path: Path, records_today: list[dict]) -> Index:
 @pytest.fixture
 def user_store(tmp_path: Path) -> UserStore:
     return UserStore(tmp_path / "user.db")
+
+
+@pytest.fixture(autouse=True)
+def sin_ritmo_de_peticiones(monkeypatch):
+    """En los tests no hay red real: el ritmo entre peticiones solo los ralentiza."""
+    monkeypatch.setattr(config, "PACING_SECONDS", 0)

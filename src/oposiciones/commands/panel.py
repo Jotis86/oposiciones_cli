@@ -1,4 +1,4 @@
-"""`oposiciones panel`: lo que te importa hoy en una sola orden."""
+"""`oposiciones hoy`: lo que te importa hoy en una sola orden (alias: panel)."""
 
 from __future__ import annotations
 
@@ -79,12 +79,15 @@ def _panel(state: Any, dias: int, filtros: dict[str, str | None]) -> dict[str, A
 
 
 def register(app: typer.Typer) -> None:
-    @app.command("panel", help=AYUDA)
     def panel(
         ctx: typer.Context,
-        dias: Annotated[
-            int, typer.Option("--dias", help="Plazos y novedades de los próximos/últimos N días.")
-        ] = 14,
+        en: Annotated[
+            int | None,
+            typer.Option(
+                "--en", help="Plazos y novedades de los próximos/últimos N días (defecto 14)."
+            ),
+        ] = None,
+        dias: Annotated[int | None, typer.Option("--dias", hidden=True)] = None,
         provincia: Annotated[
             str | None, typer.Option("--provincia", help="Provincia o comunidad.")
         ] = None,
@@ -110,8 +113,10 @@ def register(app: typer.Typer) -> None:
     ) -> None:
         state = state_of(ctx)
         apply_output(state, output_format, None, page)
+        pedido = en if en is not None else dias
+        dias = 14 if pedido is None else pedido
         if dias < 1:
-            fail(UsageError("--dias debe ser mayor que 0"))
+            fail(UsageError("--en debe ser mayor que 0"))
         dados = {"provincia": provincia, "comunidad": comunidad, "grupo": grupo,
                  "mi_nivel": mi_nivel}
 
@@ -127,3 +132,6 @@ def register(app: typer.Typer) -> None:
             return _panel(state, dias, filtros)
 
         emit(run, state)
+
+    app.command("hoy", rich_help_panel="Mi espacio", help=AYUDA)(panel)
+    app.command("panel", hidden=True)(panel)

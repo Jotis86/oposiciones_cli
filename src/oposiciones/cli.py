@@ -20,16 +20,18 @@ from .runtime import State, fail
 app = typer.Typer(
     name="oposiciones",
     help=(
-        "Convocatorias de empleo público en España: PAG + BOE. "
+        "Convocatorias de empleo público en España: PAG + BOE.\n\n"
+        "Sin argumentos muestra un resumen y las órdenes más útiles. "
         "Salida JSON; tablas y texto con --format."
     ),
+    epilog="Ocultos: sources, cache, mcp (siguen disponibles).",
     no_args_is_help=False,
     add_completion=True,
     invoke_without_command=True,
     pretty_exceptions_enable=False,
 )
 cache_app = typer.Typer(help="Consulta y limpia la caché local.", no_args_is_help=True)
-app.add_typer(cache_app, name="cache")
+app.add_typer(cache_app, name="cache", hidden=True)
 
 
 def _print_version(value: bool) -> None:
@@ -109,7 +111,7 @@ def _root(
 register(app, cache_app)
 
 
-@app.command("mcp")
+@app.command("mcp", hidden=True)
 def mcp_command() -> None:
     """Inicia el servidor MCP (stdio). Requiere el extra mcp."""
     from .mcp import main as mcp_main

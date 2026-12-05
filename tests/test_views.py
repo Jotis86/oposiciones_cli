@@ -51,5 +51,5 @@ def test_dashboard():
         index_path="/tmp/cache/index.db",
     )
     text = views.dashboard(state)
-    assert "oposiciones-cli" in text
+    assert "oposiciones - convocatorias" in text
     assert "10" in text

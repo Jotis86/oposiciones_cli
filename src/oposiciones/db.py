@@ -17,6 +17,7 @@ from typing import Any
 from . import config
 from .niveles import Nivel, clausulas, exige_doctorado
 from .normalize import norm, parse_date, plazo_estado, today
+from .plazos import PLAZO_ESTIMADO
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS convocatorias (
@@ -263,6 +264,35 @@ class Index:
                 return {}
         return {row["key"]: row["value"] for row in rows}
 
+    def set_meta(self, key: str, value: str) -> None:
+        """Guarda un dato de control que sobrevive a las reconstrucciones del índice."""
+        self.init()
+        with self._connect() as conn:
+            conn.execute(
+                "INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)", (key, value)
+            )
+
+    def boe_desde(self) -> str | None:
+        """Fecha más antigua del BOE cubierta por el índice.
+
+        Se guarda en ``meta`` al sincronizar; si falta (índices anteriores), se deduce de la
+        ficha del BOE más antigua para no perder cobertura al actualizar.
+        """
+        value = self.meta().get("boe_desde")
+        if value:
+            return value
+        if not self.exists:
+            return None
+        with self._connect() as conn:
+            try:
+                row = conn.execute(
+                    "SELECT MIN(fecha_publicacion) FROM convocatorias "
+                    "WHERE referencia LIKE 'BOE-%'"
+                ).fetchone()
+            except sqlite3.DatabaseError:
+                return None
+        return row[0] if row and row[0] else None
+
     def last_sync_ts(self) -> float:
         value = self.meta().get("last_sync_ts")
         try:
@@ -458,6 +488,7 @@ class Index:
         include_unknown_deadline: bool = False,
         mi_nivel: Nivel | None = None,
         turno: str | None = None,
+        vigentes: bool = False,
         base: date | None = None,
     ) -> tuple[str, list[Any]]:
         clauses: list[str] = []
@@ -537,6 +568,20 @@ class Index:
         extra_clauses, extra_params = clausulas(mi_nivel, turno)
         clauses.extend(extra_clauses)
         params.extend(extra_params)
+
+        if vigentes:
+            # Vigente: algún plazo no ha terminado (abierto o por abrir) o, si no se conoce
+            # ningún fin, publicada hace poco. Lo cerrado y lo antiguo, con --historico.
+            clauses.append(
+                "(EXISTS (SELECT 1 FROM plazos p WHERE p.referencia = convocatorias.referencia "
+                "AND p.fin IS NOT NULL AND p.fin >= ?) OR (NOT EXISTS (SELECT 1 FROM plazos p "
+                "WHERE p.referencia = convocatorias.referencia AND p.fin IS NOT NULL) "
+                "AND fecha_publicacion >= ?))"
+            )
+            params.extend([
+                ref.isoformat(),
+                (ref - timedelta(days=config.DIAS_VIGENCIA_SIN_PLAZO)).isoformat(),
+            ])
 
         if include_unknown_deadline:
             clauses.append(
@@ -668,7 +713,7 @@ class Index:
         sql = (
             "SELECT c.referencia, c.titulo, c.organismo, c.comunidad, c.provincia, "
             "c.grupo_codigo, c.plazas_convocadas AS plazas, " + _PLAZAS_TURNO_SQL + ", "
-            "p.inicio, p.fin "
+            "p.inicio, p.fin, p.plazo_id "
             "FROM plazos p JOIN convocatorias c ON c.referencia = p.referencia"
             f"{where} ORDER BY p.fin ASC, c.referencia ASC LIMIT ?"
         )
@@ -941,7 +986,19 @@ def _with_plazo_state(row: dict[str, Any], ref: date) -> dict[str, Any]:
     fin = parse_date(row.get("fin"))
     row["estado"] = plazo_estado(inicio, fin, ref)
     row["dias_restantes"] = (fin - ref).days if fin else None
+    row["fuente"] = "BOE" if str(row.get("referencia") or "").startswith("BOE-") else "PAG"
+    row["cierre_estimado"] = row.get("plazo_id") == PLAZO_ESTIMADO
     return row
+
+
+def _marcar_origen(record: dict[str, Any]) -> dict[str, Any]:
+    """Añade de dónde viene la ficha y si su cierre es una estimación del BOE."""
+    record["fuente"] = "BOE" if str(record.get("referencia") or "").startswith("BOE-") else "PAG"
+    record["cierre_estimado"] = any(
+        plazo.get("plazo_id") == PLAZO_ESTIMADO and plazo.get("fin") == record.get("cierre")
+        for plazo in record.get("plazos") or []
+    )
+    return record
 
 
 def refresh_states(record: dict[str, Any], base: date | None = None) -> dict[str, Any]:
@@ -958,7 +1015,7 @@ def refresh_states(record: dict[str, Any], base: date | None = None) -> dict[str
         record["estado"] = "desconocido"
         record["cierre"] = None
         record["dias_restantes"] = None
-        return record
+        return _marcar_origen(record)
     states = {plazo["estado"] for plazo in plazos}
     for candidate in ("abierto", "proximo", "cerrado"):
         if candidate in states:
@@ -975,4 +1032,4 @@ def refresh_states(record: dict[str, Any], base: date | None = None) -> dict[str
         selected = max((p for p in plazos if p.get("fin")), key=lambda p: p["fin"], default=None)
         record["cierre"] = selected["fin"] if selected else None
         record["dias_restantes"] = selected.get("dias_restantes") if selected else None
-    return record
+    return _marcar_origen(record)

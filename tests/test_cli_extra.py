@@ -1,13 +1,18 @@
 from __future__ import annotations
 
 import json
+from datetime import timedelta
 from pathlib import Path
 
 import httpx
 from typer.testing import CliRunner
 
+from oposiciones.cache import Cache
 from oposiciones.cli import app
-from oposiciones.http import set_default_transport
+from oposiciones.db import Index
+from oposiciones.http import Fetcher, set_default_transport
+from oposiciones.normalize import today
+from oposiciones.providers import boe
 
 FIXTURES = Path(__file__).parent / "fixtures"
 runner = CliRunner()
@@ -52,7 +57,7 @@ def mock_sources():
 def test_calendario(built_index, tmp_path):
     result = invoke(built_index, tmp_path, ["calendario", "--dias", "30"])
     assert result.exit_code == 0, result.output
-    payload = json.loads(result.output)
+    payload = json.loads(result.stdout)
     assert {item["referencia"] for item in payload["eventos"]} == {"1001", "1002", "1003"}
     assert payload["por_mes"]
 
@@ -66,7 +71,7 @@ def test_calendario(built_index, tmp_path):
 def test_comparar(built_index, tmp_path):
     result = invoke(built_index, tmp_path, ["comparar", "1001", "1002"])
     assert result.exit_code == 0, result.output
-    payload = json.loads(result.output)
+    payload = json.loads(result.stdout)
     assert payload["count"] > 0
     assert any(item["campo"] == "titulo" for item in payload["diferencias"])
 
@@ -95,12 +100,104 @@ def test_detalle_y_analizar_con_boe(built_index, tmp_path):
         set_default_transport(None)
 
 
+def test_detalle_boe_sin_indice_muestra_el_documento(tmp_path):
+    set_default_transport(mock_sources())
+    try:
+        with Fetcher(Cache(tmp_path)) as fetcher:
+            boe.fetch_document(fetcher, "BOE-A-2026-99999")
+        result = runner.invoke(
+            app,
+            ["--cache-dir", str(tmp_path), "--data-dir", str(tmp_path / "data"), "--offline",
+             "detalle", "BOE-A-2026-99999"],
+        )
+    finally:
+        set_default_transport(None)
+    assert result.exit_code == 0, result.output
+    payload = json.loads(result.stdout)
+    assert payload["boe"]["boe_id"] == "BOE-A-2026-25516"
+    assert "no está en el índice" in result.stderr
+
+
+def test_actualizar_lee_los_45_dias(built_index, tmp_path):
+    set_default_transport(mock_sources())
+    try:
+        result = invoke(built_index, tmp_path, ["actualizar"])
+        assert result.exit_code == 0, result.output
+    finally:
+        set_default_transport(None)
+    index = Index(built_index.path)
+    assert index.meta()["boe_desde"] == (today() - timedelta(days=45)).isoformat()
+
+
+def test_actualizar_rapido_conserva_la_cobertura(built_index, tmp_path):
+    built_index.set_meta("boe_desde", (today() - timedelta(days=7)).isoformat())
+    set_default_transport(mock_sources())
+    try:
+        result = invoke(built_index, tmp_path, ["actualizar", "--rapido"])
+        assert result.exit_code == 0, result.output
+    finally:
+        set_default_transport(None)
+    assert Index(built_index.path).meta()["boe_desde"] == (
+        today() - timedelta(days=7)
+    ).isoformat()
+
+
+def test_alias_ver_y_detalle(built_index, tmp_path):
+    for nombre in ("ver", "detalle"):
+        result = invoke(built_index, tmp_path, [nombre, "1001"])
+        assert result.exit_code == 0, result.output
+        assert json.loads(result.stdout)["referencia"] == "1001"
+
+
+def test_alias_abiertas_y_plazos(built_index, tmp_path):
+    for orden in (["abiertas", "--en", "30"], ["plazos", "--dias", "30"]):
+        result = invoke(built_index, tmp_path, orden)
+        assert result.exit_code == 0, result.output
+        assert json.loads(result.stdout)["count"] > 0
+
+
+def test_alias_hoy_y_panel(built_index, tmp_path):
+    for orden in (["hoy", "--en", "14"], ["panel", "--dias", "14"]):
+        result = invoke(built_index, tmp_path, orden)
+        assert result.exit_code == 0, result.output
+        assert json.loads(result.stdout)["fecha"]
+
+
+def test_alias_estado_y_doctor(built_index, tmp_path):
+    for nombre in ("estado", "doctor"):
+        result = invoke(built_index, tmp_path, [nombre])
+        assert result.exit_code == 0, result.output
+        assert json.loads(result.stdout)["index_registros"] == 4
+
+
+def test_alias_estadisticas_y_stats(built_index, tmp_path):
+    for nombre in ("estadisticas", "stats"):
+        result = invoke(built_index, tmp_path, [nombre, "--por", "comunidad"])
+        assert result.exit_code == 0, result.output
+        assert "filas" in json.loads(result.stdout)
+
+
+def test_avisa_si_falta_cobertura(built_index, tmp_path):
+    built_index.set_meta("boe_desde", (today() - timedelta(days=7)).isoformat())
+    result = invoke(built_index, tmp_path, ["nuevas"])
+    assert result.exit_code == 0, result.output
+    assert "cobertura del BOE" in result.stderr
+    assert "oposiciones actualizar" in result.stderr
+
+
+def test_no_avisa_si_la_cobertura_esta_completa(built_index, tmp_path):
+    built_index.set_meta("boe_desde", (today() - timedelta(days=45)).isoformat())
+    result = invoke(built_index, tmp_path, ["nuevas"])
+    assert result.exit_code == 0, result.output
+    assert "cobertura del BOE" not in result.stderr
+
+
 def test_analizar_boe_directo(built_index, tmp_path):
     set_default_transport(mock_sources())
     try:
         result = invoke(built_index, tmp_path, ["analizar", "BOE-A-2026-25516"])
         assert result.exit_code == 0, result.output
-        payload = json.loads(result.output)
+        payload = json.loads(result.stdout)
         assert payload["fuente"]["tipo"] == "boe"
     finally:
         set_default_transport(None)
@@ -113,7 +210,7 @@ def test_analizar_pdf_local(built_index, tmp_path):
         ["analizar", "--pdf", str(FIXTURES / "oposicion.pdf")],
     )
     assert result.exit_code == 0, result.output
-    payload = json.loads(result.output)
+    payload = json.loads(result.stdout)
     assert payload["extraido"]["plazas"]["valor"] == 4
     assert payload["fuente"]["tipo"] == "pdf"
 
@@ -123,7 +220,7 @@ def test_analizar_pdf_remoto(built_index, tmp_path):
     try:
         result = invoke(built_index, tmp_path, ["analizar", "--referencia", "1003"])
         assert result.exit_code == 0, result.output
-        payload = json.loads(result.output)
+        payload = json.loads(result.stdout)
         # Con --referencia manda la ficha del PAG (263 en la fixture), no el texto del PDF:
         # un mismo anuncio puede convocar varias categorías.
         assert payload["extraido"]["plazas"]["valor"] == 263

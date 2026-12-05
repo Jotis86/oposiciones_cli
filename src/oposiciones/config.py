@@ -17,7 +17,15 @@ PACING_SECONDS = 0.6
 # TTL en segundos.
 TTL_INDEX = 12 * 60 * 60
 TTL_BOE_SUMARIO = 6 * 60 * 60
-TTL_BOE_DOC = 7 * 24 * 60 * 60
+# Los documentos del BOE no cambian una vez publicados (las correcciones son documentos nuevos).
+TTL_BOE_DOC = 365 * 24 * 60 * 60
+# Días de BOE que se incorporan al índice: cubren los plazos que siguen abiertos.
+BOE_DIAS = 45
+# La primera vez que se usa el CLI solo se lee la última semana (arranque rápido). Para
+# completar el histórico se ejecuta `actualizar`, que lee BOE_DIAS.
+BOE_DIAS_INICIAL = 7
+# Sin fecha de fin conocida, una convocatoria se considera vigente estos días tras publicarse.
+DIAS_VIGENCIA_SIN_PLAZO = 90
 TTL_PDF = 7 * 24 * 60 * 60
 
 PAG_BASE = "https://administracion.gob.es"

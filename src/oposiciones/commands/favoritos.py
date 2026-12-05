@@ -17,14 +17,24 @@ from .common import apply_output, get_record, source_info
 
 def register(app: typer.Typer) -> None:
     favoritos_app = typer.Typer(
-        help="Guarda y consulta convocatorias de interés.", no_args_is_help=True
+        help="Guarda y consulta convocatorias de interés.",
+        no_args_is_help=True,
+        rich_help_panel="Mi espacio",
     )
     app.add_typer(favoritos_app, name="favoritos")
+    for info in app.registered_groups:
+        if info.name == "favoritos":
+            info.rich_help_panel = "Mi espacio"
 
     @favoritos_app.command("add")
     def add(
         ctx: typer.Context,
-        referencia: Annotated[str, typer.Argument(help="Referencia del PAG.")],
+        referencia: Annotated[
+            str,
+            typer.Argument(
+                help="Referencia del PAG (223601) o ID del BOE (BOE-A-2026-25610)."
+            ),
+        ],
         nota: Annotated[str | None, typer.Option("--nota", help="Nota personal.")] = None,
         tag: Annotated[str | None, typer.Option("--tag", help="Etiqueta libre.")] = None,
     ) -> None:
@@ -50,7 +60,12 @@ def register(app: typer.Typer) -> None:
     @favoritos_app.command("remove")
     def remove(
         ctx: typer.Context,
-        referencia: Annotated[str, typer.Argument(help="Referencia del PAG.")],
+        referencia: Annotated[
+            str,
+            typer.Argument(
+                help="Referencia del PAG (223601) o ID del BOE (BOE-A-2026-25610)."
+            ),
+        ],
     ) -> None:
         """Elimina una convocatoria de favoritos."""
         state = state_of(ctx)
@@ -126,7 +141,12 @@ def register(app: typer.Typer) -> None:
     @favoritos_app.command("show")
     def show(
         ctx: typer.Context,
-        referencia: Annotated[str, typer.Argument(help="Referencia del PAG.")],
+        referencia: Annotated[
+            str,
+            typer.Argument(
+                help="Referencia del PAG (223601) o ID del BOE (BOE-A-2026-25610)."
+            ),
+        ],
         output_format: Annotated[
             str | None, typer.Option("--format", help="json (defecto), table, text o csv.")
         ] = None,

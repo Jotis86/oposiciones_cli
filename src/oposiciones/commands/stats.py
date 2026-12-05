@@ -1,4 +1,4 @@
-"""`oposiciones stats`: estadísticas de empleo público."""
+"""`oposiciones estadisticas`: estadísticas de empleo público (alias: stats)."""
 
 from __future__ import annotations
 
@@ -13,7 +13,6 @@ from .common import apply_output, parse_iso, source_info, tipo_filter
 
 
 def register(app: typer.Typer) -> None:
-    @app.command("stats")
     def stats(
         ctx: typer.Context,
         por: Annotated[
@@ -75,3 +74,8 @@ def register(app: typer.Typer) -> None:
             }
 
         emit(run, state)
+
+    app.command(
+        "estadisticas", rich_help_panel="Avanzado", help="Estadísticas de empleo público."
+    )(stats)
+    app.command("stats", hidden=True)(stats)

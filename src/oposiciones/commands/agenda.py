@@ -23,12 +23,14 @@ AYUDA = (
 
 
 def register(app: typer.Typer) -> None:
-    @app.command("agenda", help=AYUDA)
+    @app.command("agenda", help=AYUDA, rich_help_panel="Mi espacio")
     def agenda_command(
         ctx: typer.Context,
-        dias: Annotated[
-            int, typer.Option("--dias", help="Fechas de los próximos N días (defecto 180).")
-        ] = 180,
+        en: Annotated[
+            int | None,
+            typer.Option("--en", help="Fechas de los próximos N días (defecto 180)."),
+        ] = None,
+        dias: Annotated[int | None, typer.Option("--dias", hidden=True)] = None,
         ics_path: Annotated[
             str | None, typer.Option("--ics", help="Exporta a un fichero .ics (o - para stdout).")
         ] = None,
@@ -42,8 +44,10 @@ def register(app: typer.Typer) -> None:
     ) -> None:
         state = state_of(ctx)
         apply_output(state, output_format, fields, page)
+        pedido = en if en is not None else dias
+        dias = 180 if pedido is None else pedido
         if dias < 0:
-            fail(UsageError("--dias no puede ser negativo"))
+            fail(UsageError("--en no puede ser negativo"))
 
         def eventos() -> tuple[list[dict[str, Any]], Any]:
             index = ensure_index(state)

@@ -1,20 +1,82 @@
-"""`oposiciones calendario`: próximos cierres de inscripción."""
+"""Próximos cierres de inscripción, agrupados por mes.
+
+Se usa desde `abiertas --calendario`; `calendario` queda como alias oculto.
+"""
 
 from __future__ import annotations
 
 from collections import defaultdict
 from datetime import timedelta
-from typing import Annotated
+from typing import Annotated, Any
 
 import typer
 
+from ..niveles import Nivel
 from ..normalize import today as today_madrid
 from ..runtime import emit, ensure_index, state_of
 from .common import apply_output, filtros_personales, source_info, tipo_filter, warn_grupo
 
 
+def calendario_payload(
+    state: Any,
+    *,
+    dias: int,
+    comunidad: str | None,
+    grupo: str | None,
+    mi_nivel: Nivel | None,
+    turno: str | None,
+    incluir_bolsas: bool,
+    limit: int,
+) -> dict[str, Any]:
+    index = ensure_index(state)
+    today = today_madrid()
+    warn_grupo(state, grupo)
+    rows = index.calendar(
+        dias=max(0, dias),
+        comunidad=comunidad,
+        grupo=grupo.upper() if grupo else None,
+        mi_nivel=mi_nivel,
+        turno=turno,
+        tipo=tipo_filter(incluir_bolsas),
+        limit=max(1, limit),
+    )
+    events = [
+        {
+            "fecha": row.get("fin"),
+            "referencia": row.get("referencia"),
+            "titulo": row.get("titulo"),
+            "organismo": row.get("organismo"),
+            "comunidad": row.get("comunidad"),
+            "provincia": row.get("provincia"),
+            "grupo_codigo": row.get("grupo_codigo"),
+            "plazas": row.get("plazas"),
+            "plazas_libres": row.get("plazas_libres"),
+            "plazas_internas": row.get("plazas_internas"),
+            "plazas_discapacidad": row.get("plazas_discapacidad"),
+            "fuente": row.get("fuente"),
+            "cierre_estimado": row.get("cierre_estimado"),
+        }
+        for row in rows
+    ]
+    months: dict[str, dict[str, int]] = defaultdict(lambda: {"cierres": 0, "plazas": 0})
+    for event in events:
+        month = (event["fecha"] or "")[:7]
+        if not month:
+            continue
+        months[month]["cierres"] += 1
+        months[month]["plazas"] += int(event.get("plazas") or 0)
+    por_mes = [{"mes": month, **values} for month, values in sorted(months.items())]
+    return {
+        "desde": today.isoformat(),
+        "hasta": (today + timedelta(days=max(0, dias))).isoformat(),
+        "eventos": events,
+        "por_mes": por_mes,
+        "count": len(events),
+        "source": source_info(index),
+    }
+
+
 def register(app: typer.Typer) -> None:
-    @app.command("calendario")
     def calendario(
         ctx: typer.Context,
         dias: Annotated[
@@ -55,58 +117,19 @@ def register(app: typer.Typer) -> None:
         """Agrupa los próximos cierres por mes."""
         state = state_of(ctx)
         apply_output(state, output_format, fields, page)
-
         nivel, turno_filtro = filtros_personales(state, mi_nivel, turno)
-
-        def run():
-            index = ensure_index(state)
-            today = today_madrid()
-            warn_grupo(state, grupo)
-            rows = index.calendar(
-                dias=max(0, dias),
+        emit(
+            lambda: calendario_payload(
+                state,
+                dias=dias,
                 comunidad=comunidad,
-                grupo=grupo.upper() if grupo else None,
+                grupo=grupo,
                 mi_nivel=nivel,
                 turno=turno_filtro,
-                tipo=tipo_filter(incluir_bolsas),
-                limit=max(1, limit),
-            )
-            events = [
-                {
-                    "fecha": row.get("fin"),
-                    "referencia": row.get("referencia"),
-                    "titulo": row.get("titulo"),
-                    "organismo": row.get("organismo"),
-                    "comunidad": row.get("comunidad"),
-                    "provincia": row.get("provincia"),
-                    "grupo_codigo": row.get("grupo_codigo"),
-                    "plazas": row.get("plazas"),
-                    "plazas_libres": row.get("plazas_libres"),
-                    "plazas_internas": row.get("plazas_internas"),
-                    "plazas_discapacidad": row.get("plazas_discapacidad"),
-                }
-                for row in rows
-            ]
-            months: dict[str, dict[str, int]] = defaultdict(
-                lambda: {"cierres": 0, "plazas": 0}
-            )
-            for event in events:
-                month = (event["fecha"] or "")[:7]
-                if not month:
-                    continue
-                months[month]["cierres"] += 1
-                months[month]["plazas"] += int(event.get("plazas") or 0)
-            por_mes = [
-                {"mes": month, **values}
-                for month, values in sorted(months.items())
-            ]
-            return {
-                "desde": today.isoformat(),
-                "hasta": (today + timedelta(days=max(0, dias))).isoformat(),
-                "eventos": events,
-                "por_mes": por_mes,
-                "count": len(events),
-                "source": source_info(index),
-            }
+                incluir_bolsas=incluir_bolsas,
+                limit=limit,
+            ),
+            state,
+        )
 
-        emit(run, state)
+    app.command("calendario", hidden=True)(calendario)

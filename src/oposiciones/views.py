@@ -6,10 +6,13 @@ import csv
 import io
 import json
 import shutil
+import time
+from datetime import timedelta
 from typing import Any
 
-from . import output
-from .normalize import clean_text
+from . import config, output
+from .normalize import clean_text, parse_date
+from .normalize import today as today_madrid
 
 _RESET = "\033[0m"
 _BOLD = "\033[1m"
@@ -337,30 +340,88 @@ def render_payload(
     return output.render(payload)
 
 
+def _miles(value: int) -> str:
+    return f"{value:,}".replace(",", ".")
+
+
 def dashboard(state: Any) -> str:
-    index = getattr(state, "index", None)
-    count = index.count() if index is not None and index.exists else 0
-    last = index.meta().get("last_sync_iso") if index is not None and index.exists else None
-    lines = [
-        "oposiciones-cli",
-        "================",
+    """Pantalla de inicio: qué hay, qué falta y qué puede hacer el usuario."""
+    lines = ["oposiciones - convocatorias de empleo público", "=" * 45, ""]
+    index_path: Any = getattr(state, "index_path", None)
+    hay_indice = index_path.is_file() if hasattr(index_path, "is_file") else True
+    index = getattr(state, "index", None) if hay_indice else None
+    if index is None or index.count() == 0:
+        lines.extend([
+            "Todavía no hay datos en este equipo.",
+            "",
+            "Primera carga rápida (última semana, ~1 min):",
+            "  oposiciones nuevas",
+            "",
+            "Histórico completo (45 días del BOE, ~7 min):",
+            "  oposiciones actualizar",
+            "",
+            "Después, 'oposiciones' mostrará el resumen y los comandos.",
+        ])
+        return "\n".join(lines)
+
+    hoy = today_madrid()
+    buscar = getattr(index, "search", None)
+    abiertas = (
+        buscar(abiertas=True, tipo="convocatoria", limit=1)[1] if callable(buscar) else 0
+    )
+    nuevas = (
+        buscar(
+            desde=(hoy - timedelta(days=7)).isoformat(), tipo="convocatoria", limit=1
+        )[1]
+        if callable(buscar)
+        else 0
+    )
+    lines.append(
+        f"Índice: {_miles(index.count())} convocatorias · {_miles(abiertas)} abiertas · "
+        f"{_miles(nuevas)} nuevas esta semana"
+    )
+
+    boe_desde = getattr(index, "boe_desde", None)
+    desde = parse_date(boe_desde()) if callable(boe_desde) else None
+    if desde is None:
+        lines.append("Cobertura BOE: ninguna todavía. `oposiciones actualizar` la carga.")
+    else:
+        dias = max(0, (hoy - desde).days)
+        etiqueta = "completa" if dias >= config.BOE_DIAS else f"{dias} de {config.BOE_DIAS} días"
+        lines.append(f"Cobertura BOE: {etiqueta} (desde {desde.isoformat()})")
+        if dias < config.BOE_DIAS:
+            lines.append("  Para completarla: oposiciones actualizar")
+
+    last = index.meta().get("last_sync_iso")
+    if last:
+        lines.append(f"Datos actualizados: {last[:16].replace('T', ' ')}")
+    last_sync_ts = getattr(index, "last_sync_ts", None)
+    last_ts = last_sync_ts() if callable(last_sync_ts) else 0
+    if not last_ts or time.time() - last_ts > config.TTL_INDEX:
+        lines.append("  Para ponerlos al día: oposiciones actualizar")
+    lines.append("")
+
+    lines.extend([
+        "Consultar:",
+        "  oposiciones nuevas              lo publicado esta semana",
+        "  oposiciones buscar \"policía\"    buscar por texto, provincia, grupo…",
+        "  oposiciones abiertas            inscripciones abiertas",
+        "  oposiciones ver REF             ficha: 223601 (PAG) o BOE-A-... (BOE)",
+        "  (REF es el campo 'referencia' de cada resultado)",
         "",
-        "Convocatorias de empleo público en España: PAG + BOE.",
+        "Tus cosas:",
+        "  oposiciones hoy                 resumen del día",
+        "  oposiciones agenda              tus fechas y calendario .ics",
+        "  oposiciones favoritos           convocatorias guardadas",
+        "  oposiciones seguir REF          avisos posteriores del BOE",
         "",
-        f"Cache     : {state.cache.root}",
-        f"Índice    : {getattr(state, 'index_path', '?')}",
-        f"Registros : {count}",
-        f"Última sync: {last or 'pendiente'}",
+        "Datos:",
+        "  oposiciones actualizar          los 45 días del BOE",
+        "  oposiciones estado              cobertura y salud del índice",
         "",
-        "Ejemplos:",
-        "  oposiciones nuevas --dias 7",
-        "  oposiciones buscar administrativo --grupo C1 --abiertas",
-        "  oposiciones plazos --dias 30",
-        "  oposiciones detalle 223601",
-        "  oposiciones stats --por comunidad",
-        "",
+        "Más: analizar, comparar, estadisticas. Ocultos: sources, cache, mcp.",
         "Ayuda: oposiciones --help",
-    ]
+    ])
     return "\n".join(lines)
 
 

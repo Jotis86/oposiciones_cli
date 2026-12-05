@@ -14,7 +14,7 @@ Desde el repositorio:
 
 ```bash
 uv tool install '.[mcp,pdf]'
-oposiciones doctor
+oposiciones estado
 ```
 
 Si ya está publicado en PyPI: `uv tool install 'oposiciones-cli[mcp,pdf]'`.
@@ -26,20 +26,27 @@ oposiciones nuevas --dias 7
 oposiciones buscar administrativo --grupo C1 --abiertas
 oposiciones buscar enfermería --provincia Sevilla --plazas-min 5
 oposiciones buscar --mi-nivel grado --provincia Pontevedra --abiertas
-oposiciones plazos --turno interna --dias 30
-oposiciones detalle 223601 --texto
-oposiciones plazos --dias 30
-oposiciones calendario --dias 120
-oposiciones analizar --referencia 223601
+oposiciones abiertas --turno interna --en 30
+oposiciones abiertas --calendario --en 120
+oposiciones ver 223601 --texto                    # referencia del PAG
+oposiciones ver BOE-A-2026-25610                  # ID de una convocatoria del BOE
+oposiciones analizar --referencia BOE-A-2026-25610
 oposiciones comparar 223601 223600
-oposiciones favoritos add 223601 --nota "mirar bases"
+oposiciones favoritos add BOE-A-2026-25610 --nota "mirar bases"
 oposiciones favoritos list
 oposiciones seguir 218460
 oposiciones seguir
-oposiciones panel --format text
+oposiciones hoy --format text
 oposiciones agenda --ics ~/oposiciones.ics
-oposiciones stats --por comunidad --abiertas
+oposiciones estadisticas --por comunidad --abiertas
 ```
+
+Los nombres antiguos (`detalle`, `plazos`, `calendario`, `panel`, `doctor`, `stats`) siguen
+funcionando como alias.
+
+`REF` es el campo `"referencia"` del resultado, no un número de página: `223601` para el PAG
+o `BOE-A-2026-...` para el BOE. Pásalo tal cual a `ver`, `analizar`, `comparar`, `favoritos`
+o `seguir`.
 
 ## Reglas
 
@@ -57,6 +64,17 @@ oposiciones stats --por comunidad --abiertas
 - Si `source.stale` es `true`, la fuente falló y se está usando caché. En MCP, los avisos
   llegan en `avisos`: transmítelos al usuario.
 - No inventes requisitos: si `analizar` devuelve `null`, dilo y enlaza a las bases.
+- `buscar` devuelve por defecto solo convocatorias vigentes; usa `--historico` solo si el
+  usuario pregunta por convocatorias pasadas.
+- Si una convocatoria tiene `"cierre_estimado": true` (viene del BOE), di que la fecha de
+  cierre es aproximada y que la confirme en las bases: no descuenta festivos locales.
+- Muchas convocatorias que vienen del BOE no traen `grupo_codigo`, `plazas` ni `provincia`.
+  Si el usuario filtra por grupo o nivel, avisa de que esas quedan fuera; no rellenes los
+  campos por suposición.
+- La primera vez el índice solo cubre la última semana del BOE; `estado` dice desde qué día
+  hay datos (`boe_desde`). Para completar los 45 días: `actualizar`. Los comandos normales no
+  descargan por su cuenta: si el índice es parcial o antiguo, avisan.
+- `actualizar --rapido` refresca solo lo reciente y conserva la cobertura que ya hubiera.
 - `seguir` solo ve el BOE. Si no encuentra anuncios de una convocatoria local o autonómica,
   no significa que no los haya: remite a la web del organismo y a su boletín.
 - La convocatoria oficial siempre prevalece.
@@ -84,14 +102,14 @@ oposiciones buscar --mi-nivel "FP superior" --provincia Pontevedra --abiertas --
 **Plazas de promoción interna que cierran pronto**
 
 ```bash
-oposiciones plazos --turno interna --dias 30 --format table \
+oposiciones abiertas --turno interna --en 30 --format table \
   --fields referencia,titulo,fin,plazas,plazas_internas
 ```
 
 **Qué cierra antes**
 
 ```bash
-oposiciones plazos --dias 15 --format table
+oposiciones abiertas --en 15 --format table
 ```
 
 **Comparar dos convocatorias**
@@ -113,13 +131,13 @@ oposiciones analizar --referencia 223601
 **Qué tengo esta semana**
 
 ```bash
-oposiciones seguir && oposiciones panel --dias 7 --format text
+oposiciones seguir && oposiciones hoy --en 7 --format text
 ```
 
 **Estadísticas por comunidad**
 
 ```bash
-oposiciones stats --por comunidad --abiertas --top 10
+oposiciones estadisticas --por comunidad --abiertas --top 10
 ```
 
 ## MCP

@@ -1,5 +1,10 @@
 # Fuentes de datos
 
+El índice combina el **sumario diario del BOE** (convocatorias de los últimos 45 días, el mismo
+día de su publicación) y la **exportación del PAG** (datos estructurados). La primera vez solo
+se lee la última semana; `actualizar` completa los 45 días. Ver el apartado «Fuentes y
+actualidad» del README para la cobertura medida.
+
 ## PAG: Buscador de convocatorias de empleo público
 
 El **Punto de Acceso General** publica un buscador oficial de convocatorias de empleo público
@@ -13,7 +18,12 @@ que agrega administración estatal, autonómica y local.
 
 El endpoint de exportación **no está documentado**. El CLI lo aísla en
 `providers/pag.py`; si cambia el formato, devuelve `api_changed` (código 7) y conserva la
-última copia válida. No se hace scraping de las 17 boletines autonómicos: el PAG ya los agrega.
+última copia válida.
+
+El buscador del PAG admite filtros que la exportación respeta (`pag_tipoPlazo=1` para plazo
+abierto, `pag_ambito`, `pag_fecha`); `pag_sort` ordena por **referencia**, no por fecha. En
+diciembre de 2026 el PAG tenía 337 convocatorias abiertas en total: la exportación no oculta
+nada, la fuente es incompleta, sobre todo en el ámbito local.
 
 ### Campos que se aprovechan
 
@@ -35,7 +45,8 @@ El endpoint de exportación **no está documentado**. El CLI lo aísla en
 
 ### Límites conocidos
 
-- 10.000 registros por exportación; el histórico se queda en 2025-2026 aproximadamente.
+- 10.000 registros por exportación, ordenados por referencia; el histórico llega a 2023.
+- Cobertura local baja: alrededor del 16 % de las convocatorias locales anunciadas en el BOE.
 - `provincia` solo suele venir en el ámbito local. Para autonómicas se usa `comunidadautonoma`.
 - `requisitos` a menudo dice “Ver en la convocatoria”.
 - `idniveltitulacion` no es el grupo A1/A2/B/C1/C2 oficial; la conversión es orientativa.
@@ -51,7 +62,20 @@ El BOE ofrece una API de datos abiertos sin clave.
 - Documento HTML: `https://www.boe.es/diario_boe/txt.php?id=BOE-A-...`
 
 El CLI usa la sección **2B** (`II. Autoridades y personal. - B. Oposiciones y concursos`) para
-verificar novedades y, sobre todo, para obtener el **texto oficial** de una convocatoria.
+incorporar las convocatorias nuevas al índice (`providers/boe_convocatorias.py`), para
+`seguir` (también la 2A) y para obtener el **texto oficial** de una convocatoria.
+
+Se consideran convocatorias nuevas los anuncios «referente a la convocatoria para proveer» y
+«por la que se convoca proceso selectivo / pruebas selectivas»; se descartan correcciones,
+relaciones de un proceso en marcha y provisiones de puestos (libre designación, traslados). El
+cierre se estima con `plazos.cierre_estimado` y se marca como estimado. Los domingos no hay
+BOE (la API responde 404).
+
+El organismo sale del título («…del Ayuntamiento de Utebo (Zaragoza), referente a…»), y la
+provincia, del paréntesis o, si no lo hay, del nombre del organismo («Ayuntamiento de
+Palencia»). Si el anuncio no dice plazas, grupo o provincia, el campo queda vacío: no se
+deduce por parecido. Un día que falla no impide leer los demás; un cambio de formato o un
+bloqueo sí cortan la lectura.
 
 Cuando una ficha del PAG enlaza a un PDF del BOE, `analizar` prefiere el XML del BOE: es más
 limpio y no requiere OCR. Para PDFs de boletines autonómicos se usa `pypdf` y extracción

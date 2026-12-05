@@ -1,4 +1,4 @@
-"""`oposiciones detalle`: ficha completa de una convocatoria."""
+"""`oposiciones ver`: ficha completa de una convocatoria (alias: detalle)."""
 
 from __future__ import annotations
 
@@ -7,16 +7,21 @@ from typing import Annotated
 import typer
 
 from ..db import refresh_states
+from ..errors import NotFoundError, OfflineError
 from ..providers import boe
 from ..runtime import emit, ensure_index, state_of
 from .common import apply_output, get_record
 
 
 def register(app: typer.Typer) -> None:
-    @app.command("detalle")
     def detalle(
         ctx: typer.Context,
-        referencia: Annotated[str, typer.Argument(help="Referencia del PAG o ID del BOE.")],
+        referencia: Annotated[
+            str,
+            typer.Argument(
+                help="Referencia del PAG (223601) o ID del BOE (BOE-A-2026-25610)."
+            ),
+        ],
         boe_only: Annotated[
             bool, typer.Option("--boe", help="Consulta directamente un documento del BOE.")
         ] = False,
@@ -39,12 +44,25 @@ def register(app: typer.Typer) -> None:
         apply_output(state, output_format, fields, page)
 
         def run():
-            if boe_only or referencia.upper().startswith("BOE-"):
+            if boe_only:
                 document = boe.fetch_document(state.fetcher, referencia)
                 return {"boe": document, "source": document.get("source")}
 
-            index = ensure_index(state)
-            record = refresh_states(get_record(index, referencia))
+            try:
+                index = ensure_index(state)
+                record = refresh_states(get_record(index, referencia))
+            except (NotFoundError, OfflineError):
+                # Un ID del BOE que no está en el índice (o sin índice offline) sigue
+                # mostrando el documento oficial; el resto de referencias no encontradas sí
+                # son un error.
+                if not referencia.upper().startswith("BOE-"):
+                    raise
+                state.warnings.append(
+                    "la convocatoria no está en el índice; muestro el documento del BOE"
+                )
+                document = boe.fetch_document(state.fetcher, referencia)
+                return {"boe": document, "source": document.get("source")}
+
             if texto:
                 boe_id = record.get("boe_id") or boe.extract_boe_id(
                     (record.get("enlaces") or {}).get("pdf")
@@ -68,3 +86,13 @@ def register(app: typer.Typer) -> None:
             return record
 
         emit(run, state)
+
+    app.command(
+        "ver",
+        rich_help_panel="Consultar",
+        help=(
+            "Ficha completa de una convocatoria. REF es el campo 'referencia' del "
+            "resultado: 223601 (PAG) o BOE-A-2026-... (BOE)."
+        ),
+    )(detalle)
+    app.command("detalle", hidden=True)(detalle)

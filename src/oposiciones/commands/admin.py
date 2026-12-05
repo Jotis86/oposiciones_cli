@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import platform
+from dataclasses import replace
 from datetime import timedelta
 from typing import Annotated, Any
 
 import typer
 
-from .. import config, package_version, sources
+from .. import config, package_version, programar, sources
 from ..errors import UpstreamError, UsageError
+from ..normalize import parse_date
 from ..normalize import today as today_madrid
 from ..providers import boe
 from ..runtime import emit, ensure_index, fail, state_of
@@ -19,6 +21,8 @@ from .common import apply_output
 def _doctor_payload(state: Any, check: bool, audit: bool) -> dict[str, Any]:
     exists = state.index_path.is_file()
     index = state.index if exists else None
+    boe_desde = index.boe_desde() if index is not None else None
+    desde = parse_date(boe_desde)
     payload: dict[str, Any] = {
         "version": package_version() or "dev",
         "python": platform.python_version(),
@@ -29,7 +33,16 @@ def _doctor_payload(state: Any, check: bool, audit: bool) -> dict[str, Any]:
         "index_existe": exists,
         "index_registros": index.count() if index is not None else 0,
         "index_ultima_sync": index.meta().get("last_sync_iso") if index is not None else None,
+        "boe_desde": boe_desde,
+        "boe_dias": (today_madrid() - desde).days if desde else None,
+        "cobertura_boe": (
+            f"{min((today_madrid() - desde).days, config.BOE_DIAS)} de "
+            f"{config.BOE_DIAS} días"
+            if desde
+            else "sin datos del BOE"
+        ),
         "offline": state.offline,
+        "actualizacion_diaria": programar.estado(),
     }
     try:
         import pypdf  # noqa: F401
@@ -84,7 +97,6 @@ def _doctor_payload(state: Any, check: bool, audit: bool) -> dict[str, Any]:
 
 
 def register(app: typer.Typer, cache_app: typer.Typer) -> None:
-    @app.command("doctor")
     def doctor(
         ctx: typer.Context,
         check: Annotated[
@@ -106,7 +118,14 @@ def register(app: typer.Typer, cache_app: typer.Typer) -> None:
         apply_output(state, output_format, fields, page)
         emit(lambda: _doctor_payload(state, check, audit), state)
 
-    @app.command("sources")
+    app.command(
+        "estado",
+        rich_help_panel="Datos",
+        help="Cobertura del BOE, instalación, caché y estado de las fuentes.",
+    )(doctor)
+    app.command("doctor", hidden=True)(doctor)
+
+    @app.command("sources", hidden=True)
     def list_sources(
         ctx: typer.Context,
         check: Annotated[
@@ -134,19 +153,76 @@ def register(app: typer.Typer, cache_app: typer.Typer) -> None:
 
         emit(run, state)
 
-    @app.command("actualizar")
-    def actualizar(ctx: typer.Context) -> None:
-        """Fuerza la descarga y reconstrucción del índice."""
+    @app.command("actualizar", rich_help_panel="Datos")
+    def actualizar(
+        ctx: typer.Context,
+        seguimientos: Annotated[
+            bool,
+            typer.Option("--seguimientos", help="Revisa también en el BOE lo que sigues."),
+        ] = False,
+        rapido: Annotated[
+            bool,
+            typer.Option(
+                "--rapido",
+                help="Actualiza solo lo reciente; no completa los 45 días del BOE.",
+            ),
+        ] = False,
+        completo: Annotated[
+            bool,
+            typer.Option("--completo", hidden=True),
+        ] = False,
+        programar_: Annotated[
+            bool,
+            typer.Option(
+                "--programar",
+                help="Programa la actualización diaria (macOS: launchd; otros: línea de cron).",
+            ),
+        ] = False,
+        hora: Annotated[
+            str, typer.Option("--hora", help="Hora de la actualización diaria (HH:MM).")
+        ] = "07:30",
+        desprogramar_: Annotated[
+            bool, typer.Option("--desprogramar", help="Quita la actualización diaria.")
+        ] = False,
+    ) -> None:
+        """Pone los datos al día: PAG y los últimos 45 días del BOE.
+
+        Con --rapido solo refresca lo reciente y conserva la cobertura que ya hubiera.
+        """
         state = state_of(ctx)
+        state.boe_completo = not rapido or completo
+        if programar_ or desprogramar_:
+            try:
+                hh, mm = (int(x) for x in hora.split(":"))
+                if not (0 <= hh < 24 and 0 <= mm < 60):
+                    raise ValueError
+            except ValueError:
+                fail(UsageError("--hora debe tener el formato HH:MM"))
+
+            def run_programar():
+                if desprogramar_:
+                    return programar.desprogramar()
+                return programar.programar(state.cache.root, state.data_dir, hh, mm)
+
+            emit(run_programar, state)
+            return
         state.refresh = True
 
         def run():
             index = ensure_index(state)
-            return {
+            payload = {
                 "actualizado": True,
                 "registros": index.count(),
                 "ultima_sync": index.meta().get("last_sync_iso"),
             }
+            if seguimientos:
+                from .seguir import MAX_DIAS, _novedades
+
+                # Revisar seguimientos no debe forzar la descarga del BOE: sus sumarios y
+                # documentos ya publicados se leen de la caché.
+                seguimiento_state = replace(state, refresh=False, _fetcher=None)
+                payload["seguimiento"] = _novedades(seguimiento_state, MAX_DIAS)
+            return payload
 
         emit(run, state)
 

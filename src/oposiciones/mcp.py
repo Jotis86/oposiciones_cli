@@ -140,8 +140,10 @@ def _build() -> Any:
         limite: int = 20,
         mi_nivel: str | None = None,
         turno: str | None = None,
+        historico: bool = False,
     ) -> dict[str, Any]:
-        """Busca convocatorias por texto, grupo, provincia u organismo.
+        """Busca convocatorias vigentes por texto, grupo, provincia u organismo. Con
+        historico=True incluye también las cerradas y antiguas.
 
         mi_nivel (grado, master, diplomatura, tecnico-superior, bachillerato, tecnico, eso,
         sin-titulacion) deja solo las que encajan por nivel de titulación; es orientativo y
@@ -149,7 +151,8 @@ def _build() -> Any:
         """
         return _respond(
             lambda: _buscar(
-                texto, grupo, provincia, comunidad, organismo, abiertas, limite, mi_nivel, turno
+                texto, grupo, provincia, comunidad, organismo, abiertas, limite, mi_nivel, turno,
+                historico,
             )
         )
 
@@ -249,6 +252,7 @@ def _buscar(
     limite: int,
     mi_nivel: str | None = None,
     turno: str | None = None,
+    historico: bool = False,
 ) -> dict[str, Any]:
     code = _grupo(grupo)
     nivel, turno_filtro = _personales(mi_nivel, turno)
@@ -260,6 +264,7 @@ def _buscar(
         comunidad=comunidad,
         organismo=organismo,
         abiertas=abiertas,
+        vigentes=not historico,
         tipo="convocatoria",
         limit=max(1, min(limite, 100)),
         mi_nivel=nivel,
