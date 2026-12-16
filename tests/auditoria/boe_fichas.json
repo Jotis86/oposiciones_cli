@@ -1,7 +1,28 @@
 {
- "descripcion": "Casos de la auditoría de las fichas que se construyen con los anuncios del BOE (`providers/boe_convocatorias.py`). Solo identificadores del BOE y valores comprobados a mano leyendo cada anuncio: los textos se descargan al auditar. `ajuste`: leídos al corregir el código; `control`: valores anotados a mano antes de ejecutar el código (medida sin sesgo); `revision`: salida del código revisada a mano contra el texto, uno a uno. Semana del 28-11 al 5-12 completa (116) y una muestra al azar de 25 de los 38 días anteriores (control).",
- "fecha": "2026-12-05",
- "conocidos": [],
+ "descripcion": "Casos de la auditoría de las fichas que se construyen con los anuncios del BOE (`providers/boe_convocatorias.py`). Solo identificadores del BOE y valores comprobados a mano leyendo cada anuncio: los textos se descargan al auditar. `ajuste`: leídos al corregir el código; `control`: valores anotados a mano antes de ejecutar el código (medida sin sesgo); `revision`: salida del código revisada a mano contra el texto, uno a uno. Semana del 28-11 al 5-12 completa (116) y una muestra al azar de 25 de los 38 días anteriores (control). Segunda tanda de control (2026-12-16): 25 anuncios al azar publicados del 5 al 16 de diciembre, con plazas, grupo y plazo anotados a mano antes de ejecutar el código. Tercera tanda (2026-12-16): otros 25 al azar de todo el índice, con plazas, plazo y grupo (donde la subescala lo permite) anotados a mano antes de ejecutar el código.",
+ "fecha": "2026-12-16",
+ "conocidos": [
+  {
+   "boe_id": "BOE-A-2026-24471",
+   "campo": "grupos",
+   "motivo": "el código se abstiene a propósito (grupo incoherente o fuera de la regla) y lo marca con grupo_incompleto=true; no inventa un grupo"
+  },
+  {
+   "boe_id": "BOE-A-2026-24471",
+   "campo": "grupo_incompleto",
+   "motivo": "el código se abstiene a propósito (grupo incoherente o fuera de la regla) y lo marca con grupo_incompleto=true; no inventa un grupo"
+  },
+  {
+   "boe_id": "BOE-A-2026-24954",
+   "campo": "grupos",
+   "motivo": "el código se abstiene a propósito (grupo incoherente o fuera de la regla) y lo marca con grupo_incompleto=true; no inventa un grupo"
+  },
+  {
+   "boe_id": "BOE-A-2026-24954",
+   "campo": "grupo_incompleto",
+   "motivo": "el código se abstiene a propósito (grupo incoherente o fuera de la regla) y lo marca con grupo_incompleto=true; no inventa un grupo"
+  }
+ ],
  "casos": [
   {
    "boe_id": "BOE-A-2026-25044",
@@ -3011,6 +3032,1021 @@
     "plazo_desde": "fechas"
    },
    "nota": "oposiciones docentes; plazo «comprendido entre los días 19 de noviembre y 18 de diciembre 2026»"
+  },
+  {
+   "boe_id": "BOE-A-2026-25686",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Ayuntamiento de Galindo y Perahuy",
+    "ambito": "LOCAL",
+    "provincia": "SALAMANCA",
+    "comunidad": "CASTILLA Y LEÓN",
+    "plazas": 1,
+    "grupo": "C2",
+    "grupos": [
+     "C2"
+    ],
+    "grupo_incompleto": false,
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   },
+   "nota": "subescala «Administrativa/Auxiliar y clase Auxiliar»: se esperaba C2; el código no decide por ambigua (null aceptable)"
+  },
+  {
+   "boe_id": "BOE-A-2026-26134",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Ayuntamiento de Las Palmas de Gran Canaria",
+    "ambito": "LOCAL",
+    "provincia": "LAS PALMAS",
+    "comunidad": "CANARIAS",
+    "plazas": 5,
+    "grupo": "A1",
+    "grupos": [
+     "A1"
+    ],
+    "grupo_incompleto": false,
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   }
+  },
+  {
+   "boe_id": "BOE-A-2026-25793",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Ayuntamiento de Yaiza",
+    "ambito": "LOCAL",
+    "provincia": "LAS PALMAS",
+    "comunidad": "CANARIAS",
+    "plazas": null,
+    "grupo": null,
+    "grupos": [],
+    "grupo_incompleto": null,
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   }
+  },
+  {
+   "boe_id": "BOE-A-2026-26294",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Consorcio de Bomberos de Castellón",
+    "ambito": "LOCAL",
+    "provincia": "CASTELLÓN",
+    "comunidad": "COMUNITAT VALENCIANA",
+    "plazas": 1,
+    "grupo": "A2",
+    "grupos": [
+     "A2"
+    ],
+    "grupo_incompleto": false,
+    "plazo": {
+     "dias": 10,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   }
+  },
+  {
+   "boe_id": "BOE-A-2026-26268",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Ministerio de Hacienda",
+    "ambito": "NACIONAL",
+    "provincia": null,
+    "comunidad": null,
+    "plazas": 1,
+    "grupo": null,
+    "grupos": [],
+    "grupo_incompleto": null,
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   },
+   "nota": "AGE (Ministerio de Hacienda según el BOE); «una (1) plaza»; el nivel D-2 es laboral, sin grupo"
+  },
+  {
+   "boe_id": "BOE-A-2026-26393",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Diputación Provincial de Cuenca",
+    "ambito": "LOCAL",
+    "provincia": "CUENCA",
+    "comunidad": "CASTILLA-LA MANCHA",
+    "plazas": 3,
+    "grupo": "C1",
+    "grupos": [
+     "C1"
+    ],
+    "grupo_incompleto": false,
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   }
+  },
+  {
+   "boe_id": "BOE-A-2026-26200",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Ayuntamiento de La Roda",
+    "ambito": "LOCAL",
+    "provincia": "ALBACETE",
+    "comunidad": "CASTILLA-LA MANCHA",
+    "plazas": 1,
+    "grupo": null,
+    "grupos": [],
+    "grupo_incompleto": null,
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   }
+  },
+  {
+   "boe_id": "BOE-A-2026-26194",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Ayuntamiento de Bétera",
+    "ambito": "LOCAL",
+    "provincia": "VALENCIA",
+    "comunidad": "COMUNITAT VALENCIANA",
+    "plazas": 1,
+    "grupo": null,
+    "grupos": [],
+    "grupo_incompleto": null,
+    "plazo": {
+     "dias": 10,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   }
+  },
+  {
+   "boe_id": "BOE-A-2026-25781",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Ayuntamiento de Cangas",
+    "ambito": "LOCAL",
+    "provincia": "PONTEVEDRA",
+    "comunidad": "GALICIA",
+    "plazas": 1,
+    "grupo": null,
+    "grupos": [],
+    "grupo_incompleto": null,
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   }
+  },
+  {
+   "boe_id": "BOE-A-2026-26390",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Ayuntamiento de Carbajosa de la Sagrada",
+    "ambito": "LOCAL",
+    "provincia": "SALAMANCA",
+    "comunidad": "CASTILLA Y LEÓN",
+    "plazas": 3,
+    "grupo": "C1",
+    "grupos": [
+     "C1"
+    ],
+    "grupo_incompleto": false,
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   }
+  },
+  {
+   "boe_id": "BOE-A-2026-25866",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Ayuntamiento de San Fernando de Henares",
+    "ambito": "LOCAL",
+    "provincia": "MADRID",
+    "comunidad": "MADRID, COMUNIDAD DE",
+    "plazas": 1,
+    "grupo": null,
+    "grupos": [],
+    "grupo_incompleto": null,
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   }
+  },
+  {
+   "boe_id": "BOE-A-2026-25682",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Ayuntamiento de Baza",
+    "ambito": "LOCAL",
+    "provincia": "GRANADA",
+    "comunidad": "ANDALUCÍA",
+    "plazas": 1,
+    "grupo": "C2",
+    "grupos": [
+     "C2"
+    ],
+    "grupo_incompleto": false,
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   }
+  },
+  {
+   "boe_id": "BOE-A-2026-26387",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Ayuntamiento de Soto del Real",
+    "ambito": "LOCAL",
+    "provincia": "MADRID",
+    "comunidad": "MADRID, COMUNIDAD DE",
+    "plazas": 2,
+    "grupo": null,
+    "grupos": [],
+    "grupo_incompleto": null,
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   }
+  },
+  {
+   "boe_id": "BOE-A-2026-25679",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Ayuntamiento de Muras",
+    "ambito": "LOCAL",
+    "provincia": "LUGO",
+    "comunidad": "GALICIA",
+    "plazas": 1,
+    "grupo": "C1",
+    "grupos": [
+     "C1"
+    ],
+    "grupo_incompleto": false,
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   }
+  },
+  {
+   "boe_id": "BOE-A-2026-26140",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Universitat de València",
+    "ambito": "AUTONÓMICO",
+    "provincia": null,
+    "comunidad": "COMUNITAT VALENCIANA",
+    "plazas": null,
+    "grupo": "A1",
+    "grupos": [
+     "A1"
+    ],
+    "grupo_incompleto": false,
+    "plazo": {
+     "dias": 10,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   },
+   "nota": "grupo A1 dicho en el anuncio; el texto no da número de plazas"
+  },
+  {
+   "boe_id": "BOE-A-2026-26201",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Ayuntamiento de Aretxabaleta",
+    "ambito": "LOCAL",
+    "provincia": "GIPUZKOA",
+    "comunidad": "PAÍS VASCO",
+    "plazas": 1,
+    "grupo": "A2",
+    "grupos": [
+     "A2"
+    ],
+    "grupo_incompleto": false,
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   }
+  },
+  {
+   "boe_id": "BOE-A-2026-25881",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Ayuntamiento de Sa Pobla",
+    "ambito": "LOCAL",
+    "provincia": "BALEARS (ILLES)",
+    "comunidad": "BALEARS, ILLES",
+    "plazas": 3,
+    "grupo": null,
+    "grupos": [],
+    "grupo_incompleto": null,
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   }
+  },
+  {
+   "boe_id": "BOE-A-2026-26300",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Ayuntamiento de Vilches",
+    "ambito": "LOCAL",
+    "provincia": "JAÉN",
+    "comunidad": "ANDALUCÍA",
+    "plazas": 1,
+    "grupo": null,
+    "grupos": [],
+    "grupo_incompleto": null,
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   }
+  },
+  {
+   "boe_id": "BOE-A-2026-26072",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Universitat de València",
+    "ambito": "AUTONÓMICO",
+    "provincia": null,
+    "comunidad": "COMUNITAT VALENCIANA",
+    "plazas": null,
+    "grupo": "A1",
+    "grupos": [
+     "A1"
+    ],
+    "grupo_incompleto": false,
+    "plazo": {
+     "dias": 10,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   },
+   "nota": "grupo A1 dicho en el anuncio; el texto no da número de plazas"
+  },
+  {
+   "boe_id": "BOE-A-2026-25883",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Ayuntamiento de Ontígola",
+    "ambito": "LOCAL",
+    "provincia": "TOLEDO",
+    "comunidad": "CASTILLA-LA MANCHA",
+    "plazas": 1,
+    "grupo": "A1",
+    "grupos": [
+     "A1"
+    ],
+    "grupo_incompleto": false,
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   }
+  },
+  {
+   "boe_id": "BOE-A-2026-25675",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Ayuntamiento de Sant Sadurní d'Anoia",
+    "ambito": "LOCAL",
+    "provincia": "BARCELONA",
+    "comunidad": "CATALUÑA",
+    "plazas": 2,
+    "grupo": "A2",
+    "grupos": [
+     "A2"
+    ],
+    "grupo_incompleto": false,
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   }
+  },
+  {
+   "boe_id": "BOE-A-2026-26132",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Ayuntamiento de Mazcuerras",
+    "ambito": "LOCAL",
+    "provincia": "CANTABRIA",
+    "comunidad": "CANTABRIA",
+    "plazas": 1,
+    "grupo": null,
+    "grupos": [],
+    "grupo_incompleto": null,
+    "plazo": {
+     "dias": 20,
+     "tipo": "naturales"
+    },
+    "plazo_desde": "BOE"
+   }
+  },
+  {
+   "boe_id": "BOE-A-2026-26309",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Universidad de Zaragoza",
+    "ambito": "AUTONÓMICO",
+    "provincia": null,
+    "comunidad": "ARAGÓN",
+    "plazas": 96,
+    "grupo": null,
+    "grupos": [],
+    "grupo_incompleto": null,
+    "plazo": {
+     "dias": 20,
+     "tipo": "naturales"
+    },
+    "plazo_desde": "BOE"
+   },
+   "nota": "15 libre + 13 promoción interna + 68 promoción interna vertical = 96"
+  },
+  {
+   "boe_id": "BOE-A-2026-26133",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Ayuntamiento de Molina de Segura",
+    "ambito": "LOCAL",
+    "provincia": "MURCIA",
+    "comunidad": "MURCIA, REGIÓN DE",
+    "plazas": 2,
+    "grupo": null,
+    "grupos": [],
+    "grupo_incompleto": null,
+    "plazo": {
+     "dias": 20,
+     "tipo": "naturales"
+    },
+    "plazo_desde": "BOE"
+   }
+  },
+  {
+   "boe_id": "BOE-A-2026-25776",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Ayuntamiento de Elda",
+    "ambito": "LOCAL",
+    "provincia": "ALICANTE",
+    "comunidad": "COMUNITAT VALENCIANA",
+    "plazas": 2,
+    "grupo": null,
+    "grupos": [],
+    "grupo_incompleto": null,
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   }
+  },
+  {
+   "boe_id": "BOE-A-2026-24224",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Ayuntamiento de Borriana/Burriana",
+    "ambito": "LOCAL",
+    "provincia": "CASTELLÓN",
+    "comunidad": "COMUNITAT VALENCIANA",
+    "plazas": 1,
+    "grupo": "A2",
+    "grupos": [
+     "A2"
+    ],
+    "grupo_incompleto": false,
+    "plazo": {
+     "dias": 10,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   }
+  },
+  {
+   "boe_id": "BOE-A-2026-24654",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Ayuntamiento de Benifaió",
+    "ambito": "LOCAL",
+    "provincia": "VALENCIA",
+    "comunidad": "COMUNITAT VALENCIANA",
+    "plazas": 1,
+    "grupo": null,
+    "grupos": [],
+    "grupo_incompleto": null,
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   }
+  },
+  {
+   "boe_id": "BOE-A-2026-23866",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Ayuntamiento de Navacerrada",
+    "ambito": "LOCAL",
+    "provincia": "MADRID",
+    "comunidad": "MADRID, COMUNIDAD DE",
+    "plazas": 3,
+    "grupo": null,
+    "grupos": [
+     "A2",
+     "C2"
+    ],
+    "grupo_incompleto": false,
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   }
+  },
+  {
+   "boe_id": "BOE-A-2026-24167",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Ayuntamiento de Laredo",
+    "ambito": "LOCAL",
+    "provincia": "CANTABRIA",
+    "comunidad": "CANTABRIA",
+    "plazas": 2,
+    "grupo": null,
+    "grupos": [],
+    "grupo_incompleto": null,
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   }
+  },
+  {
+   "boe_id": "BOE-A-2026-23860",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Ayuntamiento de El Fondó de les Neus/Hondón de las Nieves",
+    "ambito": "LOCAL",
+    "provincia": "ALICANTE",
+    "comunidad": "COMUNITAT VALENCIANA",
+    "plazas": 1,
+    "grupo": null,
+    "grupos": [],
+    "grupo_incompleto": null,
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   }
+  },
+  {
+   "boe_id": "BOE-A-2026-23561",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Ayuntamiento de Almassora",
+    "ambito": "LOCAL",
+    "provincia": "CASTELLÓN",
+    "comunidad": "COMUNITAT VALENCIANA",
+    "plazas": 1,
+    "grupo": null,
+    "grupos": [],
+    "grupo_incompleto": null,
+    "plazo": {
+     "dias": 10,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   }
+  },
+  {
+   "boe_id": "BOE-A-2026-24471",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Diputación Provincial de Burgos",
+    "ambito": "LOCAL",
+    "provincia": "BURGOS",
+    "comunidad": "CASTILLA Y LEÓN",
+    "plazas": 27,
+    "grupo": null,
+    "grupos": [
+     "A1",
+     "C1",
+     "C2"
+    ],
+    "grupo_incompleto": false,
+    "plazo": {
+     "dias": 20,
+     "tipo": "naturales"
+    },
+    "plazo_desde": "BOE"
+   },
+   "nota": "subescala «Administrativa y clase Media» es incoherente: el código no deduce C1 y lo marca incompleto"
+  },
+  {
+   "boe_id": "BOE-A-2026-25884",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Ayuntamiento de Riudecols",
+    "ambito": "LOCAL",
+    "provincia": "TARRAGONA",
+    "comunidad": "CATALUÑA",
+    "plazas": 1,
+    "grupo": "C1",
+    "grupos": [
+     "C1"
+    ],
+    "grupo_incompleto": false,
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   }
+  },
+  {
+   "boe_id": "BOE-A-2026-24164",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Consejo Insular de Formentera",
+    "ambito": "LOCAL",
+    "provincia": "BALEARS (ILLES)",
+    "comunidad": "BALEARS, ILLES",
+    "plazas": 3,
+    "grupo": null,
+    "grupos": [],
+    "grupo_incompleto": null,
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   }
+  },
+  {
+   "boe_id": "BOE-A-2026-23643",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Ayuntamiento de Torrejón de Ardoz",
+    "ambito": "LOCAL",
+    "provincia": "MADRID",
+    "comunidad": "MADRID, COMUNIDAD DE",
+    "plazas": 16,
+    "grupo": "C1",
+    "grupos": [
+     "C1"
+    ],
+    "grupo_incompleto": false,
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   }
+  },
+  {
+   "boe_id": "BOE-A-2026-26123",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Ministerio del Interior",
+    "ambito": "NACIONAL",
+    "provincia": null,
+    "comunidad": null,
+    "plazas": 46,
+    "grupo": "A1",
+    "grupos": [
+     "A1"
+    ],
+    "grupo_incompleto": false,
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   },
+   "nota": "subgrupo A1 dicho en el anuncio; 46 plazas; la herramienta lee el texto largo"
+  },
+  {
+   "boe_id": "BOE-A-2026-22932",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Ayuntamiento de Orihuela",
+    "ambito": "LOCAL",
+    "provincia": "ALICANTE",
+    "comunidad": "COMUNITAT VALENCIANA",
+    "plazas": 1,
+    "grupo": null,
+    "grupos": [],
+    "grupo_incompleto": null,
+    "plazo": {
+     "dias": 10,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   }
+  },
+  {
+   "boe_id": "BOE-A-2026-24355",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Ayuntamiento de Jumilla",
+    "ambito": "LOCAL",
+    "provincia": "MURCIA",
+    "comunidad": "MURCIA, REGIÓN DE",
+    "plazas": 13,
+    "grupo": null,
+    "grupos": [
+     "A1",
+     "C1"
+    ],
+    "grupo_incompleto": true,
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   }
+  },
+  {
+   "boe_id": "BOE-A-2026-23042",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Ayuntamiento de Torrox",
+    "ambito": "LOCAL",
+    "provincia": "MÁLAGA",
+    "comunidad": "ANDALUCÍA",
+    "plazas": 1,
+    "grupo": "A2",
+    "grupos": [
+     "A2"
+    ],
+    "grupo_incompleto": false,
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   }
+  },
+  {
+   "boe_id": "BOE-A-2026-26068",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Ayuntamiento de Castroverde",
+    "ambito": "LOCAL",
+    "provincia": "LUGO",
+    "comunidad": "GALICIA",
+    "plazas": 1,
+    "grupo": "SIN",
+    "grupos": [
+     "SIN"
+    ],
+    "grupo_incompleto": false,
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   },
+   "nota": "subescala Subalterna: agrupaciones profesionales (SIN)"
+  },
+  {
+   "boe_id": "BOE-A-2026-23720",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Ayuntamiento de Salt",
+    "ambito": "LOCAL",
+    "provincia": "GIRONA",
+    "comunidad": "CATALUÑA",
+    "plazas": 1,
+    "grupo": null,
+    "grupos": [],
+    "grupo_incompleto": null,
+    "plazo": {
+     "dias": 10,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "2026-10-28"
+   },
+   "nota": "el plazo cuenta desde el DOGC (28-10), no desde el BOE"
+  },
+  {
+   "boe_id": "BOE-A-2026-23858",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Consejo Insular de Menorca",
+    "ambito": "LOCAL",
+    "provincia": "BALEARS (ILLES)",
+    "comunidad": "BALEARS, ILLES",
+    "plazas": 1,
+    "grupo": null,
+    "grupos": [],
+    "grupo_incompleto": null,
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   }
+  },
+  {
+   "boe_id": "BOE-A-2026-26139",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Mancomunidad de Islantilla",
+    "ambito": "LOCAL",
+    "provincia": "HUELVA",
+    "comunidad": "ANDALUCÍA",
+    "plazas": 5,
+    "grupo": null,
+    "grupos": [
+     "C2"
+    ],
+    "grupo_incompleto": true,
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   }
+  },
+  {
+   "boe_id": "BOE-A-2026-24954",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Diputación Provincial de Guadalajara",
+    "ambito": "LOCAL",
+    "provincia": "GUADALAJARA",
+    "comunidad": "CASTILLA-LA MANCHA",
+    "plazas": 2,
+    "grupo": null,
+    "grupos": [
+     "A2",
+     "C1"
+    ],
+    "grupo_incompleto": false,
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   },
+   "nota": "«Técnico/a Auxiliar Juventud» en escala Especial, subescala Administrativa: el código no deduce C1 y lo marca incompleto"
+  },
+  {
+   "boe_id": "BOE-A-2026-23806",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Ayuntamiento de Astigarraga",
+    "ambito": "LOCAL",
+    "provincia": "GIPUZKOA",
+    "comunidad": "PAÍS VASCO",
+    "plazas": 1,
+    "grupo": null,
+    "grupos": [],
+    "grupo_incompleto": null,
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   }
+  },
+  {
+   "boe_id": "BOE-A-2026-24660",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Ayuntamiento de La Oliva",
+    "ambito": "LOCAL",
+    "provincia": "LAS PALMAS",
+    "comunidad": "CANARIAS",
+    "plazas": 11,
+    "grupo": null,
+    "grupos": [],
+    "grupo_incompleto": null,
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   }
+  },
+  {
+   "boe_id": "BOE-A-2026-24650",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Ayuntamiento de Estepona",
+    "ambito": "LOCAL",
+    "provincia": "MÁLAGA",
+    "comunidad": "ANDALUCÍA",
+    "plazas": 1,
+    "grupo": null,
+    "grupos": [],
+    "grupo_incompleto": null,
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   }
+  },
+  {
+   "boe_id": "BOE-A-2026-23564",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Ayuntamiento de Corvera de Asturias",
+    "ambito": "LOCAL",
+    "provincia": "ASTURIAS",
+    "comunidad": "ASTURIAS, PRINCIPADO DE",
+    "plazas": 7,
+    "grupo": "C1",
+    "grupos": [
+     "C1"
+    ],
+    "grupo_incompleto": false,
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   }
+  },
+  {
+   "boe_id": "BOE-A-2026-23449",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Ayuntamiento de Bàscara",
+    "ambito": "LOCAL",
+    "provincia": "GIRONA",
+    "comunidad": "CATALUÑA",
+    "plazas": 1,
+    "grupo": "C1",
+    "grupos": [
+     "C1"
+    ],
+    "grupo_incompleto": false,
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   }
+  },
+  {
+   "boe_id": "BOE-A-2026-24232",
+   "muestra": "control",
+   "verificado": {
+    "organismo": "Ayuntamiento de Ejea de los Caballeros",
+    "ambito": "LOCAL",
+    "provincia": "ZARAGOZA",
+    "comunidad": "ARAGÓN",
+    "plazas": 1,
+    "grupo": null,
+    "grupos": [],
+    "grupo_incompleto": null,
+    "plazo": {
+     "dias": 20,
+     "tipo": "naturales"
+    },
+    "plazo_desde": "BOE"
+   }
   }
  ]
 }
