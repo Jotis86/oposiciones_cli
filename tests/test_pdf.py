@@ -357,6 +357,9 @@ def test_tasa_respaldo_por_frase():
         # "No ser titular de una plaza" es un requisito, no las plazas (Cardiología).
         ("No ser titular de una plaza en la misma categoría. Se convocan tres plazas de "
          "Cardiología.", 3),
+        # El número también puede ir entre paréntesis tras la palabra.
+        ("Convocatoria para la cobertura una (1) plaza de personal laboral fijo.", 1),
+        ("Se convocan cinco (5) plazas de Auxiliar.", 5),
     ],
 )
 def test_plazas_casos_reales(texto, valor):

@@ -395,6 +395,12 @@ _PLAZAS_TOTAL = re.compile(
     r"n[uú]mero (?:total )?de plazas convocadas es de ([\d.]+)|se convocan ([\d.]+) plazas",
     re.IGNORECASE,
 )
+# "quince plazas para el ingreso por el turno de acceso libre, trece plazas por el turno de…".
+_PLAZAS_TURNO = re.compile(
+    r"\b(\d{1,3}(?:\.\d{3})+|\d{1,4}|(?:[a-záéíóúüñ]+\s+){0,3}[a-záéíóúüñ]+)\s+plazas?\s+"
+    r"(?:para el ingreso\s+)?por el turno\b",
+    re.IGNORECASE,
+)
 # "El plazo de presentación de solicitudes es del 28 de octubre al 16 de noviembre de 2026".
 _PLAZO_FECHAS = re.compile(
     r"plazo (?:de|para la) presentaci[oó]n de (?:las )?(?:solicitudes|instancias)[^.]*?"
@@ -416,10 +422,24 @@ _GRUPO_CADENA = re.compile(
 )
 
 
+def _plazas_por_turno(texto: str) -> int | None:
+    """Suma los tramos "quince plazas … por el turno libre, trece plazas por el turno de…".
+
+    Hace falta que el anuncio dé al menos dos tramos: con uno solo no se sabe si es el total.
+    """
+    tramos = [
+        _numero(m.group(1))
+        for m in _PLAZAS_TURNO.finditer(texto)
+    ]
+    if len(tramos) < 2 or any(t is None for t in tramos):
+        return None
+    return sum(t for t in tramos if t is not None)
+
+
 def _total_plazas(texto: str) -> int | None:
     match = _PLAZAS_TOTAL.search(texto)
     if not match:
-        return None
+        return _plazas_por_turno(texto)
     valor = (match.group(1) or match.group(2)).replace(".", "")
     return int(valor) if valor.isdigit() else None
 

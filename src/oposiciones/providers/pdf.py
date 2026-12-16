@@ -20,7 +20,8 @@ from .temario import extraer_temario, tokens_titulo
 
 _SENTENCE_SPLIT = re.compile(r"(?<=[.;:])\s+|\n+")
 # "20 plazas", "1.700 plazas" (miles con punto).
-_PLAZAS = re.compile(r"(?<![\d.,])(\d{1,3}(?:\.\d{3})+|\d{1,4})\s+plazas?\b", re.IGNORECASE)
+# También "una (1) plaza": el número entre paréntesis tras la palabra.
+_PLAZAS = re.compile(r"(?<![\d.,])(\d{1,3}(?:\.\d{3})+|\d{1,4})\)?\s+plazas?\b", re.IGNORECASE)
 # Hasta cuatro palabras antes de "plazas": "sesenta y cuatro plazas", "ciento veinte plazas".
 _PLAZAS_WORD = re.compile(
     r"\b((?:[a-záéíóúüñ]+\s+){0,3}[a-záéíóúüñ]+)\s+plazas?\b", re.IGNORECASE

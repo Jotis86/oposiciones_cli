@@ -267,3 +267,20 @@ def test_comunidad_entre_parentesis_sin_provincia():
                                 "de Benabarre y Tolva (Aragón), referente a la convocatoria "
                                 "para proveer una plaza.")
     assert r["provincia"] == "" and r["comunidad"] == "ARAGÓN"
+
+
+@pytest.mark.parametrize(
+    ("texto", "total"),
+    [
+        # Universidad de Zaragoza: el anuncio da un tramo por turno; el total es la suma.
+        ("Se ha publicado la convocatoria de quince plazas para el ingreso por el turno de "
+         "acceso libre, trece plazas por el turno de promoción interna y sesenta y ocho plazas "
+         "por el turno de promoción interna vertical en la Escala Administrativa.", 96),
+        ("Ingreso: 10 plazas por el turno libre y 5 plazas por el turno de promoción "
+         "interna.", 15),
+        # Un solo tramo no basta: no se sabe si es el total.
+        ("Se convocan quince plazas por el turno de acceso libre.", None),
+    ],
+)
+def test_total_de_plazas_por_turno(texto, total):
+    assert bc._total_plazas(texto) == total
