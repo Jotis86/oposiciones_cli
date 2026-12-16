@@ -89,6 +89,17 @@ class OfflineError(UpstreamError):
         )
 
 
+class IndexBuildingError(UpstreamError):
+    """Primera vez en el servidor MCP: el índice se está preparando y aún no hay datos."""
+
+    error_type = "preparing_index"
+
+    def __init__(self, message: str | None = None, **kwargs: Any) -> None:
+        super().__init__(
+            message or "estoy preparando los datos por primera vez; vuelve a intentarlo", **kwargs
+        )
+
+
 class ApiChangedError(OposicionesError):
     error_type = "api_changed"
     exit_code = EXIT_API_CHANGED

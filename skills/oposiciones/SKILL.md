@@ -154,6 +154,12 @@ lectura: `oposiciones_nuevas`, `oposiciones_buscar`, `oposiciones_detalle`,
 `oposiciones_comparar`, `oposiciones_stats`, `oposiciones_favoritos_listar`,
 `oposiciones_seguimiento` y `oposiciones_agenda`.
 
+- Error `preparing_index`: es la primera vez y el índice se está construyendo. Espera
+  `reintenta_en_segundos` y vuelve a llamar; no lo presentes como un fallo.
+- `cobertura_boe.completa: false` significa que faltan días del BOE. Si no encuentras una
+  convocatoria reciente, di que la cobertura es parcial y propón `oposiciones actualizar`; no
+  afirmes que no existe.
+
 ## Errores
 
 - Código `2`: argumentos inválidos.

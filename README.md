@@ -324,7 +324,7 @@ antiguas: `--historico`.
 | 1 | `internal` | Error inesperado |
 | 2 | `usage` | Argumentos inválidos |
 | 4 | `not_found` | Referencia o convocatoria sin datos |
-| 5 | `upstream_unavailable`, `blocked`, `offline` | Timeout, 5xx, rate limit o sin caché offline |
+| 5 | `upstream_unavailable`, `blocked`, `offline`, `preparing_index` | Timeout, 5xx, rate limit, sin caché offline o (solo MCP) índice aún en preparación |
 | 7 | `api_changed` | El formato de la fuente cambió |
 
 ## Agentes y MCP
@@ -352,6 +352,11 @@ Herramientas: `oposiciones_nuevas`, `oposiciones_buscar`, `oposiciones_detalle`,
 `oposiciones_comparar`, `oposiciones_stats`, `oposiciones_favoritos_listar`,
 `oposiciones_seguimiento` y `oposiciones_agenda`.
 Todas son de solo lectura. Más detalles en [`docs/mcp.md`](docs/mcp.md).
+
+La primera vez no hay datos locales: el servidor los prepara en segundo plano (1-2 minutos) y
+responde `preparing_index` hasta que estén. Para evitarlo, ejecuta antes `oposiciones
+actualizar` una vez. Cada respuesta incluye `cobertura_boe` (cuántos de los 45 días del BOE
+cubre el índice).
 
 La skill para agentes está en [`skills/oposiciones/SKILL.md`](skills/oposiciones/SKILL.md).
 

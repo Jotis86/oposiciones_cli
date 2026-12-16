@@ -189,13 +189,30 @@ def _avisar_estado(state: State, index: Index) -> None:
                 "`oposiciones actualizar` las añade",
             )
         return
-    dias = max(0, (today_madrid() - desde).days)
-    if dias < config.BOE_DIAS:
+    cobertura = cobertura_boe(index)
+    if cobertura is not None and not cobertura["completa"]:
         _aviso(
             state,
-            f"cobertura del BOE: últimos {dias} de {config.BOE_DIAS} días; "
+            f"cobertura del BOE: últimos {cobertura['boe_dias']} de {config.BOE_DIAS} días; "
             "`oposiciones actualizar` la completa",
         )
+
+
+def cobertura_boe(index: Index) -> dict[str, Any] | None:
+    """Días del BOE que cubre el índice, en una forma que un agente puede leer.
+
+    ``None`` si el índice no tiene ninguna ficha del BOE (no hay cobertura que medir).
+    """
+    desde = parse_date(index.boe_desde())
+    if desde is None:
+        return None
+    dias = max(0, (today_madrid() - desde).days)
+    return {
+        "boe_dias": min(dias, config.BOE_DIAS),
+        "boe_dias_total": config.BOE_DIAS,
+        "completa": dias >= config.BOE_DIAS,
+        "boe_desde": desde.isoformat(),
+    }
 
 
 def _desde_boe(state: State, index: Index, hoy: date) -> date:

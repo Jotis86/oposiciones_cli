@@ -87,9 +87,21 @@ revisar los requisitos de cada convocatoria.
 - Devuelve como máximo 100 registros por llamada.
 - No incluye el texto completo salvo en `oposiciones_analizar`; para leer las bases, usa el
   enlace oficial.
-- La primera llamada construye el índice si no existe (última semana, ~1 min). Para los 45
-  días, ejecuta `oposiciones actualizar`.
+- Sin índice (primera vez), el servidor lo prepara en segundo plano (PAG y la última semana
+  del BOE, 1-2 minutos) y **responde al momento** con el error `preparing_index`; vuelve a
+  llamar pasado un minuto. Para no esperar, ejecuta antes `oposiciones actualizar` (los 45
+  días del BOE, 8-10 minutos la primera vez) y, si quieres que se mantenga al día,
+  `oposiciones actualizar --programar` (actualización diaria en macOS).
 - Si el índice es antiguo o parcial, el servidor usa la copia local y lo indica en `avisos`.
+- Cada respuesta que lee el índice lleva `cobertura_boe`, para saber si faltan días:
+
+  ```json
+  {"boe_dias": 7, "boe_dias_total": 45, "completa": false, "boe_desde": "2026-12-09"}
+  ```
+
+  Con `completa: false`, una convocatoria publicada en el BOE antes de `boe_desde` puede no
+  estar. No la des por inexistente: avisa de la cobertura y propón `oposiciones actualizar`.
+  Si el índice no tiene fichas del BOE, el campo no aparece.
 
 ## Errores y avisos
 
@@ -101,8 +113,13 @@ JSON como texto, con el formato de la CLI:
 ```
 
 Tipos: `usage` (argumento inválido: `grupo`, `por`, fechas no ISO), `not_found`,
-`upstream_unavailable`, `blocked`, `offline`, `api_changed` e `internal`. Los errores internos
-solo incluyen el tipo de excepción, nunca rutas ni contenido.
+`upstream_unavailable`, `blocked`, `offline`, `preparing_index`, `api_changed` e `internal`.
+Los errores internos solo incluyen el tipo de excepción, nunca rutas ni contenido.
+
+`preparing_index` (código 5) no es un fallo: es la primera vez y el índice aún se está
+construyendo. Trae `reintenta_en_segundos` y `transcurrido_segundos`. Si la preparación falla
+(sin red, por ejemplo), la siguiente llamada devuelve ese motivo como `upstream_unavailable` y
+vuelve a intentarlo.
 
 Lo que en la CLI sale por stderr (índice construido con una copia antigua, grupo B filtrado
 como C1...) se devuelve en una lista `avisos` en el propio resultado, porque el agente no ve

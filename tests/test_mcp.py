@@ -8,6 +8,9 @@ from __future__ import annotations
 
 import asyncio
 import json
+import shutil
+import threading
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
@@ -16,7 +19,9 @@ import pytest
 
 from oposiciones import mcp
 from oposiciones.cache import Cache
+from oposiciones.errors import UpstreamError
 from oposiciones.http import Fetcher, set_default_transport
+from oposiciones.normalize import today
 from oposiciones.runtime import State
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -264,3 +269,124 @@ def test_agenda(state):
     result = call("oposiciones_agenda", dias=30)
     assert [(e["referencia"], e["tipo"]) for e in result["eventos"]] == [("1001", "cierre")]
     assert call("oposiciones_agenda", dias=-1)["error"]["type"] == "usage"
+
+
+# --- primera vez: el índice se prepara sin bloquear la llamada ----------------------------
+
+
+@pytest.fixture
+def sin_indice(tmp_path, monkeypatch):
+    """Servidor con la caché vacía y un ``ensure_index`` falso que controla el test."""
+    current = State(cache=Cache(tmp_path / "vacia"), data_dir=tmp_path / "data")
+    mcp._STATE = current
+    monkeypatch.setitem(mcp._PREPARACION, "hilo", None)
+    monkeypatch.setitem(mcp._PREPARACION, "error", None)
+    yield current
+    hilo = mcp._PREPARACION["hilo"]
+    if hilo is not None:
+        hilo.join(timeout=5)
+    mcp._STATE = None
+
+
+def test_primera_vez_responde_ya_y_prepara_en_segundo_plano(sin_indice, built_index, monkeypatch):
+    continuar = threading.Event()
+    llamadas: list[str] = []
+
+    def construye(state: State) -> Any:
+        llamadas.append("construye")
+        continuar.wait(timeout=5)
+        shutil.copy(built_index.path, state.index_path)
+        return state.index
+
+    monkeypatch.setattr(mcp, "ensure_index", construye)
+    primera = call_raw("oposiciones_buscar", texto="oficial")
+    content, is_error, text = primera
+    assert is_error is True
+    assert content["error"]["type"] == "preparing_index"
+    assert content["error"]["exit_code"] == 5
+    assert content["error"]["reintenta_en_segundos"] == 60
+    assert "1-2 minutos" in content["error"]["message"]
+    assert json.loads(text) == content
+    # Mientras trabaja, otra llamada no lanza un segundo hilo.
+    assert call("oposiciones_nuevas")["error"]["type"] == "preparing_index"
+    assert llamadas == ["construye"]
+
+
+def test_primera_vez_despues_de_preparar_responde_con_datos(sin_indice, built_index, monkeypatch):
+    def construye(state: State) -> Any:
+        if not state.index_path.exists() or state.index.count() == 0:
+            shutil.copy(built_index.path, state.index_path)
+        return state.index
+
+    monkeypatch.setattr(mcp, "ensure_index", construye)
+    assert call("oposiciones_buscar", texto="oficial")["error"]["type"] == "preparing_index"
+    mcp._PREPARACION["hilo"].join(timeout=5)
+    result = call("oposiciones_buscar", texto="oficial", limite=5)
+    assert result["count"] >= 1
+
+
+def test_primera_vez_si_falla_la_preparacion_lo_dice_y_reintenta(sin_indice, monkeypatch):
+    intentos: list[int] = []
+
+    def falla(state: State) -> Any:
+        intentos.append(1)
+        raise UpstreamError("sin red")
+
+    monkeypatch.setattr(mcp, "ensure_index", falla)
+    assert call("oposiciones_buscar")["error"]["type"] == "preparing_index"
+    mcp._PREPARACION["hilo"].join(timeout=5)
+    error = call("oposiciones_buscar")["error"]
+    assert error["type"] == "upstream_unavailable"
+    assert "sin red" in error["message"]
+    # La siguiente llamada vuelve a intentarlo.
+    assert call("oposiciones_buscar")["error"]["type"] == "preparing_index"
+    mcp._PREPARACION["hilo"].join(timeout=5)
+    assert len(intentos) == 2
+
+
+def test_offline_sin_indice_no_arranca_ningun_hilo(tmp_path, monkeypatch):
+    monkeypatch.setitem(mcp._PREPARACION, "hilo", None)
+    current = State(cache=Cache(tmp_path / "vacia"), data_dir=tmp_path / "data", offline=True)
+    mcp._STATE = current
+    try:
+        error = mcp._safe(lambda: mcp._buscar(None, None, None, None, None, False, 5))["error"]
+    finally:
+        mcp._STATE = None
+    assert error["type"] == "offline"
+    assert mcp._PREPARACION["hilo"] is None
+
+
+# --- cobertura del BOE en cada respuesta ----------------------------------------------------
+
+
+def test_cobertura_parcial_llega_estructurada_y_en_texto(state, built_index):
+    desde = today() - timedelta(days=7)
+    built_index.set_meta("boe_desde", desde.isoformat())
+    result = call("oposiciones_buscar", limite=1)
+    assert result["cobertura_boe"] == {
+        "boe_dias": 7,
+        "boe_dias_total": 45,
+        "completa": False,
+        "boe_desde": desde.isoformat(),
+    }
+    assert any("últimos 7 de 45 días" in aviso for aviso in result["avisos"])
+
+
+def test_cobertura_completa_no_avisa(state, built_index):
+    built_index.set_meta("boe_desde", (today() - timedelta(days=45)).isoformat())
+    result = call("oposiciones_buscar", limite=1)
+    assert result["cobertura_boe"]["completa"] is True
+    assert result["cobertura_boe"]["boe_dias"] == 45
+    assert "avisos" not in result
+
+
+def test_sin_fichas_del_boe_no_hay_cobertura(state):
+    assert "cobertura_boe" not in call("oposiciones_buscar", limite=1)
+
+
+def test_la_cobertura_no_se_arrastra_ni_sale_en_errores(state, built_index):
+    built_index.set_meta("boe_desde", (today() - timedelta(days=7)).isoformat())
+    assert "cobertura_boe" in call("oposiciones_buscar", limite=1)
+    assert "cobertura_boe" not in call("oposiciones_detalle", referencia="no-existe")
+    # Una herramienta que no lee el índice no hereda la cobertura de la llamada anterior.
+    assert "cobertura_boe" not in call("oposiciones_seguimiento")

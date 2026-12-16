@@ -12,21 +12,35 @@ from __future__ import annotations
 
 import json
 import sys
+import threading
+import time
 from datetime import timedelta
 from typing import Any
 
 from . import config
 from .cache import Cache
 from .db import grupo_filtro
-from .errors import NotFoundError, OposicionesError, UsageError
+from .errors import (
+    IndexBuildingError,
+    NotFoundError,
+    OposicionesError,
+    UpstreamError,
+    UsageError,
+)
 from .niveles import AVISO_NIVEL, AVISO_SIN_GRUPO, Nivel, resolver_nivel, resolver_turno
 from .normalize import iso_date
 from .normalize import today as today_madrid
 from .providers import boe
 from .providers.pag import compact
-from .runtime import State, ensure_index
+from .runtime import State, cobertura_boe, ensure_index
 
 _STATE: State | None = None
+# Cobertura del BOE del índice que ha usado la herramienta en curso; ``_safe`` la añade al
+# resultado para que el agente sepa si los datos están completos.
+_COBERTURA: dict[str, Any] | None = None
+# Primera vez: el índice se construye en otro hilo para no dejar al agente esperando 1-2 minutos.
+_PREPARACION: dict[str, Any] = {"hilo": None, "error": None, "inicio": 0.0}
+_PREPARACION_LOCK = threading.Lock()
 
 
 def _state() -> State:
@@ -48,8 +62,10 @@ def _safe(fn: Any) -> Any:
     Los avisos (copia antigua del índice, grupo B...) que en la CLI salen por stderr se
     devuelven aquí en ``avisos``, porque el agente no ve stderr.
     """
+    global _COBERTURA
     state = _state()
     state.warnings.clear()
+    _COBERTURA = None
     try:
         result = fn()
     except OposicionesError as error:
@@ -58,7 +74,10 @@ def _safe(fn: Any) -> Any:
         result = {"error": {"type": "internal", "message": type(exc).__name__}}
     if state.warnings and isinstance(result, dict):
         result["avisos"] = list(dict.fromkeys(state.warnings))
+    if _COBERTURA and isinstance(result, dict) and "error" not in result:
+        result["cobertura_boe"] = _COBERTURA
     state.warnings.clear()
+    _COBERTURA = None
     return result
 
 
@@ -230,8 +249,59 @@ def _build() -> Any:
     return server
 
 
+def _preparar_indice(state: State) -> None:
+    """Construye el índice en un hilo, con su propio estado: SQLite no comparte conexiones."""
+    trabajo = State(cache=state.cache, data_dir=state.data_dir, timeout=state.timeout)
+    try:
+        ensure_index(trabajo)
+    except OposicionesError as error:
+        _PREPARACION["error"] = error.message
+    except Exception as exc:  # noqa: BLE001
+        _PREPARACION["error"] = type(exc).__name__
+
+
+def _esperar_indice(state: State) -> None:
+    """Sin índice: lo prepara en segundo plano y responde ya, en vez de bloquear 1-2 minutos.
+
+    Vuelve si el hilo acaba de terminar bien. Lanza ``IndexBuildingError`` mientras trabaja
+    y, si falló, el motivo (la siguiente llamada lo vuelve a intentar).
+    """
+    with _PREPARACION_LOCK:
+        hilo = _PREPARACION["hilo"]
+        if hilo is not None and not hilo.is_alive():
+            _PREPARACION["hilo"] = None
+            error, _PREPARACION["error"] = _PREPARACION["error"], None
+            if error:
+                raise UpstreamError(
+                    f"no se pudo preparar el índice: {error}; vuelve a intentarlo"
+                )
+            return
+        if hilo is None:
+            hilo = threading.Thread(
+                target=_preparar_indice, args=(state,), daemon=True, name="oposiciones-indice"
+            )
+            _PREPARACION["inicio"] = time.time()
+            _PREPARACION["hilo"] = hilo
+            hilo.start()
+        transcurrido = int(time.time() - _PREPARACION["inicio"])
+    raise IndexBuildingError(
+        "Estoy preparando los datos por primera vez (convocatorias del PAG y los últimos "
+        f"{config.BOE_DIAS_INICIAL} días del BOE); suele tardar 1-2 minutos. Vuelve a llamar a "
+        "esta herramienta en un minuto. Después las consultas son instantáneas.",
+        extra={"reintenta_en_segundos": 60, "transcurrido_segundos": transcurrido},
+    )
+
+
 def _index() -> Any:
-    return ensure_index(_state())
+    global _COBERTURA
+    state = _state()
+    if not state.offline:
+        listo = state.index.exists and state.index.count() > 0
+        if not listo:
+            _esperar_indice(state)
+    index = ensure_index(state)
+    _COBERTURA = cobertura_boe(index)
+    return index
 
 
 def _nuevas(dias: int, limite: int) -> dict[str, Any]:
