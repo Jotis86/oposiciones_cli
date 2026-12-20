@@ -60,16 +60,13 @@ const nav = [
     <footer class="footer">
       <div class="wrap">
         <div>
-          Datos del {fecha(meta.indice_actualizado)}
-          {meta.cobertura_boe && ` · BOE de los últimos ${meta.cobertura_boe.boe_dias} días`}
+          {/* Cita exigida por la licencia tipo de la AEBOE (cláusula cuarta.2), con enlace a boe.es. */}
+          {meta.atribucion.map((a, i) => (<>{i > 0 && " · "}<a href={a.url} rel="noopener">{a.cita}</a></>))}
+          {" · "}Datos del {fecha(meta.indice_actualizado)}
           {" · "}<a href={url("fuentes/")}>Cómo funciona</a>
           {" · "}<a href={url("aviso-legal/")}>Aviso legal y privacidad</a>
         </div>
-        <div>
-          {/* Cita exigida por la licencia tipo de la AEBOE (cláusula cuarta.2), con enlace a boe.es. */}
-          {meta.atribucion.map((a, i) => (<>{i > 0 && ". "}<a href={a.url} rel="noopener">{a.cita}</a></>))}.
-        </div>
-        <div>{meta.aviso}</div>
+        <div>Web no oficial. Prevalecen siempre la convocatoria y las bases publicadas en el diario oficial.</div>
       </div>
     </footer>
 
