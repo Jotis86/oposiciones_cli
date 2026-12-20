@@ -45,21 +45,21 @@ const clientes = [
     <Migas pasos={[{ texto: "MCP" }]} />
     <div class="results-head">
       <h1>Pregúntale a tu asistente de IA</h1>
-      <p class="lead-mcp">
-        <b>MCP</b> (Model Context Protocol) es un estándar abierto que permite a asistentes como
+      <p class="muted" style="margin:8px 0 0">
+        MCP (Model Context Protocol) es un estándar abierto que permite a asistentes como
         Claude o ChatGPT consultar fuentes de datos externas. Conecta este servidor y podrás
         preguntarle por las convocatorias abiertas en lenguaje normal: buscará, filtrará y te
         dará los enlaces oficiales.
       </p>
     </div>
 
-    <section class="mcp-url">
-      <div class="mcp-url-label">Dirección del servidor MCP</div>
-      <div class="copiar">
+    <section class="block">
+      <h2>Dirección del servidor</h2>
+      <div class="copiar mcp-url-caja">
         <code id="mcp-url" data-ruta={ruta}>{completa}</code>
         <button class="btn btn-primary btn-sm" type="button" id="copiar">Copiar</button>
       </div>
-      <p class="muted small">Gratis, sin cuenta y de solo lectura · Datos del {fecha(meta.indice_actualizado)}</p>
+      <p class="muted small" style="margin-top:10px">Gratis, sin cuenta y de solo lectura · Datos del {fecha(meta.indice_actualizado)}</p>
     </section>
 
     <section class="block">
@@ -76,22 +76,21 @@ const clientes = [
     </section>
 
     <section class="block">
-      <h2>Así responde</h2>
-      <p class="muted small" style="margin-top:-4px">Ejemplo con los datos reales de hoy.</p>
-      <div class="chat" aria-label="Ejemplo de conversación">
-        <div class="burbuja usuario">{pregunta}</div>
-        <div class="burbuja asistente">
+      <h2>Así responde (ejemplo con los datos de hoy)</h2>
+      <div class="panel"><dl style="margin:0">
+        <div class="kv"><dt>Tú</dt><dd>{pregunta}</dd></div>
+        <div class="kv"><dt>Tu asistente</dt><dd class="respuesta-mcp">
           {ejemplo.total === 0 ? (
             <p>Ahora mismo no hay convocatorias de administrativo abiertas en Andalucía.</p>
           ) : (
             <>
               <p>Hay {plural(ejemplo.total, "convocatoria", "convocatorias")} de administrativo abiertas en Andalucía. Las que cierran antes:</p>
-              <ul>
+              <ul class="bullets">
                 {ejemplo.convocatorias.map((c) => (
                   <li>
-                    <a href={url(`convocatoria/${encodeURIComponent(c.referencia)}/`)}><b>{c.titulo}</b></a>
-                    <span>
-                      {c.organismo}
+                    <a href={url(`convocatoria/${encodeURIComponent(c.referencia)}/`)}>{c.titulo}</a>
+                    <span class="muted">
+                      {" · "}{c.organismo}
                       {c.plazo && ` · cierra ${c.plazo.estimado ? "hacia el " : "el "}${fecha(c.plazo.cierre, false)}`}
                       {c.plazo?.estimado && ` (presenta antes del ${fecha(c.plazo.presentar_antes_de, false)})`}
                       {c.plazas != null && ` · ${plural(c.plazas, "plaza", "plazas")}`}
@@ -99,11 +98,11 @@ const clientes = [
                   </li>
                 ))}
               </ul>
-              <p class="nota-chat">Basado en datos de la Agencia Estatal Boletín Oficial del Estado. Confirma la fecha exacta en las bases.</p>
+              <p class="muted small">Basado en datos de la Agencia Estatal Boletín Oficial del Estado. Confirma la fecha exacta en las bases.</p>
             </>
           )}
-        </div>
-      </div>
+        </dd></div>
+      </dl></div>
     </section>
 
     <section class="block">

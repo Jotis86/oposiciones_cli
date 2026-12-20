@@ -76,6 +76,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   outline-offset: 2px;
 }
 
+/* Botones y campos no heredan la letra por defecto: sin esto el navegador pone Arial. */
+button, input, select, textarea { font-family: inherit; }
 h1, h2, h3 { letter-spacing: -0.02em; line-height: 1.2; margin: 0; }
 
 .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
@@ -269,7 +271,7 @@ a.chip:hover { color: var(--ink); border-color: var(--line-strong); }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0 8px; }
 
 .block { margin: 36px 0; }
-.block h2 { font-size: 17px; font-weight: 650; margin-bottom: 12px; }
+.block h2 { font-size: 18px; font-weight: 650; margin-bottom: 12px; }
 .block p { margin: 0 0 10px; }
 .panel {
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--r);
@@ -808,48 +810,25 @@ a .g-col { cursor: pointer; }
 
 /* Usar con IA: dirección del conector con botón de copiar */
 .copiar { display: flex; align-items: center; gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 10px 10px 16px; box-shadow: var(--shadow); }
-.copiar code { flex: 1; min-width: 0; font-size: 15px; overflow-wrap: anywhere; }
-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92em; background: var(--surface-2); border-radius: 4px; padding: 1px 5px; overflow-wrap: anywhere; }
+.copiar code { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+code { font-family: inherit; font-size: inherit; background: var(--surface-2); border-radius: 4px; padding: 1px 5px; overflow-wrap: anywhere; }
 .copiar code { background: none; padding: 0; }
 
-/* ================= Página del MCP ================= */
-.lead-mcp { color: var(--muted); font-size: 16.5px; line-height: 1.6; margin: 12px 0 0; }
-.lead-mcp b { color: var(--ink); }
-.mcp-url { margin-top: var(--stack); }
-.mcp-url-label { font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--subtle); margin-bottom: 8px; }
-.mcp-url .copiar { border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); box-shadow: 0 0 0 4px var(--accent-soft), var(--shadow); }
-.mcp-url .muted.small { margin-top: 10px; }
-
+/* ================= Página del MCP (solo lo que no existe ya) ================= */
+.mcp-url-caja { border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
 .mcp-pasos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); }
 .mcp-paso { display: flex; flex-direction: column; gap: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; box-shadow: var(--shadow); }
 .mcp-paso span:last-child { color: var(--muted); font-size: 14px; }
 .mcp-paso-n { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: 14px; margin-bottom: 6px; }
 @media (max-width: 640px) { .mcp-pasos { grid-template-columns: 1fr; } }
-
-/* Ejemplo de conversación sobre las mismas 3 columnas que los pasos: la pregunta ocupa la 2.ª y
-   3.ª, la respuesta la 1.ª y 2.ª; así sus bordes caen en las líneas de las tarjetas de arriba. */
-.chat { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); }
-.burbuja { padding: 12px 16px; border-radius: 16px; font-size: 14.5px; line-height: 1.5; }
-.burbuja p { margin: 0 0 8px; }
-.burbuja p:last-child { margin-bottom: 0; }
-.burbuja.usuario { grid-column: 2 / 4; background: var(--accent); color: var(--on-accent); border-bottom-right-radius: 4px; }
-.burbuja.asistente { grid-column: 1 / 3; background: var(--surface); border: 1px solid var(--line); border-bottom-left-radius: 4px; box-shadow: var(--shadow); }
-.burbuja.asistente ul { margin: 0 0 8px; padding-left: 18px; display: grid; gap: 6px; }
-.burbuja.asistente li span { display: block; color: var(--muted); font-size: 13.5px; }
-.burbuja.asistente a:hover { color: var(--accent); }
-.nota-chat { color: var(--muted); font-size: 12.5px; }
-
-/* Todo arriba, como la tabla de asistentes; el texto baja lo justo para centrar su 1.ª línea con el icono. */
-.mcp-herramienta { align-items: start; }
-@media (min-width: 561px) { .mcp-herramienta dd { padding-top: calc((30px - 1.5em) / 2); } }
-/* Las dos tablas de la página comparten columna: los nombres caben en una línea. */
 @media (min-width: 561px) { .pagina-mcp .kv { grid-template-columns: 240px minmax(0, 1fr); } }
-.mcp-herramienta dt { display: flex; align-items: center; gap: 10px; color: var(--ink); font-weight: 600; font-size: 15px; }
-.mcp-herramienta dd { color: var(--muted); }
-.mcp-herramienta .ico { flex: none; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+.mcp-herramienta dt { display: flex; align-items: center; gap: 10px; align-self: start; }
+.mcp-herramienta .ico { flex: none; width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+.respuesta-mcp p { margin: 0 0 8px; }
+.respuesta-mcp p:last-child { margin: 8px 0 0; }
+.respuesta-mcp .bullets { margin: 0; }
+.respuesta-mcp a { color: var(--accent); }
 
 .enlace-guardadas { align-self: center; font-size: 14px; color: var(--accent); }
 .enlace-guardadas:hover { text-decoration: underline; }
 
-/* Móvil: pasos y conversación en una columna (al final para ganar a las reglas de arriba). */
-@media (max-width: 640px) { .chat { grid-template-columns: 1fr; } .burbuja.usuario, .burbuja.asistente { grid-column: 1; } }
