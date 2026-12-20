@@ -337,11 +337,17 @@ oposiciones actualizar                    # primero, datos al día
 oposiciones exportar --out web-data       # solo vigentes (~1 MB)
 oposiciones exportar --out web-data --historico --incluir-bolsas   # todo (~28 MB)
 oposiciones exportar --out web-data --requisitos  # + lo que extrae `analizar` en cada ficha
+oposiciones exportar --out web-data --solo-boe     # solo datos del BOE (lo que publica la web)
 ```
 
 La web está en [`web/`](web/README.md) (Astro): portada con buscador y mapa por comunidades,
 listado con filtros, una ficha por convocatoria, calendario mensual de cierres (con exportación
 a `.ics`), panel de datos y guardadas en el navegador.
+
+`--solo-boe` publica solo datos del BOE, que tiene licencia de reutilización clara (el PAG no
+concede licencia expresa). Las fichas del PAG con anuncio en el BOE se rehacen desde ese anuncio
+y, si sus plazas no cuadran con las del PAG (comprobación local), se exportan sin cifra; las que
+solo están en boletines autonómicos se omiten.
 
 `--requisitos` ejecuta `analizar` sobre cada ficha exportada: lee el anuncio del BOE (ya en
 caché tras `actualizar`) o descarga el PDF de las bases (se guarda 7 días). En las

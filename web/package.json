@@ -4,7 +4,7 @@
   "type": "module",
   "description": "Web estática que pinta los JSON de `oposiciones exportar`.",
   "scripts": {
-    "datos": "cd .. && ./scripts/run.sh exportar --out web/data --requisitos",
+    "datos": "cd .. && ./scripts/run.sh exportar --out web/data --requisitos --solo-boe",
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview"

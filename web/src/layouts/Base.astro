@@ -1,6 +1,6 @@
 ---
 import "../styles/global.css";
-import { datos } from "../lib/datos";
+import { datos, origen } from "../lib/datos";
 import { fecha, url } from "../lib/formato";
 import Icono from "../components/Icono.astro";
 
@@ -29,7 +29,7 @@ const nav = [
     <title>{seccion === "inicio" ? "Oposiciones abiertas" : `${title} · Oposiciones abiertas`}</title>
     <meta
       name="description"
-      content={description ?? "Todas las oposiciones con el plazo abierto en España, a partir del BOE y del Punto de Acceso General."}
+      content={description ?? `Todas las oposiciones con el plazo abierto en España, a partir de los anuncios ${origen().de}.`}
     />
     <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0b0c0f" media="(prefers-color-scheme: dark)" />

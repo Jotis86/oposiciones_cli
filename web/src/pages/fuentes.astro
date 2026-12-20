@@ -1,7 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
 import Migas from "../components/Migas.astro";
-import { datos } from "../lib/datos";
+import { conPag, datos } from "../lib/datos";
 import { fecha, numero, url } from "../lib/formato";
 
 const { meta } = datos();
@@ -15,12 +15,26 @@ const { meta } = datos();
 
     <section class="block">
       <h2>De dónde salen los datos</h2>
-      <p>Cada día se leen dos fuentes oficiales:</p>
-      <ul class="bullets">
-        <li><b>BOE</b>: todas las convocatorias publicadas, incluidas las de ayuntamientos y diputaciones, que por ley se anuncian ahí.</li>
-        <li><b>Punto de Acceso General</b>: añade datos estructurados (grupo, titulación, plazas por turno) y convocatorias que no pasan por el BOE.</li>
-      </ul>
-      <p class="muted">No está lo que solo se publica en boletines provinciales o webs municipales, como muchas bolsas de empleo temporal.</p>
+      {
+        conPag() ? (
+          <>
+            <p>Cada día se leen dos fuentes oficiales:</p>
+            <ul class="bullets">
+              <li><b>BOE</b>: todas las convocatorias publicadas, incluidas las de ayuntamientos y diputaciones, que por ley se anuncian ahí.</li>
+              <li><b>Punto de Acceso General</b>: añade datos estructurados (grupo, titulación, plazas por turno) y convocatorias que no pasan por el BOE.</li>
+            </ul>
+          </>
+        ) : (
+          <>
+            <p>
+              Cada día se lee el <b>Boletín Oficial del Estado</b>: todas las convocatorias que se
+              publican en él, incluidas las de ayuntamientos y diputaciones, que por ley se anuncian
+              ahí. Cada ficha se construye a partir de su anuncio.
+            </p>
+            <p class="muted">No están las convocatorias que solo se publican en boletines autonómicos o provinciales sin anuncio en el BOE (algunas de comunidades autónomas), ni la mayoría de bolsas de empleo temporal.</p>
+          </>
+        )
+      }
     </section>
 
     <section class="block">
@@ -38,7 +52,7 @@ const { meta } = datos();
       <div class="panel"><dl style="margin:0">
         <div class="kv"><dt>Fuentes descargadas</dt><dd>{fecha(meta.indice_actualizado)}</dd></div>
         {meta.cobertura_boe && <div class="kv"><dt>BOE revisado</dt><dd>desde el {fecha(meta.cobertura_boe.boe_desde)} ({meta.cobertura_boe.boe_dias} días)</dd></div>}
-        <div class="kv"><dt>Convocatorias</dt><dd>{numero(meta.totales.convocatorias)}: {numero(meta.totales.por_fuente.BOE)} del BOE y {numero(meta.totales.por_fuente.PAG)} del PAG</dd></div>
+        <div class="kv"><dt>Convocatorias</dt><dd>{conPag() ? `${numero(meta.totales.convocatorias)}: ${numero(meta.totales.por_fuente.BOE)} del BOE y ${numero(meta.totales.por_fuente.PAG)} del PAG` : `${numero(meta.totales.convocatorias)}, todas del BOE`}</dd></div>
       </dl></div>
       <p class="muted small" style="margin-top:12px">{meta.atribucion.map((a, i) => (<>{i > 0 && ". "}<a href={a.url} rel="noopener" style="text-decoration:underline">{a.cita}</a></>))}. Condiciones y límites en el <a href={url("aviso-legal/")} style="text-decoration:underline">aviso legal</a>.</p>
     </section>

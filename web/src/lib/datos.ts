@@ -90,7 +90,7 @@ export interface Meta {
   schema_version: number;
   indice_actualizado: string | null;
   estados_a_fecha: string;
-  seleccion: { solo_vigentes: boolean; incluye_bolsas: boolean; requisitos: boolean };
+  seleccion: { solo_vigentes: boolean; incluye_bolsas: boolean; requisitos: boolean; fuentes?: string[] };
   totales: {
     convocatorias: number;
     por_fuente: Record<string, number>;
@@ -154,4 +154,16 @@ export function vigentes(): Convocatoria[] {
         (b.plazas ?? 0) - (a.plazas ?? 0) ||
         a.referencia.localeCompare(b.referencia),
     );
+}
+
+/** ¿Los datos publicados incluyen el Punto de Acceso General? (exportar sin --solo-boe) */
+export function conPag(): boolean {
+  return (datos().meta.seleccion.fuentes ?? ["BOE", "PAG"]).includes("PAG");
+}
+
+/** Nombre de las fuentes publicadas, para «publicadas en …» y «a partir de los anuncios de …». */
+export function origen(): { en: string; de: string } {
+  return conPag()
+    ? { en: "en el BOE y en el Punto de Acceso General", de: "del BOE y del Punto de Acceso General" }
+    : { en: "en el Boletín Oficial del Estado (BOE)", de: "del Boletín Oficial del Estado (BOE)" };
 }

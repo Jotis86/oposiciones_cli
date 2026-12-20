@@ -1,12 +1,15 @@
 ---
 import Base from "../layouts/Base.astro";
 import Migas from "../components/Migas.astro";
-import { datos } from "../lib/datos";
+import { conPag, datos } from "../lib/datos";
 import { fecha, url } from "../lib/formato";
 
 const { meta } = datos();
 const boe = meta.atribucion.find((a) => a.nombre.includes("BOE"))!;
 const pag = meta.atribucion.find((a) => a.nombre.includes("PAG"));
+const ajenos = conPag()
+  ? "la Agencia Estatal Boletín Oficial del Estado ni con el Ministerio para la Transformación Digital y de la Función Pública, que no participan en ella, ni la patrocinan ni la respaldan"
+  : "la Agencia Estatal Boletín Oficial del Estado, que no participa en ella, ni la patrocina ni la respalda";
 ---
 
 <Base title="Aviso legal y privacidad" seccion="fuentes" description="Qué es esta web, de dónde salen los datos, sus límites y qué se guarda en tu navegador.">
@@ -22,9 +25,7 @@ const pag = meta.atribucion.find((a) => a.nombre.includes("PAG"));
       </p>
       <div class="callout">
         <span>
-          <b>No es una web oficial.</b> No pertenece a ninguna administración ni tiene relación con la
-          Agencia Estatal Boletín Oficial del Estado ni con el Ministerio para la Transformación Digital
-          y de la Función Pública, que no participan en ella, ni la patrocinan ni la respaldan.
+          <b>No es una web oficial.</b> No pertenece a ninguna administración ni tiene relación con {ajenos}.
         </span>
       </div>
     </section>
@@ -60,7 +61,7 @@ const pag = meta.atribucion.find((a) => a.nombre.includes("PAG"));
     <section class="block">
       <h2>Qué se ha cambiado respecto al original</h2>
       <p>
-        Los datos <b>no se publican tal cual</b>: se extraen de los anuncios y del buscador de forma
+        Los datos <b>no se publican tal cual</b>: se extraen de {conPag() ? "los anuncios y del buscador" : "los anuncios del BOE"} de forma
         automática y se reorganizan en fichas. Son adaptaciones, y se marcan así:
       </p>
       <ul class="bullets">
@@ -80,7 +81,12 @@ const pag = meta.atribucion.find((a) => a.nombre.includes("PAG"));
         que prevalecen sobre lo que se muestra aquí. Esta web no se hace responsable de las decisiones
         tomadas a partir de sus datos ni de la disponibilidad de las fuentes.
       </p>
-      <p>No incluye todo: lo que solo se publica en boletines provinciales o en webs municipales (como muchas bolsas de empleo temporal) puede no aparecer.</p>
+      <p>
+        No incluye todo: pueden faltar {conPag()
+          ? "las convocatorias que solo se publican en boletines provinciales o en webs municipales"
+          : "las convocatorias que solo se publican en boletines autonómicos o provinciales, sin anuncio en el BOE,"}{" "}
+        y muchas bolsas de empleo temporal.
+      </p>
     </section>
 
     <section class="block">
