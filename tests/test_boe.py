@@ -79,3 +79,17 @@ def test_plazas_escritas_con_palabras():
 
     texto = "Convocar pruebas selectivas para la cobertura de nueve plazas de Personal Técnico."
     assert bc._total_plazas(texto) == 9
+
+
+def test_grupos_de_tablas():
+    from oposiciones.providers import boe_convocatorias as bc
+
+    tablas = [
+        {"titulo": "", "contexto": "", "cabecera": ["Cuerpo/Escala", "Subgrupo", "Anexo"],
+         "filas": [["Cuerpo General Auxiliar", "C2", "I"], ["Cuerpo General Auxiliar", "C2", "II"],
+                   ["Cuerpo General Administrativo", "C1", "III"], ["Cuerpo de Gestión", "A2", "VII"],
+                   ["Nota", "ver anexo", ""]]},
+        {"titulo": "", "contexto": "", "cabecera": ["Acceso general", "Total"], "filas": [["5", "5"]]},
+    ]
+    assert bc.grupos_de_tablas(tablas) == ["C2", "C1", "A2"]
+    assert bc.grupos_de_tablas([]) == []

@@ -304,7 +304,7 @@ def test_solo_boe(monkeypatch, tmp_path):
     assert rehecha["fuente"] == "BOE" and rehecha["diario"] == "BOE"
     assert rehecha["cierre"] == "2027-01-07" and rehecha["cierre_estimado"] is True
     assert resumen == {"boe": 1, "rehechas": 1, "sin_boe": 1, "cerradas_segun_boe": 0, "fallos": 1,
-                       "plazas_ocultas": 0}
+                       "plazas_ocultas": 0, "grupos_ocultos": 0}
     assert any("sin anuncio en el BOE" in w for w in state.warnings)
 
     # Si con los datos del BOE ya no está vigente, no se publica.
@@ -347,3 +347,33 @@ def test_solo_boe_oculta_plazas_que_no_cuadran(monkeypatch, tmp_path):
     fichas, resumen = exportar.solo_boe(state, [otra], base)
     assert fichas[0]["plazas"]["convocadas"] is None and resumen["plazas_ocultas"] == 1
     assert any("sin número de plazas" in w for w in state.warnings)
+
+
+def test_solo_boe_oculta_el_grupo_que_no_cuadra(monkeypatch, tmp_path):
+    from pathlib import Path
+
+    from oposiciones.cache import Cache
+    from oposiciones.commands import exportar
+    from oposiciones.providers import boe
+    from oposiciones.runtime import State
+
+    documento = boe.parse_document(
+        (Path(__file__).parent / "fixtures" / "boe_document.xml").read_bytes()
+    )
+    monkeypatch.setattr(exportar.boe, "fetch_document", lambda f, b: documento)
+    monkeypatch.setattr(
+        exportar.boe_convocatorias, "grupos_de_tablas", lambda tablas: ["A2"]
+    )
+    state = State(cache=Cache(tmp_path / "cache"), data_dir=tmp_path / "data")
+    base = date(2026, 12, 10)
+    pag = {"referencia": "1", "boe_id": "BOE-A-2026-25516", "grupo_codigo": "A1"}
+    fichas, resumen = exportar.solo_boe(state, [pag], base)
+    assert resumen["grupos_ocultos"] == 1
+    assert fichas[0]["grupo_codigo"] is None and fichas[0]["grupo"] == ""
+    assert "grupos" not in (fichas[0].get("raw") or {})
+    assert any("sin grupo" in w for w in state.warnings)
+
+    # Si coincide, se conserva.
+    state.warnings.clear()
+    fichas, resumen = exportar.solo_boe(state, [{**pag, "grupo_codigo": "A2"}], base)
+    assert resumen["grupos_ocultos"] == 0 and fichas[0]["grupo_codigo"] == "A2"
