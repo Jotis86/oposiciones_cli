@@ -70,7 +70,7 @@ const diario = c.diario ? (/^boe$/i.test(c.diario) ? "el BOE" : titulo(c.diario)
 ---
 
 <Base title={nombre} description={`${nombre} · ${c.organismo ?? ""}. Plazo, plazas y requisitos.`}>
-  <div class="wrap-narrow">
+  <div class="wrap">
     <Migas pasos={[{ texto: "Convocatorias", href: url("convocatorias/") }, { texto: dondeValor }]} />
 
     <header class="detail-head">
