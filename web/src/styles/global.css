@@ -772,3 +772,5 @@ a .g-col { cursor: pointer; }
   .grid-2 .row-side .side-meta { flex-direction: row; }
   .grid-2 .row-side .side-meta span + span::before { content: "·"; }
 }
+/* "Varios grupos" en el anillo de estudios: neutro, distinto de "Sin dato". */
+.ordv { --c: var(--subtle); }

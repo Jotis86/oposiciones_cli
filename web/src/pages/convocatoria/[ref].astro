@@ -4,7 +4,7 @@ import Cierre from "../../components/Cierre.astro";
 import Migas from "../../components/Migas.astro";
 import Icono from "../../components/Icono.astro";
 import { datos, type Convocatoria } from "../../lib/datos";
-import { GRUPOS, ORIGEN_GRUPO, ambito, ambitoInfo, comunidad, diasEntre, fecha, frase, lugar, numero, provincia, textoMargen, titulo, url } from "../../lib/formato";
+import { GRUPOS, ORIGEN_GRUPO, ambito, ambitoInfo, comunidad, diasEntre, fecha, frase, lugar, numero, plural, provincia, textoMargen, titulo, url } from "../../lib/formato";
 
 export function getStaticPaths() {
   return datos().convocatorias.map((c) => ({ params: { ref: c.referencia }, props: { c } }));
@@ -176,9 +176,9 @@ const diario = c.diario ? (/^boe$/i.test(c.diario) ? "el BOE" : titulo(c.diario)
               <div class="kv">
                 <dt>Temario</dt>
                 <dd>
-                  {a.temario.temas ? `${a.temario.temas} temas` : `Entre ${a.temario.rango![0]} y ${a.temario.rango![1]} temas`}
+                  {a.temario.temas ? plural(a.temario.temas, "tema", "temas") : `Entre ${a.temario.rango![0]} y ${a.temario.rango![1]} temas`}
                   {a.temario.bloques && a.temario.bloques.length > 1 && (
-                    <ul class="bullets small">{a.temario.bloques.map((bl) => <li>{bl.titulo ? frase(bl.titulo) : "Bloque"}: {bl.temas} temas</li>)}</ul>
+                    <ul class="bullets small">{a.temario.bloques.map((bl) => <li>{bl.titulo ? frase(bl.titulo) : "Bloque"}: {plural(bl.temas, "tema", "temas")}</li>)}</ul>
                   )}
                 </dd>
               </div>

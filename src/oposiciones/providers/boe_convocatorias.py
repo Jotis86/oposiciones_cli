@@ -554,6 +554,26 @@ def _grupos_del_anuncio(extraido: dict[str, Any]) -> list[str]:
     return grupos
 
 
+_CODIGO_GRUPO = re.compile(r"^(A1|A2|B|C1|C2)$")
+
+
+def grupos_de_tablas(tablas: list[dict[str, Any]]) -> list[str]:
+    """Grupos de las columnas "Subgrupo"/"Grupo" de las tablas del anuncio (resoluciones con
+    varios cuerpos: "Cuerpo/Escala | Subgrupo | Anexo"). Solo celdas que son un código."""
+    grupos: list[str] = []
+    for tabla in tablas:
+        cabecera = [norm(c) for c in tabla.get("cabecera") or []]
+        for col, nombre in enumerate(cabecera):
+            if nombre not in ("subgrupo", "grupo", "subgrupo de titulacion", "grupo/subgrupo"):
+                continue
+            for fila in tabla.get("filas") or []:
+                if len(fila) > col:
+                    codigo = fila[col].strip().upper()
+                    if _CODIGO_GRUPO.match(codigo) and codigo not in grupos:
+                        grupos.append(codigo)
+    return grupos
+
+
 def registro(item: dict[str, Any], documento: dict[str, Any], publicado: date) -> dict[str, Any]:
     """Ficha con la forma de las del PAG a partir de un anuncio del BOE y su texto."""
     texto = documento.get("texto") or ""
@@ -627,6 +647,11 @@ def registro(item: dict[str, Any], documento: dict[str, Any], publicado: date) -
             })
 
     del_anuncio = _grupos_del_anuncio(extraido)
+    # Los grupos de una tabla "Subgrupo" completan (o corrigen) el del texto: una resolución
+    # con varios cuerpos nombra en el texto solo uno ("subgrupo C2") y el resto va en la tabla.
+    for codigo in grupos_de_tablas(documento.get("tablas") or []):
+        if codigo not in del_anuncio:
+            del_anuncio.append(codigo)
     grupo: str | None = None
     grupo_texto = ""
     raw_grupo: dict[str, Any] = {}

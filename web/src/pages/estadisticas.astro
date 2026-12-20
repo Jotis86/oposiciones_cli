@@ -7,7 +7,7 @@ import Columnas from "../components/graficos/Columnas.astro";
 import Anillo from "../components/graficos/Anillo.astro";
 import Mosaico from "../components/graficos/Mosaico.astro";
 import { datos, vigentes, type Convocatoria } from "../lib/datos";
-import { AMBITOS, BUSQUEDAS, GRUPOS, ambito, diasEntre, fecha, normalizar, numero, tokens, url } from "../lib/formato";
+import { AMBITOS, BUSQUEDAS, GRUPOS, ambito, diasEntre, fecha, normalizar, numero, plural, tokens, url } from "../lib/formato";
 
 const { meta } = datos();
 const hoy = meta.estados_a_fecha;
@@ -61,17 +61,25 @@ const puestos = BUSQUEDAS.map((b) => {
   .sort((a, b) => b.n - a.n)
   .slice(0, 8);
 
-// ---- ¿Qué estudios? Plazas por titulación mínima (escala ordenada) ----
+// ---- ¿Qué estudios? Convocatorias por titulación mínima (escala ordenada) ----
+// Se cuentan convocatorias, no plazas: una sola oferta con miles de plazas de varios grupos
+// taparía el resto. Las que convocan cuerpos de varios grupos van en su propia categoría.
 const ORDEN = ["SIN", "C2", "C1", "A2", "A1"];
 const NOMBRES: Record<string, string> = { SIN: "Sin titulación", C2: "ESO", C1: "Bachillerato o FP", A2: "Grado (A2)", A1: "Grado (A1)" };
+const variosGrupos = (c: Convocatoria) => !c.grupo_codigo && (c.grupos?.length ?? 0) > 1;
+const resumenEstudios = (sel: Convocatoria[]) => `${plural(sel.reduce((t, c) => t + (c.plazas ?? 0), 0), "plaza", "plazas")}`;
 const estudios = [
   ...ORDEN.map((g, i) => {
     const sel = abiertas.filter((c) => c.grupo_codigo === g);
-    return { nombre: NOMBRES[g], valor: sel.reduce((t, c) => t + (c.plazas ?? 0), 0), clase: `ord${i + 1}`, href: url(`convocatorias/?grupo=${g}`), detalle: `${numero(sel.length)} convocatorias` };
+    return { nombre: NOMBRES[g], valor: sel.length, clase: `ord${i + 1}`, href: url(`convocatorias/?grupo=${g}`), detalle: resumenEstudios(sel) };
   }),
   (() => {
-    const sel = abiertas.filter((c) => !c.grupo_codigo || !GRUPOS[c.grupo_codigo]);
-    return { nombre: "Sin dato", valor: sel.reduce((t, c) => t + (c.plazas ?? 0), 0), clase: "ord0", href: undefined, detalle: `${numero(sel.length)} convocatorias` };
+    const sel = abiertas.filter(variosGrupos);
+    return { nombre: "Varios grupos", valor: sel.length, clase: "ordv", href: undefined, detalle: resumenEstudios(sel) };
+  })(),
+  (() => {
+    const sel = abiertas.filter((c) => !variosGrupos(c) && (!c.grupo_codigo || !GRUPOS[c.grupo_codigo]));
+    return { nombre: "Sin dato", valor: sel.length, clase: "ord0", href: undefined, detalle: resumenEstudios(sel) };
   })(),
 ].filter((s) => s.valor > 0);
 
@@ -93,8 +101,8 @@ const claseDe = (amb: Map<string, number>) => {
 };
 const resto = organismos.slice(TOP);
 const nodos = [
-  ...organismos.slice(0, TOP).map(([nombre, o]) => ({ nombre, valor: o.plazas, clase: claseDe(o.ambitos), detalle: `${numero(o.n)} convocatorias` })),
-  { nombre: `Otros ${numero(resto.length)} organismos`, valor: resto.reduce((t, [, o]) => t + o.plazas, 0), clase: "amb-otro", detalle: `${numero(resto.reduce((t, [, o]) => t + o.n, 0))} convocatorias` },
+  ...organismos.slice(0, TOP).map(([nombre, o]) => ({ nombre, valor: o.plazas, clase: claseDe(o.ambitos), detalle: plural(o.n, "convocatoria", "convocatorias") })),
+  { nombre: `Otros ${numero(resto.length)} organismos`, valor: resto.reduce((t, [, o]) => t + o.plazas, 0), clase: "amb-otro", detalle: plural(resto.reduce((t, [, o]) => t + o.n, 0), "convocatoria", "convocatorias") },
 ].filter((n) => n.valor > 0);
 const topPlazas = organismos[0];
 const cuota = topPlazas ? Math.round((topPlazas[1].plazas / Math.max(1, plazas)) * 100) : 0;
@@ -139,8 +147,8 @@ const cuota = topPlazas ? Math.round((topPlazas[1].plazas / Math.max(1, plazas))
       </section>
       <section class="card">
         <h2>¿Qué estudios piden?</h2>
-        <p class="card-sub">Plazas según la titulación mínima del grupo. Orientativo.</p>
-        <Anillo segmentos={estudios} centro={{ valor: numero(plazas), texto: "plazas" }} />
+        <p class="card-sub">Convocatorias según la titulación mínima del grupo. Orientativo.</p>
+        <Anillo segmentos={estudios} centro={{ valor: numero(abiertas.length), texto: "convocatorias" }} />
       </section>
       <section class="card card-ancha">
         <h2>¿Quién convoca?</h2>

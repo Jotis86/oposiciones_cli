@@ -8,7 +8,7 @@ import { geoConicConformal, geoPath, type GeoPermissibleObjects } from "d3-geo";
 import { feature } from "topojson-client";
 import type { FeatureCollection, Geometry } from "geojson";
 import type { Convocatoria } from "../lib/datos";
-import { cuando, diasEntre, enlaceFicha, fecha, frase, margen, numero, url } from "../lib/formato";
+import { cuando, diasEntre, enlaceFicha, fecha, frase, margen, numero, plural, url } from "../lib/formato";
 
 interface Props {
   lista: Convocatoria[];
@@ -124,7 +124,7 @@ const inicial = panelDatos[""] as ReturnType<typeof resumen> & { nombre: string;
             href={url(`convocatorias/?comunidad=${encodeURIComponent(r.clave)}`)}
             class={`region s${r.s}`}
             data-clave={r.clave}
-            aria-label={`${r.nombre}: ${numero(r.n)} convocatorias`}
+            aria-label={`${r.nombre}: ${plural(r.n, "convocatoria", "convocatorias")}`}
           >
             <path d={r.d} />
             {(r.id === "18" || r.id === "19") && (

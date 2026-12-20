@@ -76,11 +76,12 @@ def solo_boe(
     salida: list[dict[str, Any]] = []
     vistos: set[str] = set()
     resumen = {"boe": 0, "rehechas": 0, "sin_boe": 0, "cerradas_segun_boe": 0, "fallos": 0,
-               "plazas_ocultas": 0}
+               "plazas_ocultas": 0, "grupos_ocultos": 0}
     # Plazas del PAG por anuncio del BOE: solo para comprobar las fichas rehechas (uso privado
     # en este equipo); no se publican.
     # Si alguna ficha del PAG de ese anuncio no da el dato, no hay con qué comparar (None).
     plazas_pag: dict[str, int | None] = {}
+    grupos_pag: dict[str, set[str | None]] = {}
     for record in records:
         if not str(record.get("referencia") or "").startswith("BOE-") and record.get("boe_id"):
             valor = (record.get("plazas") or {}).get("convocadas")
@@ -88,6 +89,7 @@ def solo_boe(
             plazas_pag[record["boe_id"]] = (
                 None if valor is None or previo is None else previo + valor
             )
+            grupos_pag.setdefault(record["boe_id"], set()).add(record.get("grupo_codigo"))
     for record in records:
         if str(record.get("referencia") or "").startswith("BOE-"):
             salida.append(record)
@@ -128,6 +130,17 @@ def solo_boe(
         if convocadas is not None and plazas_pag.get(boe_id) not in (None, convocadas):
             nuevo["plazas"]["convocadas"] = None
             resumen["plazas_ocultas"] += 1
+        # Lo mismo con el grupo: si el del anuncio no coincide con los del PAG, sin grupo.
+        del_pag = grupos_pag.get(boe_id, set()) - {None}
+        nuestros = set((nuevo.get("raw") or {}).get("grupos") or []) or (
+            {nuevo["grupo_codigo"]} if nuevo.get("grupo_codigo") else set()
+        )
+        if nuestros and del_pag and nuestros != del_pag:
+            nuevo["grupo_codigo"] = None
+            nuevo["grupo"] = ""
+            for clave in ("grupos", "grupo_origen", "grupo_evidencia", "grupo_incompleto"):
+                (nuevo.get("raw") or {}).pop(clave, None)
+            resumen["grupos_ocultos"] += 1
         refresh_states(nuevo, base)
         if not _vigente(nuevo, base):
             resumen["cerradas_segun_boe"] += 1
@@ -146,6 +159,10 @@ def solo_boe(
         state.warnings.append(
             f"solo BOE: {resumen['plazas_ocultas']} fichas sin número de plazas (el anuncio no "
             "permite sumarlas con seguridad)"
+        )
+    if resumen["grupos_ocultos"]:
+        state.warnings.append(
+            f"solo BOE: {resumen['grupos_ocultos']} fichas sin grupo (el del anuncio no cuadra)"
         )
     if resumen["fallos"]:
         state.warnings.append(f"solo BOE: {resumen['fallos']} anuncios no se pudieron rehacer")
