@@ -776,3 +776,13 @@ a .g-col { cursor: pointer; }
 }
 /* "Varios grupos" en el anillo de estudios: neutro, distinto de "Sin dato". */
 .ordv { --c: var(--subtle); }
+/* Pantallas muy estrechas (320–340 px): el menú cabe entero, sin desplazar. */
+@media (max-width: 340px) {
+  .nav a { font-size: 12.5px; padding: 6px 2.5px; }
+  .nav { margin-left: -2.5px; width: calc(100% + 5px); }
+}
+/* El texto del primer enlace del menú empieza en la misma línea que el logo y el contenido:
+   el margen negativo del menú es igual al relleno lateral de sus enlaces. */
+@media (max-width: 640px) { .nav { margin-left: -6px; width: calc(100% + 6px); } }
+@media (max-width: 400px) { .nav { margin-left: -5px; width: calc(100% + 5px); } }
+@media (max-width: 340px) { .nav { margin-left: -2.5px; width: calc(100% + 2.5px); } }
