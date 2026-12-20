@@ -103,9 +103,14 @@ const nav = [
         const [y, m, d] = (el.dataset.cierre || "").split("-").map(Number);
         if (!y) continue;
         const dias = Math.round((Date.UTC(y, m - 1, d) - base) / 86400000);
-        el.dataset.nivel = dias < 0 ? "cerrado" : dias <= 2 ? "urgente" : dias <= 7 ? "pronto" : "normal";
+        // Estimadas: la urgencia lleva un día de margen y el texto no es una cuenta atrás.
+        const estimado = el.dataset.estimado === "1";
+        const n = estimado ? dias - 1 : dias;
+        el.dataset.nivel = dias < 0 ? "cerrado" : n <= 2 ? "urgente" : n <= 7 ? "pronto" : "normal";
         const rel = el.querySelector<HTMLElement>(".rel");
-        if (rel) {
+        if (rel && estimado) {
+          if (dias < 0) rel.textContent = "Plazo cerrado";
+        } else if (rel) {
           const prefijo = el.dataset.prefijo ?? "";
           rel.textContent =
             dias < 0 ? "Plazo cerrado" : prefijo + (dias === 0 ? "hoy" : dias === 1 ? "mañana" : `en ${dias} días`);

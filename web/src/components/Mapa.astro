@@ -8,7 +8,7 @@ import { geoConicConformal, geoPath, type GeoPermissibleObjects } from "d3-geo";
 import { feature } from "topojson-client";
 import type { FeatureCollection, Geometry } from "geojson";
 import type { Convocatoria } from "../lib/datos";
-import { cuando, diasEntre, enlaceFicha, frase, numero, url } from "../lib/formato";
+import { cuando, diasEntre, enlaceFicha, fecha, frase, margen, numero, url } from "../lib/formato";
 
 interface Props {
   lista: Convocatoria[];
@@ -67,8 +67,9 @@ const resumen = (sel: Convocatoria[]) => ({
   top: sel.filter(abiertasHoy).slice(0, 3).map((c) => ({
     t: frase(c.titulo) || c.referencia,
     o: c.organismo ?? "",
-    d: cuando(diasEntre(hoy, c.cierre!)),
-    u: diasEntre(hoy, c.cierre!) <= 2,
+    // Estimadas: sin cuenta atrás exacta y con un día de margen para la urgencia.
+    d: c.cierre_estimado ? `hacia el ${fecha(c.cierre!, false)}` : cuando(diasEntre(hoy, c.cierre!)),
+    u: diasEntre(hoy, c.cierre_estimado ? margen(c.cierre!) : c.cierre!) <= 2,
     h: enlaceFicha(c.referencia),
   })),
 });

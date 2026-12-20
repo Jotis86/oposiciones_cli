@@ -53,8 +53,14 @@ import { url } from "../lib/formato";
           if (f.cierre) {
             const [y, m, d] = f.cierre.split("-").map(Number);
             const dias = Math.round((Date.UTC(y, m - 1, d) - base) / 86400000);
-            dl.dataset.nivel = dias < 0 ? "cerrado" : dias <= 2 ? "urgente" : dias <= 7 ? "pronto" : "normal";
-            dl.append(el("span", "rel", dias < 0 ? "Plazo cerrado" : "Cierra " + (dias === 0 ? "hoy" : dias === 1 ? "mañana" : `en ${dias} días`)));
+            // Estimadas: sin cuenta atrás exacta y con un día de margen, como en el resto de la web.
+            const n = f.cierre_estimado ? dias - 1 : dias;
+            dl.dataset.nivel = dias < 0 ? "cerrado" : n <= 2 ? "urgente" : n <= 7 ? "pronto" : "normal";
+            const MESC = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"];
+            if (f.cierre_estimado) dl.classList.add("estimado");
+            dl.append(el("span", "rel", dias < 0 ? "Plazo cerrado"
+              : f.cierre_estimado ? `Cierra hacia el ${d} ${MESC[m - 1]}`
+              : "Cierra " + (dias === 0 ? "hoy" : dias === 1 ? "mañana" : `en ${dias} días`)));
           } else {
             dl.dataset.nivel = "cerrado";
             dl.append(el("span", "rel", "Plazo sin fecha"));
@@ -63,7 +69,13 @@ import { url } from "../lib/formato";
           if (f.cierre) {
             const [yy, mm, dd] = f.cierre.split("-").map(Number);
             const MES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"];
-            meta.append(el("span", "", `${dd} ${MES[mm - 1]}${f.cierre_estimado ? " aprox." : ""}`));
+            if (f.cierre_estimado) {
+              const mg = new Date(Date.UTC(yy, mm - 1, dd) - 86400000);
+              const quedan = Math.round((mg.getTime() - base) / 86400000);
+              meta.append(el("span", "", quedan <= 0 ? "Presenta cuanto antes" : `Presenta antes del ${mg.getUTCDate()} ${MES[mg.getUTCMonth()]}`));
+            } else {
+              meta.append(el("span", "", `${dd} ${MES[mm - 1]}`));
+            }
           }
           meta.append(el("span", "plazas", f.plazas != null ? `${f.plazas} ${f.plazas === 1 ? "plaza" : "plazas"}` : "Plazas sin dato"));
           der.append(dl, meta);

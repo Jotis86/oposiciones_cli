@@ -198,3 +198,17 @@ export const AMBITOS: Record<string, { clase: string; icono: string; corto: stri
 export function ambitoInfo(valor: string | null | undefined) {
   return (valor && AMBITOS[valor]) || { clase: "amb-otro", icono: "local", corto: "Sin dato" };
 }
+
+/** Día anterior: margen de seguridad para las fechas de cierre estimadas (pueden fallar ±1 día). */
+export function margen(iso: string): string {
+  const d = new Date(`${iso.slice(0, 10)}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Texto del margen para una fecha estimada, visto desde ``hoy``. */
+export function textoMargen(cierre: string, hoy: string): string {
+  const m = margen(cierre);
+  if (diasEntre(hoy, m) <= 0) return "Presenta cuanto antes";
+  return `Presenta antes del ${fecha(m, false)}`;
+}

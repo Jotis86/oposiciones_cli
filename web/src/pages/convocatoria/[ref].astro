@@ -4,7 +4,7 @@ import Cierre from "../../components/Cierre.astro";
 import Migas from "../../components/Migas.astro";
 import Icono from "../../components/Icono.astro";
 import { datos, type Convocatoria } from "../../lib/datos";
-import { GRUPOS, ORIGEN_GRUPO, ambito, ambitoInfo, comunidad, diasEntre, fecha, frase, lugar, numero, provincia, titulo, url } from "../../lib/formato";
+import { GRUPOS, ORIGEN_GRUPO, ambito, ambitoInfo, comunidad, diasEntre, fecha, frase, lugar, numero, provincia, textoMargen, titulo, url } from "../../lib/formato";
 
 export function getStaticPaths() {
   return datos().convocatorias.map((c) => ({ params: { ref: c.referencia }, props: { c } }));
@@ -89,8 +89,8 @@ const diario = c.diario ? (/^boe$/i.test(c.diario) ? "el BOE" : titulo(c.diario)
     <section class="facts" aria-label="Resumen">
       <div class="fact">
         <div class="fact-label"><Icono nombre="reloj" size={14} />Plazo</div>
-        <div class="fact-value"><Cierre cierre={c.cierre} conFecha={false} /></div>
-        <div class="fact-note">{c.cierre ? `${fecha(c.cierre)}${c.cierre_estimado ? " · estimado" : ""}` : "Consulta el anuncio"}</div>
+        <div class="fact-value"><Cierre cierre={c.cierre} estimado={c.cierre_estimado} conFecha={false} prefijoEstimado="Hacia el " /></div>
+        <div class="fact-note">{c.cierre ? (c.cierre_estimado ? `Estimado. ${textoMargen(c.cierre, hoy)}` : fecha(c.cierre)) : "Consulta el anuncio"}</div>
       </div>
       <div class="fact">
         <div class="fact-label"><Icono nombre="personas" size={14} />Plazas</div>
@@ -121,7 +121,7 @@ const diario = c.diario ? (/^boe$/i.test(c.diario) ? "el BOE" : titulo(c.diario)
           <div class="timeline-labels">
             <span>Abrió el <b>{fecha(vigente.inicio, false)}</b></span>
             <span>Han pasado {pasado} de {tramo} días</span>
-            <span>Cierra el <b>{fecha(vigente.fin, false)}</b></span>
+            <span>{c.cierre_estimado ? "Cierra hacia el" : "Cierra el"} <b>{fecha(vigente.fin, false)}</b></span>
           </div>
         </div>
       )
@@ -143,7 +143,7 @@ const diario = c.diario ? (/^boe$/i.test(c.diario) ? "el BOE" : titulo(c.diario)
       c.cierre_estimado && (
         <div class="callout">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16h.01" /></svg>
-          <span>El anuncio da el plazo en días hábiles. La fecha está calculada desde la publicación, sin festivos autonómicos ni locales: confírmala en las bases.</span>
+          <span>La fecha de cierre es una <b>estimación</b>: el anuncio da el plazo en días y la fecha se calcula desde la publicación, por lo que puede variar un día (no descuenta festivos autonómicos ni locales). {textoMargen(c.cierre!, hoy)} o confirma la fecha exacta en las bases.</span>
         </div>
       )
     }

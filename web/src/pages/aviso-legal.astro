@@ -6,7 +6,7 @@ import { fecha, url } from "../lib/formato";
 
 const { meta } = datos();
 const boe = meta.atribucion.find((a) => a.nombre.includes("BOE"))!;
-const pag = meta.atribucion.find((a) => a.nombre.includes("PAG"))!;
+const pag = meta.atribucion.find((a) => a.nombre.includes("PAG"));
 ---
 
 <Base title="Aviso legal y privacidad" seccion="fuentes" description="Qué es esta web, de dónde salen los datos, sus límites y qué se guarda en tu navegador.">
@@ -40,6 +40,7 @@ const pag = meta.atribucion.find((a) => a.nombre.includes("PAG"))!;
             (licencia tipo aprobada por Resolución de 27 de junio de 2024).
           </dd>
         </div>
+        {pag && (
         <div class="kv">
           <dt>Punto de Acceso General</dt>
           <dd>
@@ -48,6 +49,7 @@ const pag = meta.atribucion.find((a) => a.nombre.includes("PAG"))!;
             y cada convocatoria enlaza a su página oficial.
           </dd>
         </div>
+        )}
         <div class="kv">
           <dt>Última actualización</dt>
           <dd>{fecha(meta.indice_actualizado)}</dd>

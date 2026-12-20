@@ -1,6 +1,7 @@
 ---
 import type { Convocatoria } from "../lib/datos";
-import { ambitoInfo, enlaceFicha, fecha, frase, GRUPOS, lugar, normalizar, plural } from "../lib/formato";
+import { datos } from "../lib/datos";
+import { ambitoInfo, enlaceFicha, fecha, frase, GRUPOS, lugar, normalizar, plural, textoMargen } from "../lib/formato";
 import Cierre from "./Cierre.astro";
 import Icono from "./Icono.astro";
 
@@ -52,7 +53,7 @@ const datosFiltro = filtrable
     <div class="row-side">
       <Cierre cierre={c.cierre} estimado={c.cierre_estimado} conFecha={false} />
       <div class="side-meta">
-        {c.cierre && <span>{fecha(c.cierre, false)}{c.cierre_estimado && " aprox."}</span>}
+        {c.cierre && <span>{c.cierre_estimado ? textoMargen(c.cierre, datos().meta.estados_a_fecha) : fecha(c.cierre, false)}</span>}
         <span class="plazas">{c.plazas != null ? plural(c.plazas, "plaza", "plazas") : "Plazas sin dato"}</span>
       </div>
     </div>

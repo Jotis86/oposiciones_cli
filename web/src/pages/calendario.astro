@@ -78,7 +78,7 @@ const config = { hoy, festivos: meta.festivos_nacionales, items };
         <ul class="cal-lista" id="p-lista"></ul>
       </aside>
     </div>
-    <p class="muted small" style="margin-top:12px">«aprox.»: el anuncio da el plazo en días hábiles y la fecha se calcula desde la publicación, sin festivos autonómicos ni locales. Compruébala en las bases.</p>
+    <p class="muted small" style="margin-top:12px">Algunas fechas son estimadas: el anuncio da el plazo en días y la fecha se calcula desde la publicación, así que puede variar un día. En esas, presenta la solicitud al menos un día antes o confirma la fecha en las bases.</p>
     <noscript><p class="callout">El calendario necesita JavaScript. Tienes todas las convocatorias en el listado.</p></noscript>
   </div>
 
@@ -193,7 +193,19 @@ const config = { hoy, festivos: meta.festivos_nacionales, items };
         a.href = i.h;
         const t = Object.assign(document.createElement("span"), { className: "t", textContent: i.t });
         const p = Object.assign(document.createElement("span"), { className: "p", textContent: i.p != null ? `${i.p} ${i.p === 1 ? "plaza" : "plazas"}` : "" });
-        const o = Object.assign(document.createElement("span"), { className: "o", textContent: `${i.o} · ${i.l}${i.e ? " · aprox." : ""}` });
+        const o = Object.assign(document.createElement("span"), { className: "o", textContent: `${i.o} · ${i.l}` });
+        if (i.e) {
+          // Estimada: un día de margen, como en el resto de la web.
+          const m = new Date(`${i.c}T12:00:00`); m.setDate(m.getDate() - 1);
+          const aviso = Object.assign(document.createElement("span"), {
+            className: "o est",
+            textContent: iso(m) <= hoy ? "Fecha estimada: presenta cuanto antes" : `Fecha estimada: presenta antes del ${m.getDate()} de ${MESES[m.getMonth()]}`,
+          });
+          a.append(t, p, o, aviso);
+          li.append(a);
+          ul.append(li);
+          continue;
+        }
         a.append(t, p, o);
         li.append(a);
         ul.append(li);

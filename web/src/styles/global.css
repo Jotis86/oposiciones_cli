@@ -760,3 +760,15 @@ a .g-col { cursor: pointer; }
   .fact:nth-child(n) { border-left: 0; }
   .fact:nth-child(n+2) { border-top: 1px solid var(--line); }
 }
+
+/* Fechas estimadas: borde discontinuo para no confundirlas con una fecha oficial. */
+.deadline.estimado .rel { outline: 1px dashed currentColor; outline-offset: -1px; }
+.fact-value .deadline.estimado .rel { outline: none; }
+.cal-lista .est { grid-column: 1 / -1; font-size: 12.5px; color: var(--soon); }
+/* En la columna del plazo del listado: margen y plazas en líneas separadas, sin "·" colgando. */
+@media (min-width: 561px) {
+  .row-side .side-meta { flex-direction: column; }
+  .row-side .side-meta span + span::before { content: none; }
+  .grid-2 .row-side .side-meta { flex-direction: row; }
+  .grid-2 .row-side .side-meta span + span::before { content: "·"; }
+}
