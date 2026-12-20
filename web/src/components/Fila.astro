@@ -8,10 +8,12 @@ import Icono from "./Icono.astro";
 interface Props {
   c: Convocatoria;
   filtrable?: boolean;
+  /** Oculta desde el servidor (paginación del listado): evita pintar todo antes del script. */
+  oculta?: boolean;
   etiquetas?: boolean;
 }
 
-const { c, filtrable = false, etiquetas = true } = Astro.props;
+const { c, filtrable = false, etiquetas = true, oculta = false } = Astro.props;
 const amb = ambitoInfo(c.ambito);
 const datosFiltro = filtrable
   ? {
@@ -30,7 +32,7 @@ const datosFiltro = filtrable
   : {};
 ---
 
-<li class="row" {...datosFiltro}>
+<li class:list={["row", { hidden: oculta }]} {...datosFiltro}>
   <a href={enlaceFicha(c.referencia)}>
     <span class={`row-icon ${amb.clase}`} title={amb.corto}><Icono nombre={amb.icono as any} size={18} /></span>
     <div>

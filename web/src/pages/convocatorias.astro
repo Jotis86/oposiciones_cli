@@ -6,6 +6,8 @@ import { vigentes } from "../lib/datos";
 import { GRUPOS, ambito, comunidad, numero } from "../lib/formato";
 
 const lista = vigentes();
+// Filas por página: las demás llegan ocultas y se muestran con «Mostrar más».
+const PAGINA = 20;
 const unicos = (campo: "comunidad" | "ambito") =>
   [...new Set(lista.map((c) => c[campo]).filter((v): v is string => Boolean(v)))];
 const comunidades = unicos("comunidad").sort((a, b) => comunidad(a).localeCompare(comunidad(b), "es"));
@@ -57,20 +59,20 @@ const grupos = ["C2", "C1", "B", "A2", "A1", "SIN"].filter((g) => lista.some((c)
       <button type="button" class="linkish hidden" id="limpiar">Quitar filtros</button>
     </div>
 
-    <ul class="list" id="lista">
-      {lista.map((c) => <Fila c={c} filtrable />)}
+    <ul class="list" id="lista" data-pagina={PAGINA}>
+      {lista.map((c, i) => <Fila c={c} filtrable oculta={i >= PAGINA} />)}
     </ul>
     <div class="empty hidden" id="vacio">
       <b>No hay convocatorias abiertas con esos filtros</b>
       Prueba con otra palabra o quita algún filtro.
     </div>
-    <div class="more"><button type="button" class="btn btn-ghost hidden" id="mas">Mostrar más</button></div>
+    <div class="more"><button type="button" class:list={["btn btn-ghost", { hidden: lista.length <= PAGINA }]} id="mas">Mostrar más ({numero(lista.length - PAGINA)})</button></div>
   </div>
 
   <script>
     import { tokens } from "../lib/formato";
 
-    const PAGINA = 40;
+    const PAGINA = Number(document.getElementById("lista")!.dataset.pagina);
     const form = document.getElementById("filtros") as HTMLFormElement;
     const lista = document.getElementById("lista") as HTMLUListElement;
     const contador = document.getElementById("contador")!;
