@@ -1,0 +1,42 @@
+---
+import Base from "../layouts/Base.astro";
+import { datos } from "../lib/datos";
+import { enlaceFicha, fecha, mes, numero } from "../lib/formato";
+
+const { convocatorias } = datos();
+const conCierre = convocatorias
+  .filter((c) => (c.estado === "abierto" || c.estado === "proximo") && c.cierre)
+  .sort((a, b) => a.cierre!.localeCompare(b.cierre!) || a.referencia.localeCompare(b.referencia));
+
+const porMes = new Map<string, typeof conCierre>();
+for (const c of conCierre) {
+  const k = c.cierre!.slice(0, 7);
+  porMes.set(k, [...(porMes.get(k) ?? []), c]);
+}
+---
+
+<Base title="Calendario de cierres" seccion="calendario">
+  <h1>Calendario de cierres</h1>
+  <p class="sub">Cuándo termina el plazo de solicitud de cada convocatoria abierta. * = cierre estimado.</p>
+  {
+    [...porMes.entries()].map(([k, lista]) => (
+      <section>
+        <h2>{mes(k)} <span class="nota">· {numero(lista.length)} convocatorias</span></h2>
+        <ul class="lista">
+          {lista.map((c) => (
+            <li class="tarjeta">
+              <div>
+                <h3><a href={enlaceFicha(c.referencia)}>{c.titulo ?? c.referencia}</a></h3>
+                <div class="org">{c.organismo}</div>
+              </div>
+              <div class="lado">
+                <b>{fecha(c.cierre)}{c.cierre_estimado && "*"}</b>
+                <div class="plazo-dias nota" data-cierre={c.cierre} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))
+  }
+</Base>

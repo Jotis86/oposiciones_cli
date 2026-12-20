@@ -1,0 +1,45 @@
+---
+import type { Convocatoria } from "../lib/datos";
+import { ambito, comunidad, enlaceFicha, fecha, grupo, normalizar, numero, provincia } from "../lib/formato";
+import Plazo from "./Plazo.astro";
+
+interface Props {
+  c: Convocatoria;
+}
+
+const { c } = Astro.props;
+const lugar = [provincia(c.provincia), c.comunidad ? comunidad(c.comunidad) : ""]
+  .filter((v, i, a) => v && a.indexOf(v) === i)
+  .join(", ");
+const busqueda = normalizar(
+  [c.titulo, c.organismo, c.cuerpo, c.provincia, c.comunidad, c.referencia].filter(Boolean).join(" "),
+);
+---
+
+<li
+  class="tarjeta"
+  data-ref={c.referencia}
+  data-texto={busqueda}
+  data-comunidad={c.comunidad ?? ""}
+  data-grupo={c.grupo_codigo ?? ""}
+  data-ambito={c.ambito ?? ""}
+  data-cierre-orden={c.cierre ?? "9999"}
+  data-publicacion={c.fecha_publicacion ?? ""}
+  data-plazas={c.plazas ?? 0}
+>
+  <div>
+    <h3><a href={enlaceFicha(c.referencia)}>{c.titulo ?? c.referencia}</a></h3>
+    <div class="org">{c.organismo}{lugar && ` · ${lugar}`}</div>
+  </div>
+  <div class="lado">
+    <Plazo c={c} />
+    <div class="nota">{c.plazas != null ? `${numero(c.plazas)} plaza${c.plazas === 1 ? "" : "s"}` : "plazas sin dato"}</div>
+  </div>
+  <ul class="etiquetas">
+    <li class="chip">{grupo(c.grupo_codigo)}</li>
+    <li class="chip">{ambito(c.ambito)}</li>
+    {c.estado === "proximo" && <li class="chip warn">abre pronto</li>}
+    {c.cierre_estimado && <li class="chip warn">cierre estimado</li>}
+    <li class="chip">publicada {fecha(c.fecha_publicacion)}</li>
+  </ul>
+</li>

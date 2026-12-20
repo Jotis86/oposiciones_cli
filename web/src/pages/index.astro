@@ -1,0 +1,128 @@
+---
+import Base from "../layouts/Base.astro";
+import Tarjeta from "../components/Tarjeta.astro";
+import { datos } from "../lib/datos";
+import { ambito, comunidad, grupo, numero } from "../lib/formato";
+
+const { meta, convocatorias } = datos();
+const vigentes = convocatorias
+  .filter((c) => c.estado === "abierto" || c.estado === "proximo")
+  .sort((a, b) => (a.cierre ?? "9999").localeCompare(b.cierre ?? "9999") || a.referencia.localeCompare(b.referencia));
+
+const hoy = meta.estados_a_fecha;
+const sumarDias = (iso: string, n: number) => {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+const semana = sumarDias(hoy, 7);
+const haceSemana = sumarDias(hoy, -7);
+const abiertas = vigentes.filter((c) => c.estado === "abierto");
+const plazas = abiertas.reduce((t, c) => t + (c.plazas ?? 0), 0);
+const cierranSemana = abiertas.filter((c) => c.cierre && c.cierre <= semana).length;
+const nuevas = vigentes.filter((c) => (c.fecha_publicacion ?? "") >= haceSemana).length;
+
+const opciones = (campo: "comunidad" | "grupo_codigo" | "ambito") =>
+  [...new Set(vigentes.map((c) => c[campo] ?? ""))].sort((a, b) => a.localeCompare(b, "es"));
+---
+
+<Base title="Convocatorias abiertas" seccion="inicio">
+  <h1>Convocatorias con el plazo abierto</h1>
+  <p class="sub">
+    Empleo público en España publicado en el BOE y en el Punto de Acceso General. Las bases
+    oficiales prevalecen siempre: entra en cada ficha para ir a la fuente.
+  </p>
+
+  <div class="cifras">
+    <div class="cifra"><b>{numero(abiertas.length)}</b><span>convocatorias abiertas</span></div>
+    <div class="cifra"><b>{numero(plazas)}</b><span>plazas en ellas (con dato)</span></div>
+    <div class="cifra"><b>{numero(cierranSemana)}</b><span>cierran en 7 días</span></div>
+    <div class="cifra"><b>{numero(nuevas)}</b><span>publicadas en la última semana</span></div>
+  </div>
+
+  <form class="filtros" id="filtros" role="search" onsubmit="return false">
+    <label class="texto">Buscar en el listado
+      <input type="search" name="q" placeholder="administrativo, enfermería, Sevilla…" autocomplete="off" />
+    </label>
+    <label>Comunidad
+      <select name="comunidad">
+        <option value="*">Todas</option>
+        {opciones("comunidad").map((v) => <option value={v}>{comunidad(v)}</option>)}
+      </select>
+    </label>
+    <label>Grupo
+      <select name="grupo">
+        <option value="*">Todos</option>
+        {opciones("grupo_codigo").map((v) => <option value={v}>{grupo(v)}</option>)}
+      </select>
+    </label>
+    <label>Ámbito
+      <select name="ambito">
+        <option value="*">Todos</option>
+        {opciones("ambito").map((v) => <option value={v}>{ambito(v)}</option>)}
+      </select>
+    </label>
+    <label>Orden
+      <select name="orden">
+        <option value="cierre">Cierran antes</option>
+        <option value="publicacion">Más recientes</option>
+        <option value="plazas">Más plazas</option>
+      </select>
+    </label>
+  </form>
+
+  <p class="nota" id="contador" aria-live="polite">{numero(vigentes.length)} convocatorias</p>
+  <ul class="lista" id="lista">
+    {vigentes.map((c) => <Tarjeta c={c} />)}
+  </ul>
+  <p class="nota">* Cierre estimado: el anuncio da el plazo en días hábiles y se cuenta desde la publicación, sin festivos autonómicos ni locales. Compruébalo en las bases.</p>
+
+  <script>
+    const form = document.getElementById("filtros") as HTMLFormElement;
+    const lista = document.getElementById("lista") as HTMLUListElement;
+    const contador = document.getElementById("contador") as HTMLElement;
+    const items = [...lista.children] as HTMLElement[];
+    const norm = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+    const desdeUrl = new URLSearchParams(location.search);
+    for (const [clave, valor] of desdeUrl) {
+      const campo = form.elements.namedItem(clave) as HTMLInputElement | HTMLSelectElement | null;
+      if (campo) campo.value = valor;
+    }
+
+    function aplicar() {
+      const f = new FormData(form);
+      const tokens = norm(String(f.get("q") || "")).split(/\s+/).filter(Boolean);
+      const com = String(f.get("comunidad"));
+      const gru = String(f.get("grupo"));
+      const amb = String(f.get("ambito"));
+      const orden = String(f.get("orden"));
+      let visibles = 0;
+      for (const el of items) {
+        const d = el.dataset;
+        const ok =
+          tokens.every((t) => d.texto!.includes(t)) &&
+          (com === "*" || d.comunidad === com) &&
+          (gru === "*" || d.grupo === gru) &&
+          (amb === "*" || d.ambito === amb);
+        el.classList.toggle("oculto", !ok);
+        if (ok) visibles++;
+      }
+      const clave = (el: HTMLElement) =>
+        orden === "publicacion" ? el.dataset.publicacion! : orden === "plazas" ? Number(el.dataset.plazas) : el.dataset.cierreOrden!;
+      const ordenados = [...items].sort((a, b) => {
+        const x = clave(a), y = clave(b);
+        if (orden === "cierre") return String(x).localeCompare(String(y));
+        return x < y ? 1 : x > y ? -1 : 0;
+      });
+      lista.append(...ordenados);
+      contador.textContent = `${visibles.toLocaleString("es-ES")} convocatorias`;
+      const params = new URLSearchParams();
+      for (const [k, v] of f) if (v && v !== "*" && !(k === "orden" && v === "cierre")) params.set(k, String(v));
+      history.replaceState(null, "", params.size ? `?${params}` : location.pathname);
+    }
+
+    form.addEventListener("input", aplicar);
+    aplicar();
+  </script>
+</Base>

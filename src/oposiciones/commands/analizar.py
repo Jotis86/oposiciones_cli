@@ -57,7 +57,8 @@ def _from_record(state: Any, record: dict[str, Any], texto: bool) -> dict[str, A
         return payload
 
     pdf_url = (record.get("enlaces") or {}).get("pdf")
-    if not pdf_url:
+    # El PAG a veces pone el título de la resolución en lugar de la URL del PDF.
+    if not pdf_url or not _is_url(pdf_url):
         raise UsageError(
             "la convocatoria no tiene PDF ni documento del BOE; "
             "pasa --pdf con la ruta o URL de las bases"

@@ -90,7 +90,7 @@ Para desarrollo:
 | `oposiciones actualizar` | Pone al día el PAG y los 45 días del BOE; `--rapido` solo lo reciente |
 | `oposiciones estado` | Cobertura del BOE, instalación, caché y fuentes (alias: `doctor`) |
 
-Avanzado: `analizar`, `comparar`, `estadisticas` (alias `stats`), `sources`, `cache` y `mcp`.
+Avanzado: `analizar`, `comparar`, `estadisticas` (alias `stats`), `exportar`, `sources`, `cache` y `mcp`.
 
 ## Referencias
 
@@ -327,6 +327,40 @@ antiguas: `--historico`.
 | 5 | `upstream_unavailable`, `blocked`, `offline`, `preparing_index` | Timeout, 5xx, rate limit, sin caché offline o (solo MCP) índice aún en preparación |
 | 7 | `api_changed` | El formato de la fuente cambió |
 
+## Exportar para una web estática
+
+`exportar` escribe el índice en JSON estables para que una web estática (Astro u otra) los lea
+al construirse. La lógica sigue en el CLI: la web no vuelve a interpretar el PAG ni el BOE.
+
+```bash
+oposiciones actualizar                    # primero, datos al día
+oposiciones exportar --out web-data       # solo vigentes (~1 MB)
+oposiciones exportar --out web-data --historico --incluir-bolsas   # todo (~28 MB)
+oposiciones exportar --out web-data --requisitos  # + lo que extrae `analizar` en cada ficha
+```
+
+La web está en [`web/`](web/README.md) (Astro): portada con las abiertas y filtros, una ficha
+por convocatoria, calendario de cierres, estadísticas de plazas, buscador y favoritos en el
+navegador.
+
+`--requisitos` ejecuta `analizar` sobre cada ficha exportada: lee el anuncio del BOE (ya en
+caché tras `actualizar`) o descarga el PDF de las bases (se guarda 7 días). En las
+convocatorias locales el BOE suele publicar solo un anuncio que remite al boletín provincial:
+entonces la ficha dice dónde están las bases, pero no trae la lista de requisitos.
+
+| Fichero | Contenido |
+| --- | --- |
+| `meta.json` | `schema_version`, `indice_actualizado` (cuándo se descargaron las fuentes), `estados_a_fecha`, totales, `cobertura_boe`, aviso y atribución |
+| `convocatorias.json` | Una ficha por convocatoria: campos de `ver` más `plazos`, `plazas_detalle`, `disposiciones`, enlaces oficiales y, con `--requisitos`, `analisis` |
+| `indice.json` | Filas ligeras (`campos` + `filas`) para buscar y filtrar en el navegador |
+
+- `estado`, `cierre` y `dias_restantes` valen para `estados_a_fecha`. La web debe
+  recalcularlos con `plazos` y la fecha del visitante si se construye menos de una vez al día.
+- No se exportan `raw`, el texto de los anuncios ni los PDF; solo campos de la ficha y enlaces
+  a la fuente oficial. Los campos vacíos son `null`.
+- Cada fichero se escribe de forma atómica: un fallo no deja un JSON a medias.
+- `schema_version` sube cuando cambia la forma de forma incompatible.
+
 ## Agentes y MCP
 
 ```bash
@@ -400,9 +434,10 @@ La skill para agentes está en [`skills/oposiciones/SKILL.md`](skills/oposicione
 - Punto de Acceso General (PAG), Administración General del Estado.
 - Boletín Oficial del Estado (BOE), Agencia Estatal Boletín Oficial del Estado.
 
-Este proyecto no redistribuye los datos: consulta las fuentes en cada ejecución y enlaza a la
-convocatoria oficial. Revisa las condiciones de reutilización de cada fuente antes de
-redistribuir.
+El CLI no redistribuye los datos: consulta las fuentes en cada ejecución y enlaza a la
+convocatoria oficial. `exportar` genera ficheros locales; si los publicas (por ejemplo, en una
+web), cita las fuentes, mantén el aviso de `meta.json` y revisa antes las condiciones de
+reutilización de cada fuente.
 
 ## Licencia
 

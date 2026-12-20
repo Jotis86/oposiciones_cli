@@ -1,0 +1,59 @@
+---
+import Base from "../layouts/Base.astro";
+import { url } from "../lib/formato";
+---
+
+<Base title="Favoritos" seccion="favoritos">
+  <h1>Tus favoritos</h1>
+  <p class="sub">Se guardan solo en este navegador; no se envían a ningún sitio.</p>
+  <p id="vacio" class="vacio">Aún no has guardado ninguna. Pulsa «Guardar en favoritos» en una ficha.</p>
+  <ul class="lista" id="lista"></ul>
+  <p id="perdidas" class="nota oculto"></p>
+
+  <script is:inline define:vars={{ indice: url("indice.json"), fichas: url("convocatoria/") }}>
+    let favs = [];
+    try { favs = JSON.parse(localStorage.getItem("favoritos") || "[]"); } catch {}
+    if (favs.length) {
+      fetch(indice).then((r) => r.json()).then((filas) => {
+        const porRef = new Map(filas.map((f) => [f.referencia, f]));
+        const lista = document.getElementById("lista");
+        const hoy = new Date();
+        const base = Date.UTC(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+        const presentes = favs.map((r) => porRef.get(r)).filter(Boolean)
+          .sort((a, b) => (a.cierre || "9999").localeCompare(b.cierre || "9999"));
+        for (const f of presentes) {
+          const li = document.createElement("li");
+          li.className = "tarjeta";
+          const izq = document.createElement("div");
+          const h3 = document.createElement("h3");
+          const a = document.createElement("a");
+          a.href = fichas + encodeURIComponent(f.referencia) + "/";
+          a.textContent = f.titulo || f.referencia;
+          h3.append(a);
+          const org = document.createElement("div");
+          org.className = "org";
+          org.textContent = f.organismo || "";
+          izq.append(h3, org);
+          const der = document.createElement("div");
+          der.className = "lado";
+          if (f.cierre) {
+            const [y, m, d] = f.cierre.split("-").map(Number);
+            const dias = Math.round((Date.UTC(y, m - 1, d) - base) / 86400000);
+            der.textContent = dias < 0 ? "plazo cerrado" : `cierra ${f.cierre}${f.cierre_estimado ? "*" : ""} · ${dias} días`;
+          } else {
+            der.textContent = "plazo sin dato";
+          }
+          li.append(izq, der);
+          lista.append(li);
+        }
+        document.getElementById("vacio").classList.toggle("oculto", presentes.length > 0);
+        const perdidas = favs.length - presentes.length;
+        if (perdidas > 0) {
+          const p = document.getElementById("perdidas");
+          p.textContent = `${perdidas} favorito(s) ya no están en los datos publicados (plazo cerrado hace tiempo).`;
+          p.classList.remove("oculto");
+        }
+      });
+    }
+  </script>
+</Base>

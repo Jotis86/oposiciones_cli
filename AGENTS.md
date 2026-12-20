@@ -18,6 +18,8 @@ cambiar comportamiento.
   impacto en el PAG o en el BOE.
 - No inventes requisitos: si el PDF no permite extraer un dato, devuelve `null` y un aviso.
 - No redistribuyas PDFs ni datos completos de terceros; enlaza a la fuente oficial.
+- `exportar` (`web.py`) solo saca campos de la ficha y enlaces: nunca `raw`, textos de los
+  anuncios ni PDFs. Si cambias la forma de los JSON de forma incompatible, sube `SCHEMA_VERSION`.
 - Los favoritos y análisis son datos locales del usuario. No los subas a issues.
 
 ## Estructura
@@ -29,6 +31,8 @@ cambiar comportamiento.
 - `src/oposiciones/http.py`: caché, gzip, reintentos limitados y errores tipados.
 - `src/oposiciones/commands/`: un módulo por comando.
 - `src/oposiciones/views.py`: tablas, texto y CSV. El JSON sigue siendo el defecto.
+- `src/oposiciones/web.py`: exportación a JSON para una web estática (`exportar`).
+- `web/`: web Astro que solo lee esos JSON. Sin parsers ni reglas de negocio en JS.
 - `tests/fixtures/`: XML/JSON recortados. Los tests live son opt-in con `OPOSICIONES_LIVE=1`.
 
 ## Al añadir una fuente

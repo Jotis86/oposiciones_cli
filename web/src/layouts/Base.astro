@@ -1,0 +1,82 @@
+---
+import "../styles/global.css";
+import { datos } from "../lib/datos";
+import { fecha, url } from "../lib/formato";
+
+interface Props {
+  title: string;
+  description?: string;
+  seccion?: "inicio" | "calendario" | "estadisticas" | "buscar" | "favoritos" | "acerca";
+}
+
+const { title, description, seccion } = Astro.props;
+const { meta } = datos();
+const nav = [
+  { id: "inicio", href: url("/"), texto: "Abiertas" },
+  { id: "calendario", href: url("calendario/"), texto: "Calendario" },
+  { id: "estadisticas", href: url("estadisticas/"), texto: "Estadísticas" },
+  { id: "buscar", href: url("buscar/"), texto: "Buscar" },
+  { id: "favoritos", href: url("favoritos/"), texto: "Favoritos" },
+  { id: "acerca", href: url("acerca/"), texto: "Fuentes" },
+];
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} · Oposiciones abiertas</title>
+    <meta
+      name="description"
+      content={description ?? "Convocatorias de empleo público en España con el plazo abierto, a partir del BOE y del PAG."}
+    />
+    <link rel="icon" href={url("favicon.svg")} type="image/svg+xml" />
+  </head>
+  <body>
+    <header class="sitio">
+      <div class="contenedor">
+        <a class="marca" href={url("/")}>Oposiciones abiertas</a>
+        <nav aria-label="Secciones">
+          {
+            nav.map((item) => (
+              <a href={item.href} aria-current={item.id === seccion ? "page" : undefined}>
+                {item.texto}
+              </a>
+            ))
+          }
+        </nav>
+      </div>
+    </header>
+    <main class="contenedor">
+      <slot />
+    </main>
+    <footer class="sitio">
+      <div class="contenedor">
+        <p>
+          Datos actualizados el {fecha(meta.indice_actualizado)} ·
+          {meta.cobertura_boe ? ` BOE de los últimos ${meta.cobertura_boe.boe_dias} días · ` : " "}
+          Fuentes: {meta.atribucion.map((a, i) => (
+            <>{i > 0 && " y "}<a href={a.url} rel="noopener">{a.nombre}</a></>
+          ))}.
+        </p>
+        <p>{meta.aviso}</p>
+      </div>
+    </footer>
+    <script>
+      // Los días restantes se recalculan con la fecha del visitante: la web se construye una
+      // vez al día y entre builds cambian.
+      const hoy = new Date();
+      const base = Date.UTC(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+      for (const el of document.querySelectorAll<HTMLElement>("[data-cierre]")) {
+        const [y, m, d] = (el.dataset.cierre || "").split("-").map(Number);
+        if (!y) continue;
+        const dias = Math.round((Date.UTC(y, m - 1, d) - base) / 86400000);
+        el.classList.toggle("urgente", dias >= 0 && dias <= 5);
+        el.classList.toggle("cerrado", dias < 0);
+        el.textContent =
+          dias < 0 ? "plazo cerrado" : dias === 0 ? "cierra hoy" : dias === 1 ? "queda 1 día" : `quedan ${dias} días`;
+      }
+    </script>
+  </body>
+</html>

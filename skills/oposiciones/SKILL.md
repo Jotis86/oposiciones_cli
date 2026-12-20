@@ -146,6 +146,13 @@ oposiciones seguir && oposiciones hoy --en 7 --format text
 oposiciones estadisticas --por comunidad --abiertas --top 10
 ```
 
+## Exportar para una web
+
+`oposiciones exportar --out DIR` escribe `meta.json`, `convocatorias.json` e `indice.json`
+(solo vigentes; `--historico` y `--incluir-bolsas` amplían). No descarga nada si hay índice:
+ejecuta antes `actualizar`. Úsalo solo cuando el usuario quiera construir una web o un
+fichero de datos; para responder preguntas usa los comandos de consulta.
+
 ## MCP
 
 Si el cliente lo permite, usa el servidor MCP `oposiciones mcp`. Sus herramientas son de solo

@@ -1,0 +1,143 @@
+// Lee los JSON de `oposiciones exportar` al construir la web. Aquí no hay reglas de negocio:
+// plazos, grupos y requisitos ya vienen calculados por el CLI.
+import { existsSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+
+export const SCHEMA_VERSION = 1;
+
+export interface Plazo {
+  inicio: string | null;
+  fin: string | null;
+  estimado: boolean;
+  mas_informacion: string | null;
+}
+
+export interface Disposicion {
+  id: string | null;
+  descripcion: string | null;
+  fuente: string | null;
+  fecha_disposicion: string | null;
+  fecha_publicacion: string | null;
+  mas_informacion: string | null;
+}
+
+export interface Convocatoria {
+  referencia: string;
+  titulo: string | null;
+  organismo: string | null;
+  ambito: string | null;
+  comunidad: string | null;
+  provincia: string | null;
+  grupo_codigo: string | null;
+  grupo_origen: string | null;
+  grupos?: string[];
+  grupo_incompleto?: boolean;
+  grupo: string | null;
+  cuerpo: string | null;
+  seleccion: string | null;
+  via: string | null;
+  tipo: string | null;
+  fecha_publicacion: string | null;
+  fecha_disposicion: string | null;
+  cierre: string | null;
+  cierre_estimado: boolean;
+  dias_restantes: number | null;
+  estado: "abierto" | "proximo" | "cerrado" | "desconocido";
+  plazas: number | null;
+  plazas_libres: number | null;
+  plazas_internas: number | null;
+  plazas_discapacidad: number | null;
+  plazas_detalle: Record<string, number | null>;
+  fuente: "PAG" | "BOE";
+  descripcion: string | null;
+  titulacion: string | null;
+  requisitos: string | null;
+  observaciones: string | null;
+  nivel_titulacion: string | null;
+  unidad: string | null;
+  boe_id: string | null;
+  diario: string | null;
+  plazos: Plazo[];
+  disposiciones: Disposicion[];
+  enlaces: { pdf: string | null; info: string | null; pruebas: string | null; web: string | null };
+  // Solo si se exportó con --requisitos: null si no se pudo analizar.
+  analisis?: Analisis | null;
+}
+
+export interface Dato {
+  valor: unknown;
+  confianza: number | null;
+  evidencia: string | null;
+}
+
+export interface Analisis {
+  titulacion: Dato | null;
+  tasa: Dato | null;
+  requisitos: string[];
+  pruebas: string[];
+  plazas: Dato | null;
+  temario: {
+    temas: number | null;
+    rango: [number, number] | null;
+    programa: string | null;
+    bloques: { titulo: string | null; desde: number | null; hasta: number | null; temas: number }[] | null;
+  } | null;
+  avisos: string[];
+  fuente: { tipo: string | null; url: string | null };
+}
+
+export interface Meta {
+  schema_version: number;
+  indice_actualizado: string | null;
+  estados_a_fecha: string;
+  seleccion: { solo_vigentes: boolean; incluye_bolsas: boolean; requisitos: boolean };
+  totales: {
+    convocatorias: number;
+    por_fuente: Record<string, number>;
+    por_estado: Record<string, number>;
+  };
+  fuente_pag: Record<string, string>;
+  cobertura_boe: {
+    boe_dias: number;
+    boe_dias_total: number;
+    completa: boolean;
+    boe_desde: string;
+  } | null;
+  aviso: string;
+  atribucion: { nombre: string; titular: string; url: string }[];
+}
+
+const DIRECTORIO = resolve(process.env.OPOSICIONES_WEB_DATA || join(process.cwd(), "data"));
+
+function leer<T>(nombre: string): T {
+  const ruta = join(DIRECTORIO, nombre);
+  if (!existsSync(ruta)) {
+    throw new Error(
+      `No encuentro ${ruta}. Genera los datos con \`npm run datos\` ` +
+        "(o `oposiciones exportar --out web/data`) antes de construir la web.",
+    );
+  }
+  const datos = JSON.parse(readFileSync(ruta, "utf-8")) as T & { schema_version?: number };
+  if (datos.schema_version !== SCHEMA_VERSION) {
+    throw new Error(
+      `${nombre} tiene schema_version ${datos.schema_version}; esta web espera ${SCHEMA_VERSION}.`,
+    );
+  }
+  return datos;
+}
+
+let cache: { meta: Meta; convocatorias: Convocatoria[] } | null = null;
+
+export function datos() {
+  if (!cache) {
+    cache = {
+      meta: leer<Meta>("meta.json"),
+      convocatorias: leer<{ convocatorias: Convocatoria[] }>("convocatorias.json").convocatorias,
+    };
+  }
+  return cache;
+}
+
+export function porReferencia(ref: string): Convocatoria | undefined {
+  return datos().convocatorias.find((c) => c.referencia === ref);
+}

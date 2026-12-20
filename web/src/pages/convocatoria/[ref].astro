@@ -1,0 +1,186 @@
+---
+import Base from "../../layouts/Base.astro";
+import Plazo from "../../components/Plazo.astro";
+import { datos, type Convocatoria } from "../../lib/datos";
+import { ORIGEN_GRUPO, ambito, comunidad, fecha, grupo, numero, provincia, titulo, url } from "../../lib/formato";
+
+export function getStaticPaths() {
+  return datos().convocatorias.map((c) => ({ params: { ref: c.referencia }, props: { c } }));
+}
+
+const { c } = Astro.props as { c: Convocatoria };
+const lugar = [provincia(c.provincia), c.comunidad ? comunidad(c.comunidad) : ""].filter(Boolean).join(", ");
+const det = c.plazas_detalle ?? {};
+const filasPlazas = [
+  ["Turno libre", det.libres],
+  ["Promoción interna", det.internas],
+  ["Discapacidad (general)", det.discapacidad_general],
+  ["Discapacidad intelectual", det.discapacidad_intelectual],
+].filter(([, v]) => v != null) as [string, number][];
+const enlaces = [
+  ["Anuncio oficial (HTML)", c.enlaces?.info],
+  ["Bases / PDF oficial", c.enlaces?.pdf],
+  ["Información de las pruebas", c.enlaces?.pruebas],
+  ["Web del organismo", c.enlaces?.web],
+].filter(([, v]) => v) as [string, string][];
+const a = c.analisis;
+const valor = (d: { valor: unknown } | null | undefined) =>
+  d == null || d.valor == null ? null : typeof d.valor === "object" ? JSON.stringify(d.valor) : String(d.valor);
+---
+
+<Base title={c.titulo ?? c.referencia} description={`${c.titulo ?? ""} · ${c.organismo ?? ""}. Plazo, plazas y requisitos.`}>
+  <article data-pagefind-body>
+    <p class="nota"><a href={url("/")}>← Convocatorias abiertas</a></p>
+    <h1>{c.titulo ?? c.referencia}</h1>
+    <p class="sub">{c.organismo}{lugar && ` · ${lugar}`}</p>
+    <ul class="etiquetas" style="margin-bottom:16px">
+      {c.estado === "abierto" && <li class="chip ok">plazo abierto</li>}
+      {c.estado === "proximo" && <li class="chip warn">abre pronto</li>}
+      {c.estado === "cerrado" && <li class="chip danger">plazo cerrado</li>}
+      <li class="chip">{grupo(c.grupo_codigo)}</li>
+      <li class="chip">{ambito(c.ambito)}</li>
+      {c.seleccion && <li class="chip">{titulo(c.seleccion)}</li>}
+      {c.via && <li class="chip">{titulo(c.via)}</li>}
+      {c.tipo === "BOLSA" && <li class="chip warn">bolsa de empleo</li>}
+    </ul>
+
+    <div class="ficha">
+      <div>
+        <section class="caja">
+          <h2>Plazo de solicitud</h2>
+          <Plazo c={c} />
+          {c.plazos.length > 0 ? (
+            <ul>
+              {c.plazos.map((p) => (
+                <li>
+                  {p.inicio ? `Del ${fecha(p.inicio)} al ${fecha(p.fin)}` : `Hasta el ${fecha(p.fin)}`}
+                  {p.estimado && <span class="chip warn" style="margin-left:6px">estimado</span>}
+                  {p.mas_informacion && <p class="evidencia">{p.mas_informacion}</p>}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p class="vacio">No consta el plazo. Consúltalo en el anuncio oficial.</p>
+          )}
+          {c.cierre_estimado && (
+            <p class="nota">El cierre se calcula desde la publicación descontando fines de semana y festivos nacionales, pero no los autonómicos ni locales. Compruébalo en las bases.</p>
+          )}
+        </section>
+
+        <section class="caja">
+          <h2>Requisitos</h2>
+          <dl class="datos">
+            <dt>Grupo</dt>
+            <dd>
+              {grupo(c.grupo_codigo)}
+              {c.grupos && c.grupos.length > 1 && ` (varios: ${c.grupos.join(", ")})`}
+              {c.grupo_origen && <span class="nota"> · {ORIGEN_GRUPO[c.grupo_origen] ?? c.grupo_origen}</span>}
+            </dd>
+            <dt>Titulación</dt>
+            <dd>{c.titulacion ?? valor(a?.titulacion) ?? <span class="vacio">sin dato</span>}</dd>
+            {typeof a?.tasa?.valor === "number" && (<><dt>Tasa</dt><dd>{(a.tasa.valor as number).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €</dd></>)}
+            {c.requisitos && (<><dt>Otros</dt><dd>{c.requisitos}</dd></>)}
+          </dl>
+          {!c.titulacion && a?.titulacion?.evidencia && <p class="evidencia">{a.titulacion.evidencia}</p>}
+          {a && a.requisitos.length > 0 && (
+            <>
+              <h3>Lo que dicen las bases</h3>
+              <ul>{a.requisitos.map((r) => <li>{r}</li>)}</ul>
+            </>
+          )}
+          {a && a.pruebas.length > 0 && (
+            <>
+              <h3>Pruebas</h3>
+              <ul>{a.pruebas.map((r) => <li>{r}</li>)}</ul>
+            </>
+          )}
+          {a?.temario && (a.temario.temas || a.temario.rango) && (
+            <>
+              <h3>Temario</h3>
+              <p>
+                {a.temario.temas ? `${a.temario.temas} temas` : `Entre ${a.temario.rango![0]} y ${a.temario.rango![1]} temas`}
+                {a.temario.programa && ` · ${a.temario.programa}`}
+              </p>
+              {a.temario.bloques && a.temario.bloques.length > 1 && (
+                <ul>{a.temario.bloques.map((bl) => <li>{bl.titulo ?? "Bloque"}: {bl.temas} temas</li>)}</ul>
+              )}
+            </>
+          )}
+          {a && a.avisos.length > 0 && (
+            <ul class="nota">{a.avisos.map((t) => <li>{t.charAt(0).toUpperCase() + t.slice(1)}.</li>)}</ul>
+          )}
+          <p class="nota">
+            {a
+              ? "Extraído automáticamente del texto oficial, sin interpretar. Lo que no se ha podido leer queda vacío."
+              : "Los requisitos completos están en las bases oficiales."}
+          </p>
+        </section>
+
+        {c.disposiciones.length > 0 && (
+          <section class="caja">
+            <h2>Disposiciones</h2>
+            <ul>
+              {c.disposiciones.map((d) => (
+                <li>
+                  {d.mas_informacion ? <a href={d.mas_informacion} rel="noopener">{d.descripcion ?? d.id}</a> : d.descripcion}
+                  <div class="nota">{[d.fuente && titulo(d.fuente), d.fecha_disposicion].filter(Boolean).join(" · ")}</div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
+
+      <aside>
+        <section class="caja">
+          <h2>Plazas</h2>
+          <p><b style="font-size:1.6rem">{numero(c.plazas)}</b> {c.plazas === 1 ? "plaza" : "plazas"}</p>
+          {filasPlazas.length > 0 && (
+            <dl class="datos">{filasPlazas.map(([k, v]) => (<><dt>{k}</dt><dd>{numero(v)}</dd></>))}</dl>
+          )}
+        </section>
+
+        <section class="caja">
+          <h2>Fuente oficial</h2>
+          {enlaces.length > 0 ? (
+            <ul>{enlaces.map(([k, v]) => <li><a href={v} rel="noopener">{k}</a></li>)}</ul>
+          ) : (
+            <p class="vacio">Sin enlaces.</p>
+          )}
+          <dl class="datos">
+            <dt>Publicada</dt><dd>{fecha(c.fecha_publicacion)}</dd>
+            {c.fecha_disposicion && (<><dt>Disposición</dt><dd>{fecha(c.fecha_disposicion)}</dd></>)}
+            {c.diario && (<><dt>Diario</dt><dd>{titulo(c.diario) || c.diario}</dd></>)}
+            <dt>Referencia</dt><dd>{c.referencia}</dd>
+            <dt>Origen del dato</dt><dd>{c.fuente === "BOE" ? "Anuncio del BOE" : "Punto de Acceso General"}</dd>
+          </dl>
+        </section>
+
+        <section class="caja" data-pagefind-ignore>
+          <button class="boton" type="button" id="fav" data-ref={c.referencia} aria-pressed="false">☆ Guardar en favoritos</button>
+          <p class="nota">Se guarda solo en este navegador.</p>
+        </section>
+      </aside>
+    </div>
+  </article>
+
+  <script>
+    const boton = document.getElementById("fav") as HTMLButtonElement;
+    const ref = boton.dataset.ref!;
+    const leer = (): string[] => {
+      try { return JSON.parse(localStorage.getItem("favoritos") || "[]"); } catch { return []; }
+    };
+    const pintar = () => {
+      const activo = leer().includes(ref);
+      boton.setAttribute("aria-pressed", String(activo));
+      boton.textContent = activo ? "★ En favoritos" : "☆ Guardar en favoritos";
+    };
+    boton.addEventListener("click", () => {
+      const favs = leer();
+      const nuevos = favs.includes(ref) ? favs.filter((r) => r !== ref) : [...favs, ref];
+      try { localStorage.setItem("favoritos", JSON.stringify(nuevos)); } catch { /* sin almacenamiento */ }
+      pintar();
+    });
+    pintar();
+  </script>
+</Base>

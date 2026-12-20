@@ -1,0 +1,98 @@
+---
+import Base from "../layouts/Base.astro";
+import { datos, type Convocatoria } from "../lib/datos";
+import { ambito, comunidad, grupo, mes, numero, url } from "../lib/formato";
+
+const { meta, convocatorias } = datos();
+const abiertas = convocatorias.filter((c) => c.estado === "abierto" || c.estado === "proximo");
+
+type Fila = { clave: string; etiqueta: string; convocatorias: number; plazas: number };
+
+function agrupar(
+  lista: Convocatoria[],
+  clave: (c: Convocatoria) => string,
+  etiqueta: (k: string) => string,
+  orden: "valor" | "clave" = "valor",
+  top = 20,
+): Fila[] {
+  const mapa = new Map<string, Fila>();
+  for (const c of lista) {
+    const k = clave(c);
+    const fila = mapa.get(k) ?? { clave: k, etiqueta: etiqueta(k), convocatorias: 0, plazas: 0 };
+    fila.convocatorias += 1;
+    fila.plazas += c.plazas ?? 0;
+    mapa.set(k, fila);
+  }
+  const filas = [...mapa.values()];
+  filas.sort(orden === "clave" ? (a, b) => a.clave.localeCompare(b.clave) : (a, b) => b.plazas - a.plazas || b.convocatorias - a.convocatorias);
+  return filas.slice(0, top);
+}
+
+const bloques = [
+  { titulo: "Por comunidad autónoma", filas: agrupar(abiertas, (c) => c.comunidad ?? "", comunidad), filtro: "comunidad" },
+  { titulo: "Por grupo", filas: agrupar(abiertas, (c) => c.grupo_codigo ?? "", grupo, "clave"), filtro: "grupo" },
+  { titulo: "Por ámbito", filas: agrupar(abiertas, (c) => c.ambito ?? "", ambito), filtro: "ambito" },
+  { titulo: "Por mes de publicación", filas: agrupar(abiertas, (c) => (c.fecha_publicacion ?? "").slice(0, 7), (k) => (k ? mes(k) : "Sin fecha"), "clave") },
+  { titulo: "Organismos con más plazas", filas: agrupar(abiertas, (c) => c.organismo ?? "", (k) => k || "Sin dato", "valor", 15) },
+];
+
+const total = abiertas.length;
+const plazas = abiertas.reduce((t, c) => t + (c.plazas ?? 0), 0);
+const sinPlazas = abiertas.filter((c) => c.plazas == null).length;
+const conTurnos = abiertas.filter((c) => c.plazas_libres != null || c.plazas_internas != null);
+const libres = conTurnos.reduce((t, c) => t + (c.plazas_libres ?? 0), 0);
+const internas = conTurnos.reduce((t, c) => t + (c.plazas_internas ?? 0), 0);
+const discapacidad = conTurnos.reduce((t, c) => t + (c.plazas_discapacidad ?? 0), 0);
+---
+
+<Base title="Estadísticas" seccion="estadisticas">
+  <h1>Estadísticas de las convocatorias abiertas</h1>
+  <p class="sub">
+    Cuentan las {numero(total)} convocatorias con el plazo abierto o por abrir. Las plazas solo
+    suman donde el anuncio las da: {numero(sinPlazas)} convocatorias no tienen el dato.
+  </p>
+
+  <div class="cifras">
+    <div class="cifra"><b>{numero(total)}</b><span>convocatorias</span></div>
+    <div class="cifra"><b>{numero(plazas)}</b><span>plazas</span></div>
+    <div class="cifra"><b>{numero(libres)}</b><span>de turno libre*</span></div>
+    <div class="cifra"><b>{numero(internas)}</b><span>de promoción interna*</span></div>
+    <div class="cifra"><b>{numero(discapacidad)}</b><span>reservadas a discapacidad*</span></div>
+  </div>
+  <p class="nota">* Solo las {numero(conTurnos.length)} convocatorias que desglosan las plazas por turno.</p>
+
+  <div class="dos-col">
+    {
+      bloques.map((b) => {
+        const max = Math.max(1, ...b.filas.map((f) => f.plazas));
+        return (
+          <section>
+            <h2>{b.titulo}</h2>
+            <div class="barras">
+              {b.filas.map((f) => (
+                <div class="barra">
+                  <span>
+                    {b.filtro ? <a href={url(`?${b.filtro}=${encodeURIComponent(f.clave)}`)}>{f.etiqueta}</a> : f.etiqueta}
+                  </span>
+                  <span class="pista" aria-hidden="true">
+                    <span class="relleno" style={`display:block;width:${(f.plazas / max) * 100}%`} />
+                  </span>
+                  <span class="valor">{numero(f.plazas)} pl. · {numero(f.convocatorias)}</span>
+                </div>
+              ))}
+            </div>
+          </section>
+        );
+      })
+    }
+  </div>
+
+  <h2>Aprobados y resultados</h2>
+  <p>
+    Las fuentes oficiales no publican cuántas personas suspenden, y las listas de aprobados
+    llevan datos personales, así que esta web no las cuenta. En cada ficha, «Qué ha pasado
+    después» enlaza los anuncios del BOE de admitidos, examen, aprobados y nombramientos de
+    esa convocatoria, cuando existen.
+  </p>
+  <p class="nota">Datos a {meta.estados_a_fecha}.</p>
+</Base>

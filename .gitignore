@@ -15,3 +15,12 @@ htmlcov/
 .local/
 *.part
 .DS_Store
+
+# Salida de `oposiciones exportar` (datos de terceros: no se versionan)
+web-data/
+
+# Web (Astro)
+web/data/
+web/dist/
+web/.astro/
+web/node_modules/

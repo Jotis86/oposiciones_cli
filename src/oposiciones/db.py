@@ -624,6 +624,31 @@ class Index:
                 for row in rows
             ], total
 
+    def records(self, **filters: Any) -> list[dict[str, Any]]:
+        """Todas las fichas que cumplen los filtros, ordenadas por referencia.
+
+        Para exportaciones: carga los plazos en una sola consulta en vez de una por ficha.
+        """
+        if not self.exists:
+            return []
+        ref = filters.get("base") or today()
+        where, params = self._where(**filters)
+        with self._connect() as conn:
+            rows = conn.execute(
+                f"SELECT * FROM convocatorias{where} ORDER BY referencia ASC", params
+            ).fetchall()
+            plazos: dict[str, list[dict[str, Any]]] = {}
+            for row in conn.execute(
+                "SELECT referencia, plazo_id, inicio, fin, estado, dias_restantes, "
+                "mas_informacion FROM plazos ORDER BY fin ASC, inicio ASC"
+            ):
+                item = dict(row)
+                plazos.setdefault(item.pop("referencia"), []).append(item)
+        return [
+            refresh_states(_row_to_record(row, plazos.get(row["referencia"])), ref)
+            for row in rows
+        ]
+
     def plazos(
         self,
         *,

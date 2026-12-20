@@ -12,6 +12,7 @@ from . import (
     calendario,
     comparar,
     detalle,
+    exportar,
     favoritos,
     nuevas,
     panel,
@@ -34,4 +35,5 @@ def register(app: typer.Typer, cache_app: typer.Typer) -> None:
     agenda.register(app)
     panel.register(app)
     stats.register(app)
+    exportar.register(app)
     admin.register(app, cache_app)

@@ -1,0 +1,40 @@
+---
+import Base from "../layouts/Base.astro";
+import { datos } from "../lib/datos";
+import { fecha, numero } from "../lib/formato";
+
+const { meta } = datos();
+---
+
+<Base title="Fuentes y aviso" seccion="acerca">
+  <h1>De dónde salen los datos</h1>
+  <p class="aviso">{meta.aviso}</p>
+
+  <h2>Fuentes</h2>
+  <ul>
+    {meta.atribucion.map((a) => <li><a href={a.url} rel="noopener">{a.nombre}</a> · {a.titular}</li>)}
+  </ul>
+  <p>
+    El BOE aporta todo lo que se convoca cada día (sección II.B), incluidos ayuntamientos y
+    diputaciones. El PAG añade datos estructurados (grupo, titulación, desglose de plazas) y
+    convocatorias que no pasan por el BOE. Lo que solo sale en boletines provinciales o webs
+    municipales no está.
+  </p>
+
+  <h2>Esta versión</h2>
+  <dl class="datos">
+    <dt>Fuentes descargadas</dt><dd>{fecha(meta.indice_actualizado)}</dd>
+    <dt>Plazos calculados a</dt><dd>{fecha(meta.estados_a_fecha)}</dd>
+    {meta.cobertura_boe && (<><dt>BOE cubierto</dt><dd>desde {fecha(meta.cobertura_boe.boe_desde)} ({meta.cobertura_boe.boe_dias} días)</dd></>)}
+    <dt>Convocatorias</dt><dd>{numero(meta.totales.convocatorias)} ({numero(meta.totales.por_fuente.BOE)} del BOE, {numero(meta.totales.por_fuente.PAG)} del PAG)</dd>
+  </dl>
+
+  <h2>Cómo se calcula</h2>
+  <ul>
+    <li>Los datos de cada ficha salen de reglas deterministas sobre el texto oficial. Si un dato no se puede leer, se deja vacío: no se rellena por suposición.</li>
+    <li>Cuando el anuncio da el plazo en días hábiles, el cierre es <b>estimado</b>: se descuentan fines de semana y festivos nacionales, no los autonómicos ni locales.</li>
+    <li>El grupo indica de dónde sale: lo declara el PAG, lo dice el anuncio o se deduce de la subescala.</li>
+    <li>No se guardan ni se muestran datos personales ni los PDF: cada ficha enlaza a la fuente oficial.</li>
+  </ul>
+  <p class="nota">Generado con <code>oposiciones exportar</code> (oposiciones-cli).</p>
+</Base>
