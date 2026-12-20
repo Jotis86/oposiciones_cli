@@ -41,7 +41,7 @@ const clientes = [
 ---
 
 <Base title="MCP" seccion="mcp" description="Conecta tu asistente de IA (Claude, ChatGPT, Cursor…) a las convocatorias abiertas mediante un servidor MCP.">
-  <div class="wrap">
+  <div class="wrap pagina-mcp">
     <Migas pasos={[{ texto: "MCP" }]} />
     <div class="results-head">
       <h1>Pregúntale a tu asistente de IA</h1>
@@ -108,15 +108,14 @@ const clientes = [
 
     <section class="block">
       <h2>Qué puede hacer</h2>
-      <div class="mcp-herramientas">
+      <div class="panel"><dl style="margin:0">
         {herramientas.map((h) => (
-          <div class="mcp-herramienta">
-            <span class="ico"><Icono nombre={h.icono as any} /></span>
-            <b>{h.nombre}</b>
-            <span>{h.texto}</span>
+          <div class="kv mcp-herramienta">
+            <dt><span class="ico"><Icono nombre={h.icono as any} /></span>{h.nombre}</dt>
+            <dd>{h.texto}</dd>
           </div>
         ))}
-      </div>
+      </dl></div>
     </section>
 
     <section class="block">
