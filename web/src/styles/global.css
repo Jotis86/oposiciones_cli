@@ -79,7 +79,10 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 h1, h2, h3 { letter-spacing: -0.02em; line-height: 1.2; margin: 0; }
 
 .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
-.wrap-narrow { max-width: 760px; margin: 0 auto; padding: 0 20px; }
+/* Páginas de lectura (ficha, cómo funciona, aviso legal): empiezan en la misma línea que la
+   cabecera y el pie (mismo contenedor que .wrap) y limitan el ancho del contenido a 720 px. */
+.wrap-narrow { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+.wrap-narrow > * { max-width: 720px; }
 @media (max-width: 520px) { .wrap, .wrap-narrow { padding: 0 16px; } }
 
 /* ---------- Cabecera ---------- */
@@ -226,7 +229,7 @@ a.chip:hover { color: var(--ink); border-color: var(--line-strong); }
   max-width: 100%;
 }
 .select.on { border-color: var(--accent); background-color: var(--accent-soft); color: var(--accent-ink); }
-.count { color: var(--muted); font-size: 13.5px; margin: 6px 2px 12px; display: flex; justify-content: space-between; gap: 12px; }
+.count { color: var(--muted); font-size: 13.5px; margin: 6px 0 12px; display: flex; justify-content: space-between; gap: 12px; }
 .linkish { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); cursor: pointer; }
 .more { display: flex; justify-content: center; margin: 20px 0; }
 .empty {
