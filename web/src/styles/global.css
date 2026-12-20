@@ -128,20 +128,23 @@ h1, h2, h3 { letter-spacing: -0.02em; line-height: 1.2; margin: 0; }
   .menu-abierto .menu-ico span:nth-child(2) { opacity: 0; }
   .menu-abierto .menu-ico span:nth-child(3) { top: 5px; transform: rotate(-45deg); }
 
-  /* Panel bajo la cabecera, por encima del contenido (no lo desplaza). El relleno lateral es el
-     de .wrap, así el texto de cada apartado empieza en la línea del logo. */
+  /* Desplegable pequeño que sale del botón: tarjeta con el borde derecho en la línea del
+     contenido (el relleno lateral de .wrap), por encima de la página sin desplazarla. */
+  .topbar .wrap { position: relative; }
   .nav {
-    display: none; position: absolute; top: calc(100% + 1px); left: 0; right: 0; margin: 0;
-    flex-direction: column; gap: 0; padding: 4px 20px 12px;
-    background: var(--bg); border-bottom: 1px solid var(--line); box-shadow: var(--shadow-lg);
+    display: none; position: absolute; top: calc(100% - 2px); right: 20px; left: auto; margin: 0;
+    min-width: 200px; flex-direction: column; gap: 2px; padding: 6px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow-lg);
+    transform-origin: top right;
   }
-  .menu-abierto .nav { display: flex; }
-  .nav a { padding: 14px 0; font-size: 16px; border-radius: 0; border-top: 1px solid var(--line); }
-  .nav a:first-child { border-top-color: transparent; }
-  .nav a:hover { background: none; }
-  .nav a[aria-current="page"] { color: var(--accent); font-weight: 600; }
+  .menu-abierto .nav { display: flex; animation: menu-aparece .15s ease-out; }
+  .nav a { padding: 9px 12px; font-size: 15px; border-radius: var(--r-sm); color: var(--ink); }
+  .nav a:hover { background: var(--surface-2); }
+  .nav a[aria-current="page"] { color: var(--accent); background: var(--accent-soft); font-weight: 600; }
 }
-@media (max-width: 520px) { .nav { padding-left: 16px; padding-right: 16px; } }
+@media (max-width: 520px) { .nav { right: 16px; } }
+@keyframes menu-aparece { from { opacity: 0; transform: translateY(-4px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .menu-abierto .nav { animation: none; } }
 .nav .badge-count {
   display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px;
   margin-left: 4px; border-radius: 9px; background: var(--accent); color: var(--on-accent);
