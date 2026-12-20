@@ -7,7 +7,7 @@ import Icono from "../components/Icono.astro";
 interface Props {
   title: string;
   description?: string;
-  seccion?: "inicio" | "convocatorias" | "calendario" | "estadisticas" | "guardadas" | "fuentes";
+  seccion?: "inicio" | "convocatorias" | "calendario" | "estadisticas" | "guardadas" | "mcp" | "fuentes";
 }
 
 const { title, description, seccion } = Astro.props;
@@ -17,7 +17,7 @@ const nav = [
   { id: "convocatorias", href: url("convocatorias/"), texto: "Convocatorias" },
   { id: "calendario", href: url("calendario/"), texto: "Calendario" },
   { id: "estadisticas", href: url("estadisticas/"), texto: "Datos" },
-  { id: "guardadas", href: url("guardadas/"), texto: "Guardadas" },
+  { id: "mcp", href: url("usar-con-ia/"), texto: "MCP" },
 ];
 ---
 
@@ -45,7 +45,6 @@ const nav = [
               <a href={item.href} aria-current={item.id === seccion ? "page" : undefined} aria-label={item.texto}>
                 {item.id === "inicio" && <Icono nombre="inicio" size={16} class="nav-ico" />}
                 <span class={item.id === "inicio" ? "nav-txt-inicio" : undefined}>{item.texto}</span>
-                {item.id === "guardadas" && <span class="badge-count hidden" data-guardadas-count />}
               </a>
             ))
           }
@@ -64,7 +63,7 @@ const nav = [
           {meta.atribucion.map((a, i) => (<>{i > 0 && " · "}<a href={a.url} rel="noopener">{a.cita}</a></>))}
           {" · "}Datos del {fecha(meta.indice_actualizado)}
           {" · "}<a href={url("fuentes/")}>Cómo funciona</a>
-          {" · "}<a href={url("usar-con-ia/")}>Usar con IA</a>
+          {" · "}<a href={url("usar-con-ia/")}>MCP</a>
           {" · "}<a href={url("aviso-legal/")}>Aviso legal y privacidad</a>
         </div>
         <div>Web no oficial. Prevalecen siempre la convocatoria y las bases publicadas en el diario oficial.</div>
@@ -114,11 +113,6 @@ const nav = [
             dias < 0 ? "Plazo cerrado" : prefijo + (dias === 0 ? "hoy" : dias === 1 ? "mañana" : `en ${dias} días`);
         }
       }
-      try {
-        const n = JSON.parse(localStorage.getItem("favoritos") || "[]").length;
-        const badge = document.querySelector<HTMLElement>("[data-guardadas-count]");
-        if (badge && n > 0) { badge.textContent = String(n); badge.classList.remove("hidden"); }
-      } catch { /* sin almacenamiento */ }
     </script>
   </body>
 </html>

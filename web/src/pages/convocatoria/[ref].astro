@@ -137,6 +137,7 @@ const diario = c.diario ? (/^boe$/i.test(c.diario) ? "el BOE" : titulo(c.diario)
         )
       }
       <button class="btn btn-ghost" type="button" id="fav" data-ref={c.referencia} aria-pressed="false">Guardar</button>
+      <a class="enlace-guardadas" href={url("guardadas/")}>Ver guardadas →</a>
     </div>
 
     {
@@ -253,8 +254,6 @@ const diario = c.diario ? (/^boe$/i.test(c.diario) ? "el BOE" : titulo(c.diario)
       const nuevos = favs.includes(ref) ? favs.filter((r) => r !== ref) : [...favs, ref];
       try { localStorage.setItem("favoritos", JSON.stringify(nuevos)); } catch { /* sin almacenamiento */ }
       pintar();
-      const badge = document.querySelector<HTMLElement>("[data-guardadas-count]");
-      if (badge) { badge.textContent = String(nuevos.length); badge.classList.toggle("hidden", nuevos.length === 0); }
     });
     pintar();
   </script>

@@ -1,72 +1,143 @@
 ---
 import Base from "../layouts/Base.astro";
 import Migas from "../components/Migas.astro";
-import { url } from "../lib/formato";
+import Icono from "../components/Icono.astro";
+import { datos } from "../lib/datos";
+import { fecha, numero, plural, url } from "../lib/formato";
+import { buscar } from "../lib/mcp/consultas";
+
+const { meta, convocatorias } = datos();
+const abiertas = convocatorias.filter((c) => c.estado === "abierto").length;
 
 // Dirección del servidor MCP. Con SITE_URL (en el despliegue) sale completa al construir; si no,
 // el script de abajo la completa con el dominio desde el que se visita la página.
 const ruta = url("mcp");
 const completa = Astro.site ? new URL(ruta, Astro.site).href : ruta;
+
+// Ejemplo de conversación con los datos reales del día, calculado con el mismo código que usa
+// el MCP (no es un texto inventado).
+const pregunta = "¿Qué oposiciones de administrativo hay abiertas en Andalucía y cuándo cierran?";
+const ejemplo = buscar(
+  { meta, convocatorias },
+  { texto: "administrativo", lugar: "Andalucía", limite: 3 },
+  { hoy: meta.estados_a_fecha, origen: Astro.site?.href ?? "https://ejemplo", base: import.meta.env.BASE_URL },
+);
+
+const pasos = [
+  { n: 1, titulo: "Copia la dirección", texto: "Es la de arriba. No hace falta cuenta ni contraseña." },
+  { n: 2, titulo: "Añádela a tu asistente", texto: "Como «conector» o «servidor MCP» en sus ajustes." },
+  { n: 3, titulo: "Pregunta con normalidad", texto: "El asistente consultará las convocatorias cuando lo necesite." },
+];
 const herramientas = [
-  ["buscar_convocatorias", "Busca convocatorias abiertas por puesto, lugar, titulación o administración."],
-  ["ver_convocatoria", "Detalle de una convocatoria: plazos, plazas, requisitos que da el anuncio y enlaces oficiales."],
-  ["proximos_cierres", "Lo que cierra en los próximos días, agrupado por fecha."],
-  ["resumen_convocatorias", "Cifras por comunidad, provincia, grupo o tipo de administración."],
+  { icono: "buscar", nombre: "Buscar convocatorias", texto: "Por puesto, comunidad o provincia, titulación, tipo de administración, fecha de cierre o número de plazas." },
+  { icono: "maletin", nombre: "Ver una convocatoria", texto: "Plazo, plazas por turno, grupo, tasa y temario cuando el anuncio los da, dónde están las bases y enlaces oficiales." },
+  { icono: "calendario", nombre: "Próximos cierres", texto: "Lo que termina en los próximos días, agrupado por fecha, con un día de margen en las fechas estimadas." },
+  { icono: "datos", nombre: "Resumen en cifras", texto: "Convocatorias y plazas por comunidad, provincia, grupo de titulación o tipo de administración." },
+];
+const clientes = [
+  ["Claude", "En Ajustes → Conectores, añade un conector personalizado y pega la dirección."],
+  ["ChatGPT", "En los ajustes de aplicaciones o conectores, crea uno nuevo con la dirección (puede requerir activar el modo desarrollador)."],
 ];
 ---
 
-<Base title="Usar con IA" seccion="fuentes" description="Conecta tu asistente de IA (Claude, ChatGPT, Cursor…) a las convocatorias abiertas mediante MCP.">
+<Base title="MCP" seccion="mcp" description="Conecta tu asistente de IA (Claude, ChatGPT, Cursor…) a las convocatorias abiertas mediante un servidor MCP.">
   <div class="wrap-narrow">
-    <Migas pasos={[{ texto: "Usar con IA" }]} />
+    <Migas pasos={[{ texto: "MCP" }]} />
     <div class="results-head">
       <h1>Pregúntale a tu asistente de IA</h1>
-      <p class="muted" style="margin:8px 0 0">
-        Conecta Claude, ChatGPT, Cursor u otro asistente compatible con MCP a estas convocatorias y
-        pregúntale en lenguaje normal. No hace falta cuenta ni instalar nada.
+      <p class="lead-mcp">
+        <b>MCP</b> (Model Context Protocol) es un estándar abierto que permite a asistentes como
+        Claude o ChatGPT consultar fuentes de datos externas. Conecta este servidor y podrás
+        preguntarle por las convocatorias abiertas en lenguaje normal: buscará, filtrará y te
+        dará los enlaces oficiales.
       </p>
     </div>
 
-    <section class="block">
-      <h2>La dirección del conector</h2>
+    <section class="mcp-url">
+      <div class="mcp-url-label">Dirección del servidor MCP</div>
       <div class="copiar">
         <code id="mcp-url" data-ruta={ruta}>{completa}</code>
-        <button class="btn btn-ghost btn-sm" type="button" id="copiar">Copiar</button>
+        <button class="btn btn-primary btn-sm" type="button" id="copiar">Copiar</button>
       </div>
-      <p class="muted small">Servidor MCP remoto (Streamable HTTP), sin autenticación y de solo lectura.</p>
+      <p class="muted small">Gratis, sin cuenta y de solo lectura · Datos del {fecha(meta.indice_actualizado)}</p>
     </section>
 
     <section class="block">
-      <h2>Cómo añadirlo</h2>
+      <h2>Cómo se usa</h2>
+      <ol class="mcp-pasos">
+        {pasos.map((p) => (
+          <li class="mcp-paso">
+            <span class="mcp-paso-n">{p.n}</span>
+            <b>{p.titulo}</b>
+            <span>{p.texto}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section class="block">
+      <h2>Así responde</h2>
+      <p class="muted small" style="margin-top:-4px">Ejemplo con los datos reales de hoy.</p>
+      <div class="chat" aria-label="Ejemplo de conversación">
+        <div class="burbuja usuario">{pregunta}</div>
+        <div class="burbuja asistente">
+          {ejemplo.total === 0 ? (
+            <p>Ahora mismo no hay convocatorias de administrativo abiertas en Andalucía.</p>
+          ) : (
+            <>
+              <p>Hay {plural(ejemplo.total, "convocatoria", "convocatorias")} de administrativo abiertas en Andalucía. Las que cierran antes:</p>
+              <ul>
+                {ejemplo.convocatorias.map((c) => (
+                  <li>
+                    <a href={url(`convocatoria/${encodeURIComponent(c.referencia)}/`)}><b>{c.titulo}</b></a>
+                    <span>
+                      {c.organismo}
+                      {c.plazo && ` · cierra ${c.plazo.estimado ? "hacia el " : "el "}${fecha(c.plazo.cierre, false)}`}
+                      {c.plazo?.estimado && ` (presenta antes del ${fecha(c.plazo.presentar_antes_de, false)})`}
+                      {c.plazas != null && ` · ${plural(c.plazas, "plaza", "plazas")}`}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <p class="nota-chat">Basado en datos de la Agencia Estatal Boletín Oficial del Estado. Confirma la fecha exacta en las bases.</p>
+            </>
+          )}
+        </div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2>Qué puede hacer</h2>
+      <div class="mcp-herramientas">
+        {herramientas.map((h) => (
+          <div class="mcp-herramienta">
+            <span class="ico"><Icono nombre={h.icono as any} /></span>
+            <b>{h.nombre}</b>
+            <span>{h.texto}</span>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section class="block">
+      <h2>Cómo añadirlo en tu asistente</h2>
       <div class="panel"><dl style="margin:0">
-        <div class="kv"><dt>Claude</dt><dd>En <b>Ajustes → Conectores</b>, añade un conector personalizado y pega la dirección.</dd></div>
-        <div class="kv"><dt>ChatGPT</dt><dd>En los ajustes de <b>aplicaciones o conectores</b>, crea uno nuevo con esta dirección (puede requerir activar el modo desarrollador).</dd></div>
+        {clientes.map(([n, t]) => <div class="kv"><dt>{n}</dt><dd>{t}</dd></div>)}
         <div class="kv"><dt>Claude Code</dt><dd><code>claude mcp add --transport http oposiciones <span data-url-mcp>{completa}</span></code></dd></div>
         <div class="kv"><dt>Cursor</dt><dd>En <code>~/.cursor/mcp.json</code>: <code>{"{"}"mcpServers": {"{"}"oposiciones": {"{"}"url": "<span data-url-mcp>{completa}</span>"{"}"}{"}"}{"}"}</code></dd></div>
         <div class="kv"><dt>VS Code</dt><dd>En <code>.vscode/mcp.json</code>: <code>{"{"}"servers": {"{"}"oposiciones": {"{"}"type": "http", "url": "<span data-url-mcp>{completa}</span>"{"}"}{"}"}{"}"}</code></dd></div>
       </dl></div>
-      <p class="muted small" style="margin-top:10px">Los menús cambian a menudo; si no los encuentras, busca «MCP» o «conectores» en los ajustes de tu asistente.</p>
+      <p class="muted small" style="margin-top:10px">Los menús de los asistentes cambian a menudo; si no los encuentras, busca «MCP» o «conectores» en sus ajustes.</p>
     </section>
 
     <section class="block">
-      <h2>Qué puedes preguntarle</h2>
+      <h2>Privacidad y límites</h2>
       <ul class="bullets">
-        <li>¿Qué oposiciones de administrativo cierran esta semana en Andalucía?</li>
-        <li>Busca convocatorias para las que me valga el bachillerato en la Comunidad de Madrid.</li>
-        <li>¿Cuántas plazas hay abiertas por comunidad autónoma?</li>
-        <li>Dame el detalle de la convocatoria BOE-A-2026-24839 y dónde están las bases.</li>
+        <li>No necesita cuenta y no guarda nada de tus consultas.</li>
+        <li>Usa los mismos datos que esta web: {numero(abiertas)} convocatorias abiertas, basadas en los anuncios del Boletín Oficial del Estado y actualizadas cada mañana.</li>
+        <li>Las fechas de cierre estimadas se marcan como tales y llevan un día de margen.</li>
+        <li>No es una fuente oficial: comprueba siempre la convocatoria antes de presentar una solicitud.</li>
       </ul>
-    </section>
-
-    <section class="block">
-      <h2>Qué hace el conector</h2>
-      <div class="panel"><dl style="margin:0">
-        {herramientas.map(([n, d]) => <div class="kv"><dt><code>{n}</code></dt><dd>{d}</dd></div>)}
-      </dl></div>
-      <p class="muted small" style="margin-top:10px">
-        Usa los mismos datos que esta web, basados en los anuncios del Boletín Oficial del Estado, y
-        no guarda nada de tus consultas. Las fechas de cierre estimadas se marcan como tales.
-        Comprueba siempre la convocatoria oficial antes de presentar una solicitud.
-      </p>
     </section>
   </div>
 
