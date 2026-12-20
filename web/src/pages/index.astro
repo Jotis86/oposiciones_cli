@@ -3,7 +3,7 @@ import Base from "../layouts/Base.astro";
 import Fila from "../components/Fila.astro";
 import Icono from "../components/Icono.astro";
 import Mapa from "../components/Mapa.astro";
-import { datos, origen, vigentes } from "../lib/datos";
+import { datos, vigentes, conPag } from "../lib/datos";
 import { AMBITOS, BUSQUEDAS, diasEntre, fecha, normalizar, numero, tokens, url } from "../lib/formato";
 
 const { meta } = datos();
@@ -46,10 +46,7 @@ const ESTUDIOS = [
     <section class="hero wrap">
       <div class="eyebrow"><span class="pulse"></span>Actualizado el {fecha(meta.indice_actualizado)}</div>
       <h1>Encuentra tu oposición</h1>
-      <p class="lead">
-        Todas las convocatorias de empleo público con el plazo abierto publicadas {origen().en}, en un solo sitio.
-        Y también desde Claude, ChatGPT o tu asistente de IA, con nuestro <a href={url("usar-con-ia/")}>servidor MCP</a>.
-      </p>
+      <p class="lead">Las convocatorias abiertas {conPag() ? "del BOE y del PAG" : "del BOE"}, aquí y en tu asistente de IA con nuestro <a href={url("usar-con-ia/")}>MCP</a>.</p>
       <form class="search" action={url("convocatorias/")} method="get" role="search">
         <Icono nombre="buscar" />
         <label class="sr-only" for="q">Qué plaza buscas</label>
