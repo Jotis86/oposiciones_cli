@@ -2,7 +2,6 @@
 import "../styles/global.css";
 import { datos, origen } from "../lib/datos";
 import { fecha, url } from "../lib/formato";
-import Icono from "../components/Icono.astro";
 
 interface Props {
   title: string;
@@ -39,13 +38,13 @@ const nav = [
     <header class="topbar">
       <div class="wrap">
         <a class="logo" href={url("/")}><span class="logo-mark" aria-hidden="true">O</span>OpositAI</a>
-        <nav class="nav" aria-label="Secciones">
+        <button class="menu-btn" type="button" id="menu-btn" aria-expanded="false" aria-controls="menu" aria-label="Abrir el menú">
+          <span class="menu-ico" aria-hidden="true"><span></span><span></span><span></span></span>
+        </button>
+        <nav class="nav" id="menu" aria-label="Secciones">
           {
             nav.map((item) => (
-              <a href={item.href} aria-current={item.id === seccion ? "page" : undefined} aria-label={item.texto}>
-                {item.id === "inicio" && <Icono nombre="inicio" size={16} class="nav-ico" />}
-                <span class={item.id === "inicio" ? "nav-txt-inicio" : undefined}>{item.texto}</span>
-              </a>
+              <a href={item.href} aria-current={item.id === seccion ? "page" : undefined}>{item.texto}</a>
             ))
           }
         </nav>
@@ -71,6 +70,25 @@ const nav = [
     </footer>
 
     <div class="tip" role="tooltip" hidden></div>
+    <script>
+      // Menú hamburguesa (solo se ve hasta 640 px): abre y cierra el panel de apartados.
+      const barra = document.querySelector<HTMLElement>(".topbar")!;
+      const boton = document.getElementById("menu-btn") as HTMLButtonElement;
+      const fijar = (abierto: boolean) => {
+        barra.classList.toggle("menu-abierto", abierto);
+        boton.setAttribute("aria-expanded", String(abierto));
+        boton.setAttribute("aria-label", abierto ? "Cerrar el menú" : "Abrir el menú");
+      };
+      boton.addEventListener("click", () => fijar(!barra.classList.contains("menu-abierto")));
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && barra.classList.contains("menu-abierto")) { fijar(false); boton.focus(); }
+      });
+      document.addEventListener("click", (e) => {
+        if (barra.classList.contains("menu-abierto") && !barra.contains(e.target as Node)) fijar(false);
+      });
+      document.querySelectorAll("#menu a").forEach((a) => a.addEventListener("click", () => fijar(false)));
+      matchMedia("(min-width: 641px)").addEventListener("change", (e) => e.matches && fijar(false));
+    </script>
     <script>
       // Etiqueta flotante para cualquier elemento con data-tip (gráficos).
       const tip = document.querySelector<HTMLElement>(".tip")!;
