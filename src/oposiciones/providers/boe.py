@@ -122,6 +122,38 @@ def parse_sumario(body: bytes) -> dict[str, Any]:
     return payload
 
 
+def _celdas(fila: ET.Element) -> list[str]:
+    return [clean_text("".join(celda.itertext())) for celda in fila if celda.tag in ("th", "td")]
+
+
+def _tablas(texto: ET.Element | None) -> list[dict[str, Any]]:
+    """Tablas del cuerpo del anuncio: título (``caption``), los dos párrafos anteriores
+    (a veces el título va fuera de la tabla), cabecera y filas, todo como texto."""
+    if texto is None:
+        return []
+    tablas: list[dict[str, Any]] = []
+    anteriores: list[str] = []
+    for nodo in texto:
+        if nodo.tag == "p":
+            contenido = clean_text("".join(nodo.itertext()))
+            if contenido:
+                anteriores = [*anteriores[-1:], contenido]
+            continue
+        if nodo.tag != "table":
+            continue
+        caption = nodo.find("caption")
+        filas = [_celdas(tr) for tr in nodo.iter("tr")]
+        cabecera = _celdas(next(iter(nodo.iter("thead")), ET.Element("x")).find("tr") or ET.Element("x"))
+        tablas.append({
+            "titulo": clean_text("".join(caption.itertext())) if caption is not None else "",
+            "contexto": " ".join(anteriores),
+            "cabecera": cabecera or (filas[0] if filas else []),
+            "filas": [f for f in filas if f and f != cabecera],
+        })
+        anteriores = []
+    return tablas
+
+
 def parse_document(body: bytes) -> dict[str, Any]:
     try:
         root = ET.fromstring(body.decode("utf-8", "replace"))
@@ -148,6 +180,7 @@ def parse_document(body: bytes) -> dict[str, Any]:
     boe_id = text("identificador")
     if not boe_id:
         raise ApiChangedError("el XML del BOE no contiene identificador")
+    tablas = _tablas(root.find("texto"))
 
     return {
         "boe_id": boe_id,
@@ -162,6 +195,7 @@ def parse_document(body: bytes) -> dict[str, Any]:
         "url_xml": config.BOE_DOC_XML.format(boe_id=boe_id),
         "notas": notas,
         "texto": "\n\n".join(paragraphs),
+        "tablas": tablas,
         "source": {
             "name": "BOE - Documento",
             "url": config.BOE_DOC_XML.format(boe_id=boe_id),

@@ -106,7 +106,7 @@ export interface Meta {
   festivos_nacionales: string[];
   publicadas_por_semana: { semana: string; convocatorias: number }[];
   aviso: string;
-  atribucion: { nombre: string; titular: string; url: string }[];
+  atribucion: { nombre: string; titular: string; cita: string; url: string; condiciones: string }[];
 }
 
 const DIRECTORIO = resolve(process.env.OPOSICIONES_WEB_DATA || join(process.cwd(), "data"));

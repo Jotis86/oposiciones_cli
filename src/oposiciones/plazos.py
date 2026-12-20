@@ -44,15 +44,20 @@ def es_habil(dia: date) -> bool:
     return dia.weekday() < 5 and dia not in festivos_nacionales(dia.year)
 
 
-def cierre_estimado(publicado: date, dias: int, tipo: str) -> date:
+def cierre_estimado(publicado: date, dias: int, tipo: str, prorroga: bool = False) -> date:
     """Último día de un plazo de ``dias`` hábiles o naturales "a contar desde el día
-    siguiente al de la publicación". Si un plazo en naturales acaba en día inhábil, se
-    prorroga al primer hábil siguiente (art. 30.5)."""
+    siguiente al de la publicación".
+
+    Si un plazo en naturales acaba en día inhábil, la ley lo prorroga al primer hábil
+    siguiente (art. 30.5). Por prudencia, por defecto **no** se prorroga: es la fecha que
+    publica el PAG y la que no hace llegar tarde a nadie. ``prorroga=True`` da la legal.
+    Medido con 627 convocatorias del PAG con anuncio en el BOE (diciembre de 2026): con la
+    prórroga, 103 cierres en naturales salían un día después de la fecha oficial."""
     if dias < 1:
         raise ValueError("el plazo debe ser de al menos un día")
     if tipo.startswith("natural"):
         fin = publicado + timedelta(days=dias)
-        while not es_habil(fin):
+        while prorroga and not es_habil(fin):
             fin += timedelta(days=1)
         return fin
     fin, contados = publicado, 0
@@ -63,15 +68,16 @@ def cierre_estimado(publicado: date, dias: int, tipo: str) -> date:
     return fin
 
 
-def cierre_estimado_meses(publicado: date, meses: int) -> date:
+def cierre_estimado_meses(publicado: date, meses: int, prorroga: bool = False) -> date:
     """Último día de un plazo de ``meses`` "a contar desde el día siguiente al de la
     publicación" (art. 30.4): acaba el mismo día del mes de vencimiento en que se publicó; si
-    ese mes no tiene ese día, el último del mes. Si cae en inhábil, el primer hábil siguiente."""
+    ese mes no tiene ese día, el último del mes. Si cae en inhábil, la ley lo prorroga al
+    primer hábil siguiente; como en ``cierre_estimado``, solo con ``prorroga=True``."""
     if meses < 1:
         raise ValueError("el plazo debe ser de al menos un mes")
     total = publicado.month - 1 + meses
     year, month = publicado.year + total // 12, total % 12 + 1
     fin = date(year, month, min(publicado.day, calendar.monthrange(year, month)[1]))
-    while not es_habil(fin):
+    while prorroga and not es_habil(fin):
         fin += timedelta(days=1)
     return fin

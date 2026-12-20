@@ -88,6 +88,9 @@ def test_construir_ordena_y_resume():
     assert meta["totales"]["convocatorias"] == 2
     assert meta["totales"]["por_estado"] == {"abierto": 1, "proximo": 1}
     assert meta["aviso"] and meta["atribucion"]
+    boe = next(a for a in meta["atribucion"] if "BOE" in a["nombre"])
+    assert boe["cita"] == "Basado en datos de la Agencia Estatal Boletín Oficial del Estado"
+    assert boe["url"] == "https://www.boe.es"
     assert "2026-12-25" in meta["festivos_nacionales"]
     assert "2027-01-06" in meta["festivos_nacionales"]
     assert "2026-12-24" not in meta["festivos_nacionales"]
@@ -149,7 +152,12 @@ def test_cli_exportar(built_index, tmp_path):
     }
     meta = json.loads((out / "meta.json").read_text(encoding="utf-8"))
     fichas = json.loads((out / "convocatorias.json").read_text(encoding="utf-8"))
-    assert meta["seleccion"] == {"solo_vigentes": True, "incluye_bolsas": True, "requisitos": False}
+    assert meta["seleccion"] == {
+        "solo_vigentes": True,
+        "incluye_bolsas": True,
+        "requisitos": False,
+        "fuentes": ["BOE", "PAG"],
+    }
     assert meta["totales"]["convocatorias"] == payload["convocatorias"]
     assert len(fichas["convocatorias"]) == payload["convocatorias"] > 0
     assert all("raw" not in item for item in fichas["convocatorias"])
@@ -259,3 +267,83 @@ def test_publicadas_por_semana():
     assert {s["semana"]: s["convocatorias"] for s in semanas}["2026-11-30"] == 1
     sin_cobertura = web.publicadas_por_semana(records, base=base, desde=None, semanas=2)
     assert [s["semana"] for s in sin_cobertura] == ["2026-11-30", "2026-12-07"]
+
+
+def test_solo_boe(monkeypatch, tmp_path):
+    from pathlib import Path
+
+    from oposiciones.cache import Cache
+    from oposiciones.commands import exportar
+    from oposiciones.errors import UpstreamError
+    from oposiciones.providers import boe
+    from oposiciones.runtime import State
+
+    documento = boe.parse_document(
+        (Path(__file__).parent / "fixtures" / "boe_document.xml").read_bytes()
+    )
+
+    def falso(fetcher, boe_id):
+        if boe_id == "BOE-A-2026-99999":
+            raise UpstreamError("caído")
+        return documento
+
+    monkeypatch.setattr(exportar.boe, "fetch_document", falso)
+    state = State(cache=Cache(tmp_path / "cache"), data_dir=tmp_path / "data")
+    base = date(2026, 12, 10)
+    ya_del_boe = {"referencia": "BOE-A-2026-1", "boe_id": "BOE-A-2026-1", "estado": "abierto"}
+    pag = [
+        {"referencia": "1", "boe_id": "BOE-A-2026-25516"},  # se rehace desde el anuncio
+        {"referencia": "2", "boe_id": "BOE-A-2026-25516"},  # misma resolución: una sola ficha
+        {"referencia": "3", "boe_id": None, "enlaces": {"pdf": "https://boja.es/x.pdf"}},  # sin BOE
+        {"referencia": "4", "boe_id": "BOE-A-2026-99999"},  # el anuncio no se puede leer
+    ]
+    fichas, resumen = exportar.solo_boe(state, [ya_del_boe, *pag], base)
+
+    assert [f["referencia"] for f in fichas] == ["BOE-A-2026-1", "BOE-A-2026-25516"]
+    rehecha = fichas[1]
+    assert rehecha["fuente"] == "BOE" and rehecha["diario"] == "BOE"
+    assert rehecha["cierre"] == "2027-01-07" and rehecha["cierre_estimado"] is True
+    assert resumen == {"boe": 1, "rehechas": 1, "sin_boe": 1, "cerradas_segun_boe": 0, "fallos": 1,
+                       "plazas_ocultas": 0}
+    assert any("sin anuncio en el BOE" in w for w in state.warnings)
+
+    # Si con los datos del BOE ya no está vigente, no se publica.
+    state.warnings.clear()
+    fichas, resumen = exportar.solo_boe(state, pag[:1], date(2027, 3, 1))
+    assert fichas == [] and resumen["cerradas_segun_boe"] == 1
+
+
+def test_construir_solo_boe_quita_el_pag_de_la_atribucion():
+    docs = web.construir([_record()], fuente={"name": "PAG"}, cobertura_boe=None, fuentes=("BOE",))
+    meta = docs["meta.json"]
+    assert [a["nombre"] for a in meta["atribucion"]] == ["Boletín Oficial del Estado (BOE)"]
+    assert meta["fuente_pag"] is None
+    assert meta["seleccion"]["fuentes"] == ["BOE"]
+    assert "Punto de Acceso General" not in meta["aviso"]
+
+
+def test_solo_boe_oculta_plazas_que_no_cuadran(monkeypatch, tmp_path):
+    from pathlib import Path
+
+    from oposiciones.cache import Cache
+    from oposiciones.commands import exportar
+    from oposiciones.providers import boe
+    from oposiciones.runtime import State
+
+    documento = boe.parse_document(
+        (Path(__file__).parent / "fixtures" / "boe_document.xml").read_bytes()
+    )
+    monkeypatch.setattr(exportar.boe, "fetch_document", lambda f, b: documento)
+    state = State(cache=Cache(tmp_path / "cache"), data_dir=tmp_path / "data")
+    base = date(2026, 12, 10)
+    fichas, _ = exportar.solo_boe(
+        state, [{"referencia": "1", "boe_id": "BOE-A-2026-25516"}], base
+    )
+    plazas = fichas[0]["plazas"]["convocadas"]
+    assert plazas  # el anuncio de prueba da un número
+
+    # El PAG dice otra cosa: no se publica la cifra.
+    otra = {"referencia": "1", "boe_id": "BOE-A-2026-25516", "plazas": {"convocadas": plazas + 7}}
+    fichas, resumen = exportar.solo_boe(state, [otra], base)
+    assert fichas[0]["plazas"]["convocadas"] is None and resumen["plazas_ocultas"] == 1
+    assert any("sin número de plazas" in w for w in state.warnings)

@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+from datetime import date
 from pathlib import Path
 from typing import Annotated, Any
 
 import typer
 
-from .. import progreso, web
+from .. import config, progreso, web
+from ..db import refresh_states
+from ..errors import OposicionesError
 from ..normalize import parse_date, today
+from ..providers import boe, boe_convocatorias
 from ..runtime import State, cobertura_boe, emit, ensure_index, state_of
 from .analizar import _from_record
 from .common import apply_output, source_info, tipo_filter
@@ -46,6 +50,108 @@ def analizar_todas(
     return resultado
 
 
+def _vigente(record: dict[str, Any], base: date) -> bool:
+    """La misma regla que `buscar` sin --historico: plazo abierto o por abrir o, sin fin
+    conocido, publicada hace poco."""
+    if record.get("estado") in ("abierto", "proximo"):
+        return True
+    if any(p.get("fin") for p in record.get("plazos") or []):
+        return False
+    publicada = parse_date(record.get("fecha_publicacion"))
+    return publicada is not None and (base - publicada).days <= config.DIAS_VIGENCIA_SIN_PLAZO
+
+
+def solo_boe(
+    state: State, records: list[dict[str, Any]], base: date
+) -> tuple[list[dict[str, Any]], dict[str, int]]:
+    """Fichas publicables solo con datos del BOE (licencia de reutilización clara).
+
+    - Las fichas que ya salen del BOE se quedan tal cual.
+    - Las del PAG que tienen anuncio en el BOE se rehacen desde ese anuncio con
+      ``boe_convocatorias.registro`` (el mismo código, auditado, que construye las demás).
+      Si con los datos del BOE ya no está vigente (p. ej. el PAG registraba una reapertura
+      de plazo que el anuncio no recoge), no se publica.
+    - Las del PAG sin anuncio en el BOE (solo en boletines autonómicos) no se publican.
+    """
+    salida: list[dict[str, Any]] = []
+    vistos: set[str] = set()
+    resumen = {"boe": 0, "rehechas": 0, "sin_boe": 0, "cerradas_segun_boe": 0, "fallos": 0,
+               "plazas_ocultas": 0}
+    # Plazas del PAG por anuncio del BOE: solo para comprobar las fichas rehechas (uso privado
+    # en este equipo); no se publican.
+    # Si alguna ficha del PAG de ese anuncio no da el dato, no hay con qué comparar (None).
+    plazas_pag: dict[str, int | None] = {}
+    for record in records:
+        if not str(record.get("referencia") or "").startswith("BOE-") and record.get("boe_id"):
+            valor = (record.get("plazas") or {}).get("convocadas")
+            previo = plazas_pag.get(record["boe_id"], 0)
+            plazas_pag[record["boe_id"]] = (
+                None if valor is None or previo is None else previo + valor
+            )
+    for record in records:
+        if str(record.get("referencia") or "").startswith("BOE-"):
+            salida.append(record)
+            vistos.add(str(record.get("boe_id") or record["referencia"]))
+            resumen["boe"] += 1
+    for record in records:
+        if str(record.get("referencia") or "").startswith("BOE-"):
+            continue
+        boe_id = record.get("boe_id") or boe.extract_boe_id((record.get("enlaces") or {}).get("pdf"))
+        if not boe_id:
+            resumen["sin_boe"] += 1
+            continue
+        if boe_id in vistos:  # una resolución del BOE puede convocar varios cuerpos del PAG
+            continue
+        vistos.add(boe_id)
+        try:
+            documento = boe.fetch_document(state.fetcher, boe_id)
+            publicado = parse_date(documento.get("fecha_publicacion"))
+            if publicado is None:
+                raise ValueError("sin fecha de publicación")
+            item = {
+                "boe_id": documento["boe_id"],
+                "seccion": documento.get("seccion"),
+                "titulo": documento.get("titulo"),
+                "departamento": documento.get("organismo"),
+                "epigrafe": None,
+                "fecha_publicacion": documento.get("fecha_publicacion"),
+            }
+            nuevo = boe_convocatorias.registro(item, documento, publicado)
+        except (OposicionesError, ValueError, KeyError):
+            resumen["fallos"] += 1
+            continue
+        nuevo["source"] = {"name": "BOE - Documento", "url": documento.get("url_html")}
+        # Las resoluciones con varios cuerpos dan las plazas en tablas de formatos muy distintos.
+        # Si la suma del anuncio no coincide con la del PAG, no se publica la cifra: mejor
+        # remitir a las bases que dar un número equivocado.
+        convocadas = (nuevo.get("plazas") or {}).get("convocadas")
+        if convocadas is not None and plazas_pag.get(boe_id) not in (None, convocadas):
+            nuevo["plazas"]["convocadas"] = None
+            resumen["plazas_ocultas"] += 1
+        refresh_states(nuevo, base)
+        if not _vigente(nuevo, base):
+            resumen["cerradas_segun_boe"] += 1
+            continue
+        salida.append(nuevo)
+        resumen["rehechas"] += 1
+    if resumen["sin_boe"]:
+        state.warnings.append(
+            f"solo BOE: {resumen['sin_boe']} convocatorias del PAG sin anuncio en el BOE no se publican"
+        )
+    if resumen["cerradas_segun_boe"]:
+        state.warnings.append(
+            f"solo BOE: {resumen['cerradas_segun_boe']} ya no están vigentes según su anuncio del BOE"
+        )
+    if resumen["plazas_ocultas"]:
+        state.warnings.append(
+            f"solo BOE: {resumen['plazas_ocultas']} fichas sin número de plazas (el anuncio no "
+            "permite sumarlas con seguridad)"
+        )
+    if resumen["fallos"]:
+        state.warnings.append(f"solo BOE: {resumen['fallos']} anuncios no se pudieron rehacer")
+    return salida, resumen
+
+
 def register(app: typer.Typer) -> None:
     @app.command(
         "exportar",
@@ -79,6 +185,14 @@ def register(app: typer.Typer) -> None:
                 "requisitos, pruebas, temario).",
             ),
         ] = False,
+        solo_boe_: Annotated[
+            bool,
+            typer.Option(
+                "--solo-boe",
+                help="Publica solo datos del BOE (licencia de reutilización clara): las fichas "
+                "del PAG se rehacen desde su anuncio del BOE y las que no tienen anuncio se omiten.",
+            ),
+        ] = False,
         output_format: Annotated[
             str | None, typer.Option("--format", help="json (defecto), table, text o csv.")
         ] = None,
@@ -95,6 +209,14 @@ def register(app: typer.Typer) -> None:
                 tipo=tipo_filter(incluir_bolsas),
                 base=base,
             )
+            resumen_boe = None
+            if solo_boe_:
+                # Solo se rehacen las fichas que se iban a publicar (las vigentes): recorrer
+                # todo el índice del PAG supondría descargar miles de anuncios del BOE.
+                records, resumen_boe = solo_boe(state, records, base)
+                if not historico:
+                    records = [r for r in records if _vigente(r, base)]
+                records.sort(key=lambda r: str(r.get("referencia")))
             documentos = web.construir(
                 records,
                 fuente=source_info(index),
@@ -104,10 +226,15 @@ def register(app: typer.Typer) -> None:
                 base=base,
                 indice_actualizado=index.meta().get("last_sync_iso"),
                 analisis=analizar_todas(state, records) if requisitos else None,
+                fuentes=("BOE",) if solo_boe_ else ("BOE", "PAG"),
                 # Semanas completas hasta la última actualización del índice, no hasta hoy:
                 # con un índice de hace días la última semana saldría a medias.
                 por_semana=web.publicadas_por_semana(
-                    index.records(tipo=tipo_filter(incluir_bolsas), base=base),
+                    [
+                        r for r in index.records(tipo=tipo_filter(incluir_bolsas), base=base)
+                        # Con --solo-boe se cuentan solo publicaciones del BOE.
+                        if not solo_boe_ or str(r.get("referencia")).startswith("BOE-") or r.get("boe_id")
+                    ],
                     base=parse_date((index.meta().get("last_sync_iso") or "")[:10]) or base,
                     desde=parse_date(index.boe_desde()),
                 ),
@@ -121,6 +248,7 @@ def register(app: typer.Typer) -> None:
                 "estados_a_fecha": meta["estados_a_fecha"],
                 "convocatorias": meta["totales"]["convocatorias"],
                 "seleccion": meta["seleccion"],
+                **({"solo_boe": resumen_boe} if resumen_boe is not None else {}),
                 "ficheros": ficheros,
                 "cobertura_boe": meta["cobertura_boe"],
             }

@@ -36,3 +36,46 @@ def test_parse_document():
     assert document["fecha_publicacion"] == "2026-12-04"
     assert "Cuatro plazas" in document["texto"]
     assert document["notas"]
+
+
+def test_tablas_del_documento_y_plazas_de_tablas():
+    from oposiciones.providers import boe_convocatorias as bc
+
+    xml = """<?xml version="1.0" encoding="UTF-8"?><documento><metadatos>
+    <identificador>BOE-A-2026-1</identificador><titulo>Resolución</titulo>
+    <departamento>Ministerio</departamento><fecha_publicacion>20261201</fecha_publicacion>
+    </metadatos><texto>
+    <p>Las plazas convocadas se ajustan a lo dispuesto en los siguientes cuadros:</p>
+    <p>Turno libre</p>
+    <table><caption><p>Número de plazas convocadas</p></caption>
+      <thead><tr><th>Acceso general</th><th>Discapacidad</th><th>Total</th></tr></thead>
+      <tbody><tr><td>1.309</td><td>141</td><td>1.450</td></tr></tbody></table>
+    <table><caption><p>Reales decretos de oferta por los que se autorizan las plazas</p></caption>
+      <thead><tr><th>Año del real decreto</th><th>Acceso general</th><th>Total</th></tr></thead>
+      <tbody><tr><td>2026</td><td>1.309</td><td>1.450</td></tr></tbody></table>
+    <p>Promoción interna</p>
+    <table><thead><tr><th>Acceso general</th><th>Discapacidad</th><th>Total</th></tr></thead>
+      <tbody><tr><td>20</td><td>2</td><td>22</td></tr></tbody></table>
+    <p>Distribución territorial de plazas</p>
+    <table><thead><tr><th>Provincia</th><th>Total</th></tr></thead>
+      <tbody><tr><td>Madrid</td><td>900</td></tr></tbody></table>
+    </texto></documento>""".encode()
+    documento = boe.parse_document(xml)
+    assert len(documento["tablas"]) == 4
+    assert documento["tablas"][0]["titulo"] == "Número de plazas convocadas"
+    assert documento["tablas"][0]["cabecera"] == ["Acceso general", "Discapacidad", "Total"]
+    assert documento["tablas"][0]["filas"] == [["1.309", "141", "1.450"]]
+    # Suma las de plazas convocadas; no las de años de oferta ni la territorial.
+    assert bc.plazas_de_tablas(documento["tablas"]) == 1472
+    assert bc.plazas_de_tablas([]) is None
+    # Una tabla que no se entiende: no se da total.
+    rara = [{"titulo": "Número de plazas convocadas", "contexto": "", "cabecera": ["Total"],
+             "filas": [["muchas"]]}]
+    assert bc.plazas_de_tablas(rara) is None
+
+
+def test_plazas_escritas_con_palabras():
+    from oposiciones.providers import boe_convocatorias as bc
+
+    texto = "Convocar pruebas selectivas para la cobertura de nueve plazas de Personal Técnico."
+    assert bc._total_plazas(texto) == 9

@@ -392,7 +392,9 @@ def _fecha(dia: str, mes: str, anio: str | None, referencia: date) -> date | Non
 # "El número de plazas convocadas es de 722", "se convocan 222 plazas": el total, por delante
 # del primer "N plazas" suelto (que puede ser solo un cuerpo de la convocatoria).
 _PLAZAS_TOTAL = re.compile(
-    r"n[uú]mero (?:total )?de plazas convocadas es de ([\d.]+)|se convocan ([\d.]+) plazas",
+    r"n[uú]mero (?:total )?de plazas convocadas es de ([\d.]+)|se convocan ([\d.]+) plazas"
+    # "convocar pruebas selectivas … para la cobertura de nueve plazas de …"
+    r"|para la cobertura de ([\d.]+|[a-záéíóúüñ]+(?:\s+y\s+[a-záéíóúüñ]+)?) plazas\b",
     re.IGNORECASE,
 )
 # "quince plazas para el ingreso por el turno de acceso libre, trece plazas por el turno de…".
@@ -436,12 +438,59 @@ def _plazas_por_turno(texto: str) -> int | None:
     return sum(t for t in tramos if t is not None)
 
 
+_TABLA_PLAZAS = re.compile(r"n[uú]mero de plazas|plazas convocadas", re.IGNORECASE)
+# Tablas que repiten las mismas plazas desglosadas por año de oferta o por territorio.
+_TABLA_DESGLOSE = re.compile(
+    r"real(?:es)? decretos? de oferta|distribuci[oó]n territorial|por secci[oó]n|por provincia",
+    re.IGNORECASE,
+)
+
+
+def _entero(valor: str) -> int | None:
+    limpio = valor.replace(".", "").strip()
+    return int(limpio) if limpio.isdigit() else None
+
+
+def plazas_de_tablas(tablas: list[dict[str, Any]]) -> int | None:
+    """Total de plazas de las tablas "Número de plazas convocadas" (columna "Total").
+
+    Las resoluciones con varios cuerpos dan las plazas solo en tablas, una por cuerpo y turno.
+    Se suman las que hablan de plazas y tienen columna "Total"; se descartan las que repiten
+    las mismas plazas por año de oferta o por territorio. ``None`` si no hay ninguna.
+    """
+    total = 0
+    usadas = 0
+    for tabla in tablas:
+        cabecera = [norm(c) for c in tabla.get("cabecera") or []]
+        if "total" not in cabecera:
+            continue
+        contexto = f"{tabla.get('titulo') or ''} {tabla.get('contexto') or ''}"
+        if _TABLA_DESGLOSE.search(contexto) or any("ano" in c.split() for c in cabecera):
+            continue
+        de_plazas = bool(_TABLA_PLAZAS.search(tabla.get("titulo") or "")) or (
+            not tabla.get("titulo")
+            and any(c in ("acceso general", "discapacidad", "turno libre", "promocion interna")
+                    for c in cabecera)
+        )
+        if not de_plazas:
+            continue
+        col = cabecera.index("total")
+        filas = [f for f in tabla.get("filas") or [] if len(f) > col]
+        fila_total = next((f for f in filas if norm(f[0]).startswith("total")), None)
+        valores = [_entero(f[col]) for f in ([fila_total] if fila_total else filas)]
+        if not valores or any(v is None for v in valores):
+            return None  # una tabla que no se entiende: mejor no dar total que darlo mal
+        total += sum(v for v in valores if v is not None)
+        usadas += 1
+    return total if usadas else None
+
+
 def _total_plazas(texto: str) -> int | None:
     match = _PLAZAS_TOTAL.search(texto)
     if not match:
         return _plazas_por_turno(texto)
-    valor = (match.group(1) or match.group(2)).replace(".", "")
-    return int(valor) if valor.isdigit() else None
+    valor = (match.group(1) or match.group(2) or match.group(3)).replace(".", "")
+    return int(valor) if valor.isdigit() else _numero(valor)
 
 
 def _plazo_por_fechas(texto: str, publicado: date) -> tuple[date, date, str] | None:
@@ -530,9 +579,12 @@ def registro(item: dict[str, Any], documento: dict[str, Any], publicado: date) -
         sede = _provincia_de_organismo(organismo)
         comunidad = geografia.comunidad_de(sede) if sede else None
 
-    plazas = _total_plazas(texto) or (sum(n for n, _ in categorias) if categorias else (
-        (extraido.get("plazas") or {}).get("valor")
-    ))
+    plazas = (
+        plazas_de_tablas(documento.get("tablas") or [])
+        or _total_plazas(texto)
+        or (sum(n for n, _ in categorias) if categorias else None)
+        or (extraido.get("plazas") or {}).get("valor")
+    )
     plazos: list[dict[str, Any]] = []
     plazo = extraido.get("plazo") or {}
     plazo_raw: dict[str, Any] | None = None
@@ -569,7 +621,8 @@ def registro(item: dict[str, Any], documento: dict[str, Any], publicado: date) -
                 "inicio": (base + timedelta(days=1)).isoformat(),
                 "fin": fin.isoformat(),
                 "mas_informacion": f"Estimado: {cuanto} a la publicación {donde} (no descuenta "
-                                   f"festivos autonómicos ni locales). "
+                                   f"festivos autonómicos ni locales; si el último día es "
+                                   f"inhábil, la ley lo prorroga al siguiente hábil). "
                                    f"{plazo.get('evidencia', '')}"[:500],
             })
 

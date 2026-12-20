@@ -29,21 +29,34 @@ from .providers.pag import compact
 SCHEMA_VERSION = 1
 
 AVISO = (
-    "Proyecto no oficial, sin relación con el Punto de Acceso General ni con el BOE. "
+    "Proyecto no oficial, sin relación con ninguna administración. "
     "La convocatoria oficial y sus bases prevalecen siempre sobre estos datos. Los cierres "
     "marcados como estimados se calculan desde la publicación y hay que comprobarlos."
 )
 
+# Cómo citar cada fuente al publicar estos datos.
+# - BOE: licencia tipo de la AEBOE (Resolución de 27 de junio de 2024), cláusula cuarta.2: al
+#   adaptar o reorganizar los datos, "Basado en datos de la Agencia Estatal Boletín Oficial del
+#   Estado" con enlace obligatorio a https://www.boe.es. Hay que identificar las adaptaciones y no
+#   sugerir carácter oficial ni patrocinio.
+# - PAG: su aviso legal no concede licencia de reutilización expresa; solo prohíbe reproducir
+#   "sin citar su origen o solicitar autorización". Se cita el origen; antes de publicar conviene
+#   confirmar con el Ministerio.
 ATRIBUCION = [
-    {
-        "nombre": "Punto de Acceso General (PAG)",
-        "titular": "Administración General del Estado",
-        "url": "https://administracion.gob.es/empleopublico",
-    },
     {
         "nombre": "Boletín Oficial del Estado (BOE)",
         "titular": "Agencia Estatal Boletín Oficial del Estado",
-        "url": "https://www.boe.es/",
+        "cita": "Basado en datos de la Agencia Estatal Boletín Oficial del Estado",
+        "url": "https://www.boe.es",
+        "condiciones": "https://www.boe.es/informacion/aviso_legal/index.php",
+    },
+    {
+        "nombre": "Punto de Acceso General (PAG)",
+        "titular": "Ministerio para la Transformación Digital y de la Función Pública",
+        "cita": "Origen de los datos: Punto de Acceso General, Ministerio para la Transformación "
+        "Digital y de la Función Pública",
+        "url": "https://administracion.gob.es/empleopublico",
+        "condiciones": "https://administracion.gob.es/pag_Home/avisoLegal.html",
     },
 ]
 
@@ -217,6 +230,7 @@ def meta(
     base: date,
     indice_actualizado: str | None,
     por_semana: list[dict[str, Any]] | None = None,
+    fuentes: tuple[str, ...] = ("BOE", "PAG"),
 ) -> dict[str, Any]:
     estados: dict[str, int] = {}
     for item in fichas:
@@ -232,6 +246,7 @@ def meta(
             "solo_vigentes": vigentes,
             "incluye_bolsas": incluir_bolsas,
             "requisitos": any("analisis" in item for item in fichas),
+            "fuentes": list(fuentes),
         },
         "totales": {
             "convocatorias": len(fichas),
@@ -241,9 +256,11 @@ def meta(
             },
             "por_estado": dict(sorted(estados.items())),
         },
-        "fuente_pag": {
-            key: fuente.get(key) for key in ("name", "url", "fetched_at") if key in fuente
-        },
+        "fuente_pag": (
+            {key: fuente.get(key) for key in ("name", "url", "fetched_at") if key in fuente}
+            if "PAG" in fuentes
+            else None
+        ),
         "cobertura_boe": cobertura_boe,
         # Para pintar el calendario: los mismos que descuenta el cierre estimado. No incluye
         # los autonómicos ni los locales.
@@ -254,7 +271,7 @@ def meta(
             for dia in festivos_nacionales(anio)
         ),
         "aviso": AVISO,
-        "atribucion": ATRIBUCION,
+        "atribucion": [a for a in ATRIBUCION if any(f"({f})" in a["nombre"] for f in fuentes)],
     }
 
 
@@ -269,6 +286,7 @@ def construir(
     indice_actualizado: str | None = None,
     analisis: dict[str, dict[str, Any] | None] | None = None,
     por_semana: list[dict[str, Any]] | None = None,
+    fuentes: tuple[str, ...] = ("BOE", "PAG"),
 ) -> dict[str, Any]:
     """Los tres documentos de la exportación, por nombre de fichero.
 
@@ -292,6 +310,7 @@ def construir(
             base=base or today(),
             indice_actualizado=indice_actualizado,
             por_semana=por_semana,
+            fuentes=fuentes,
         ),
         "convocatorias.json": {
             "schema_version": SCHEMA_VERSION,

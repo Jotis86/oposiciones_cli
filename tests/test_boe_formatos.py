@@ -86,7 +86,8 @@ def test_plazo_en_meses_desde_otro_boletin():
              "de la Provincia de Teruel».")
     r = _registro(texto)
     assert r["raw"]["plazo"] == {"meses": 1} and r["raw"]["plazo_desde"] == "2026-10-28"
-    assert r["plazos"][0]["fin"] == "2026-11-30"  # 28-11 es sábado
+    # 28-11 es sábado: se da el día sin prorrogar (la ley lo llevaría al lunes 30).
+    assert r["plazos"][0]["fin"] == "2026-11-28"
 
 
 # --- fechas explícitas y total de plazas (convocatorias docentes) ------------------------------

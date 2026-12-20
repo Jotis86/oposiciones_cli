@@ -239,27 +239,41 @@ def test_festivos_nacionales_con_semana_santa():
     ("publicado", "dias", "tipo", "fin"),
     [
         (date(2026, 12, 5), 20, "hábiles", date(2027, 1, 7)),     # 8 dic, Navidad, Año Nuevo, Reyes
-        (date(2026, 12, 5), 20, "naturales", date(2026, 12, 28)),  # 25 dic → al primer hábil
+        (date(2026, 12, 5), 20, "naturales", date(2026, 12, 25)),  # 25 dic: sin prorrogar
         (date(2026, 11, 25), 20, "hábiles", date(2026, 12, 24)),
         (date(2026, 3, 27), 5, "hábiles", date(2026, 4, 6)),       # salta el Viernes Santo
         (date(2026, 1, 2), 10, "naturales", date(2026, 1, 12)),    # acaba en lunes
+        (date(2025, 11, 3), 20, "naturales", date(2025, 11, 23)),  # domingo: el PAG da el 23
     ],
 )
 def test_cierre_estimado(publicado, dias, tipo, fin):
     assert cierre_estimado(publicado, dias, tipo) == fin
 
 
+def test_cierre_estimado_con_prorroga_legal():
+    # Art. 30.5: el plazo que acaba en inhábil se prorroga al primer hábil siguiente.
+    assert cierre_estimado(date(2026, 12, 5), 20, "naturales", prorroga=True) == date(2026, 12, 28)
+    assert cierre_estimado(date(2025, 11, 3), 20, "naturales", prorroga=True) == date(2025, 11, 24)
+    # En hábiles no cambia nada: el último día ya es hábil.
+    assert cierre_estimado(date(2026, 11, 25), 20, "hábiles", prorroga=True) == date(2026, 12, 24)
+
+
 @pytest.mark.parametrize(
     ("publicado", "meses", "fin"),
     [
-        (date(2026, 11, 20), 1, date(2026, 12, 21)),  # 20-12 es domingo: lunes 21
+        (date(2026, 11, 20), 1, date(2026, 12, 20)),  # 20-12 es domingo: sin prorrogar
         (date(2026, 8, 31), 1, date(2026, 9, 30)),    # septiembre no tiene 31: último día
-        (date(2026, 11, 30), 2, date(2027, 2, 1)),    # 30-1 sábado: lunes 1-2
-        (date(2026, 11, 25), 1, date(2026, 12, 28)),  # 25-12 festivo, 26-27 fin de semana
+        (date(2026, 11, 30), 2, date(2027, 1, 30)),   # 30-1 sábado: sin prorrogar
+        (date(2026, 11, 25), 1, date(2026, 12, 25)),  # 25-12 festivo: sin prorrogar
     ],
 )
 def test_cierre_estimado_meses(publicado, meses, fin):
     assert cierre_estimado_meses(publicado, meses) == fin
+
+
+def test_cierre_estimado_meses_con_prorroga_legal():
+    assert cierre_estimado_meses(date(2026, 11, 20), 1, prorroga=True) == date(2026, 12, 21)
+    assert cierre_estimado_meses(date(2026, 11, 25), 1, prorroga=True) == date(2026, 12, 28)
 
 
 def test_cierre_estimado_meses_rechaza_cero():

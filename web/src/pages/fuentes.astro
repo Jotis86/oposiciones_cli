@@ -2,7 +2,7 @@
 import Base from "../layouts/Base.astro";
 import Migas from "../components/Migas.astro";
 import { datos } from "../lib/datos";
-import { fecha, numero } from "../lib/formato";
+import { fecha, numero, url } from "../lib/formato";
 
 const { meta } = datos();
 ---
@@ -40,7 +40,7 @@ const { meta } = datos();
         {meta.cobertura_boe && <div class="kv"><dt>BOE revisado</dt><dd>desde el {fecha(meta.cobertura_boe.boe_desde)} ({meta.cobertura_boe.boe_dias} días)</dd></div>}
         <div class="kv"><dt>Convocatorias</dt><dd>{numero(meta.totales.convocatorias)}: {numero(meta.totales.por_fuente.BOE)} del BOE y {numero(meta.totales.por_fuente.PAG)} del PAG</dd></div>
       </dl></div>
-      <p class="muted small" style="margin-top:12px">Fuentes: {meta.atribucion.map((a, i) => (<>{i > 0 && " · "}<a href={a.url} rel="noopener" style="text-decoration:underline">{a.nombre}</a> ({a.titular})</>))}</p>
+      <p class="muted small" style="margin-top:12px">{meta.atribucion.map((a, i) => (<>{i > 0 && ". "}<a href={a.url} rel="noopener" style="text-decoration:underline">{a.cita}</a></>))}. Condiciones y límites en el <a href={url("aviso-legal/")} style="text-decoration:underline">aviso legal</a>.</p>
     </section>
   </div>
 </Base>
