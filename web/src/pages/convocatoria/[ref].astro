@@ -169,8 +169,8 @@ const diario = c.diario ? (/^boe$/i.test(c.diario) ? "el BOE" : titulo(c.diario)
           </div>
           {tasa && (<div class="kv"><dt>Tasa de examen</dt><dd>{tasa}{a?.tasa?.evidencia && <p class="quote">{a.tasa.evidencia}</p>}</dd></div>)}
           {otrosRequisitos && (<div class="kv"><dt>Otros requisitos</dt><dd>{otrosRequisitos}</dd></div>)}
-          {a && a.requisitos.length > 0 && (<div class="kv"><dt>Según las bases</dt><dd><ul class="bullets">{a.requisitos.map((r) => <li>{r}</li>)}</ul></dd></div>)}
-          {a && a.pruebas.length > 0 && (<div class="kv"><dt>Pruebas</dt><dd><ul class="bullets">{a.pruebas.map((r) => <li>{r}</li>)}</ul></dd></div>)}
+          {/* Las listas «requisitos» y «pruebas» de analizar no están auditadas y salen fragmentos
+              sueltos de las bases: no se pintan. Solo tasa, titulación y temario (con evidencia). */}
           {
             a?.temario && (a.temario.temas || a.temario.rango) && (
               <div class="kv">
@@ -178,7 +178,7 @@ const diario = c.diario ? (/^boe$/i.test(c.diario) ? "el BOE" : titulo(c.diario)
                 <dd>
                   {a.temario.temas ? `${a.temario.temas} temas` : `Entre ${a.temario.rango![0]} y ${a.temario.rango![1]} temas`}
                   {a.temario.bloques && a.temario.bloques.length > 1 && (
-                    <ul class="bullets small">{a.temario.bloques.map((bl) => <li>{bl.titulo ?? "Bloque"}: {bl.temas} temas</li>)}</ul>
+                    <ul class="bullets small">{a.temario.bloques.map((bl) => <li>{bl.titulo ? frase(bl.titulo) : "Bloque"}: {bl.temas} temas</li>)}</ul>
                   )}
                 </dd>
               </div>

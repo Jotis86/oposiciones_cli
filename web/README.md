@@ -5,16 +5,15 @@ reglas: plazos, grupos y requisitos los calcula el CLI.
 
 ```bash
 npm install
-npm run datos        # oposiciones exportar --out web/data (usa el índice local)
+npm run datos        # oposiciones exportar --out web/data --requisitos
 npm run dev          # http://localhost:4321
 npm run build        # genera dist/
 ```
 
-Para incluir lo que extrae `analizar` en cada ficha:
-
-```bash
-cd .. && ./scripts/run.sh exportar --out web/data --requisitos
-```
+`--requisitos` añade lo que extrae `analizar`. Usa la caché (anuncios del BOE ya leídos al
+actualizar, PDF de las bases 7 días), así que tras la primera vez apenas descarga nada. La ficha
+solo pinta lo auditado (tasa, temario y titulación, con su frase de evidencia) y el aviso de en
+qué boletín están las bases; las listas de requisitos y pruebas no, porque salen fragmentos.
 
 - `OPOSICIONES_WEB_DATA`: otro directorio de datos (por defecto `web/data`).
 - `BASE_PATH` y `SITE_URL`: para publicar en una subruta (GitHub Pages de proyecto).

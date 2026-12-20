@@ -46,7 +46,8 @@ export function frase(texto: string | null | undefined): string {
   const base = letras.length > 0 && mayus / letras.length > 0.6
     ? limpio
         .split(" ")
-        .map((p) => (/\./.test(p) && p.length <= 8 ? p : p.toLocaleLowerCase("es")))
+        // Se conservan siglas con puntos ("OO.AA.") y números romanos ("BLOQUE II:").
+        .map((p) => ((/\./.test(p) && p.length <= 8) || /^[IVXLC]+[:.,;)]?$/.test(p) ? p : p.toLocaleLowerCase("es")))
         .join(" ")
     : limpio;
   return base.charAt(0).toLocaleUpperCase("es") + base.slice(1);
