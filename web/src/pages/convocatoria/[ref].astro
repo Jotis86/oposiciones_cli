@@ -4,7 +4,7 @@ import Cierre from "../../components/Cierre.astro";
 import Migas from "../../components/Migas.astro";
 import Icono from "../../components/Icono.astro";
 import { datos, type Convocatoria } from "../../lib/datos";
-import { GRUPOS, ORIGEN_GRUPO, ambito, ambitoInfo, diasEntre, fecha, frase, lugar, numero, titulo, url } from "../../lib/formato";
+import { GRUPOS, ORIGEN_GRUPO, ambito, ambitoInfo, comunidad, diasEntre, fecha, frase, lugar, numero, provincia, titulo, url } from "../../lib/formato";
 
 export function getStaticPaths() {
   return datos().convocatorias.map((c) => ({ params: { ref: c.referencia }, props: { c } }));
@@ -45,10 +45,18 @@ const tasa =
   typeof a?.tasa?.valor === "number"
     ? `${(a.tasa.valor as number).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`
     : null;
-const otrosRequisitos = c.requisitos && !/^ver en la convocatoria$/i.test(c.requisitos.trim()) ? c.requisitos : null;
+// Quita la puntuación suelta del final que a veces trae la fuente ("equivalente,").
+const limpio = (t: string | null | undefined) => (t ? t.trim().replace(/[\s,;:]+$/, "") : null);
+// "Ver en (las bases de) la convocatoria" no aporta nada: se omite.
+const otrosRequisitos = c.requisitos && !/^(ver|consultar)\b.{0,40}\b(bases?|convocatoria)\.?$/i.test(c.requisitos.trim()) ? limpio(c.requisitos) : null;
 const avisoBases = a?.avisos.find((t) => /bases/.test(t) && /est[aá]n en/.test(t));
 const capital = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const amb = ambitoInfo(c.ambito);
+// "Dónde": la provincia (o la comunidad) como dato; debajo, la comunidad si es distinta.
+const prov = provincia(c.provincia);
+const com = c.comunidad ? comunidad(c.comunidad) : "";
+const dondeValor = c.ambito === "NACIONAL" && !c.provincia ? "Toda España" : prov || com || lugar(c);
+const dondeNota = prov && com && prov !== com ? com : ambito(c.ambito);
 
 // Línea de tiempo del plazo vigente: cuánto ha pasado entre la apertura y el cierre.
 const hoy = datos().meta.estados_a_fecha;
@@ -63,7 +71,7 @@ const diario = c.diario ? (/^boe$/i.test(c.diario) ? "el BOE" : titulo(c.diario)
 
 <Base title={nombre} description={`${nombre} · ${c.organismo ?? ""}. Plazo, plazas y requisitos.`}>
   <div class="wrap-narrow">
-    <Migas pasos={[{ texto: "Convocatorias", href: url("convocatorias/") }, { texto: lugar(c) }]} />
+    <Migas pasos={[{ texto: "Convocatorias", href: url("convocatorias/") }, { texto: dondeValor }]} />
 
     <header class="detail-head">
       <h1>{nombre}</h1>
@@ -94,12 +102,12 @@ const diario = c.diario ? (/^boe$/i.test(c.diario) ? "el BOE" : titulo(c.diario)
       <div class="fact">
         <div class="fact-label"><Icono nombre="estudios" size={14} />Estudios</div>
         <div class="fact-value">{estudios}</div>
-        <div class="fact-note">{g ? `Grupo ${c.grupo_codigo}${c.grupo_origen ? `, ${ORIGEN_GRUPO[c.grupo_origen] ?? c.grupo_origen}` : ""}` : "Grupo sin dato"}</div>
+        <div class="fact-note">{g ? `Grupo ${g.corto}${c.grupo_origen ? `, ${ORIGEN_GRUPO[c.grupo_origen] ?? c.grupo_origen}` : ""}` : "Grupo sin dato"}</div>
       </div>
       <div class="fact">
         <div class="fact-label"><Icono nombre="lugar" size={14} />Dónde</div>
-        <div class="fact-value">{lugar(c)}</div>
-        <div class="fact-note">{ambito(c.ambito)}</div>
+        <div class="fact-value">{dondeValor}</div>
+        <div class="fact-note">{dondeNota}</div>
       </div>
     </section>
 
@@ -155,7 +163,7 @@ const diario = c.diario ? (/^boe$/i.test(c.diario) ? "el BOE" : titulo(c.diario)
           <div class="kv">
             <dt>Titulación</dt>
             <dd>
-              {titulacion ?? (g ? `${g.estudios} (mínimo del grupo ${c.grupo_codigo})` : <span class="muted">Consulta las bases</span>)}
+              {limpio(titulacion) ?? (g ? `${g.estudios} (mínimo del grupo ${c.grupo_codigo})` : <span class="muted">Consulta las bases</span>)}
               {!c.titulacion && a?.titulacion?.evidencia && <p class="quote">{a.titulacion.evidencia}</p>}
             </dd>
           </div>

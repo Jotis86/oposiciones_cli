@@ -1,6 +1,8 @@
 ---
 import Base from "../layouts/Base.astro";
 import Migas from "../components/Migas.astro";
+import Icono from "../components/Icono.astro";
+import { AMBITOS } from "../lib/formato";
 import { url } from "../lib/formato";
 ---
 
@@ -19,6 +21,9 @@ import { url } from "../lib/formato";
       </div>
       <ul class="list hidden" id="lista"></ul>
       <p class="muted small hidden" id="perdidas"></p>
+      {/* Iconos de cada administración, para clonarlos en las filas (mismas filas que el listado). */}
+      {Object.values(AMBITOS).map((a) => <template data-ico={a.clase}><Icono nombre={a.icono as any} size={18} /></template>)}
+      <template data-ico="amb-otro"><Icono nombre="local" size={18} /></template>
     </div>
   </div>
 
@@ -38,6 +43,9 @@ import { url } from "../lib/formato";
           const li = el("li", "row");
           const a = el("a");
           a.href = fichas + encodeURIComponent(f.referencia) + "/";
+          const ico = el("span", `row-icon ${f.ambito || "amb-otro"}`);
+          const tpl = document.querySelector(`template[data-ico="${f.ambito || "amb-otro"}"]`);
+          if (tpl) ico.append(tpl.content.cloneNode(true));
           const izq = el("div");
           izq.append(el("div", "row-title", f.titulo), el("div", "row-meta", `${f.organismo || ""} · ${f.lugar}`));
           const der = el("div", "row-side");
@@ -46,13 +54,20 @@ import { url } from "../lib/formato";
             const [y, m, d] = f.cierre.split("-").map(Number);
             const dias = Math.round((Date.UTC(y, m - 1, d) - base) / 86400000);
             dl.dataset.nivel = dias < 0 ? "cerrado" : dias <= 2 ? "urgente" : dias <= 7 ? "pronto" : "normal";
-            dl.textContent = dias < 0 ? "Plazo cerrado" : "Cierra " + (dias === 0 ? "hoy" : dias === 1 ? "mañana" : `en ${dias} días`);
+            dl.append(el("span", "rel", dias < 0 ? "Plazo cerrado" : "Cierra " + (dias === 0 ? "hoy" : dias === 1 ? "mañana" : `en ${dias} días`)));
           } else {
             dl.dataset.nivel = "cerrado";
-            dl.textContent = "Plazo sin fecha";
+            dl.append(el("span", "rel", "Plazo sin fecha"));
           }
-          der.append(dl, el("div", "plazas", f.plazas != null ? `${f.plazas} ${f.plazas === 1 ? "plaza" : "plazas"}` : "Plazas sin dato"));
-          a.append(izq, der);
+          const meta = el("div", "side-meta");
+          if (f.cierre) {
+            const [yy, mm, dd] = f.cierre.split("-").map(Number);
+            const MES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"];
+            meta.append(el("span", "", `${dd} ${MES[mm - 1]}${f.cierre_estimado ? " aprox." : ""}`));
+          }
+          meta.append(el("span", "plazas", f.plazas != null ? `${f.plazas} ${f.plazas === 1 ? "plaza" : "plazas"}` : "Plazas sin dato"));
+          der.append(dl, meta);
+          a.append(ico, izq, der);
           li.append(a);
           lista.append(li);
         }

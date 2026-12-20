@@ -719,3 +719,44 @@ a .g-col { cursor: pointer; }
 .card > .g-anillo { margin: auto 0; }
 .card-ancha .legend-item i { background: color-mix(in srgb, var(--amb) 30%, var(--surface)); border: 1px solid color-mix(in srgb, var(--amb) 55%, var(--surface)); }
 .card-ancha .legend-item.amb-otro i { background: var(--surface-2); border-color: var(--line-strong); }
+
+/* Columna del plazo: ancho fijo, alineada a la izquierda y arriba, para que la etiqueta
+   empiece siempre en el mismo sitio y a la altura del título. */
+.row > a { align-items: start; }
+.row-side {
+  width: 176px; text-align: left; display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+  font-size: 13.5px;
+}
+.deadline .rel { padding: 1px 8px; border-radius: 999px; background: var(--surface-2); line-height: 20px; }
+.deadline[data-nivel="cerrado"] .rel { background: none; padding-left: 0; }
+.side-meta { display: flex; flex-wrap: wrap; gap: 0 6px; color: var(--muted); font-size: 13px; line-height: 20px; font-variant-numeric: tabular-nums; }
+.side-meta span + span::before { content: "·"; margin-right: 6px; color: var(--subtle); }
+.row-side .plazas { margin-top: 0; }
+/* En columnas estrechas y en móvil, el plazo va debajo del título en una sola línea. */
+.grid-2 .row-side { width: auto; flex-direction: row; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
+@media (max-width: 560px) {
+  .row-side { width: auto; flex-direction: row; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
+}
+
+/* Resumen de la ficha: 2×2 para que los textos largos quepan sin descuadrar. */
+.facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fact { border-left: 0; border-top: 0; padding: 16px 20px; }
+.fact:nth-child(2n) { border-left: 1px solid var(--line); }
+.fact:nth-child(n+3) { border-top: 1px solid var(--line); }
+.fact-value { font-size: 20px; }
+.fact-note { line-height: 1.45; }
+/* En el resumen, el plazo es solo texto en color (la píldora es para las listas). */
+.fact-value .deadline .rel { padding: 0; background: none; border-radius: 0; line-height: inherit; }
+@media (max-width: 760px) {
+  .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fact:nth-child(3) { border-left: 0; }
+}
+@media (max-width: 420px) {
+  .fact { padding: 14px 14px; }
+  .fact-value { font-size: 17px; }
+}
+@media (max-width: 480px) {
+  .facts { grid-template-columns: 1fr; }
+  .fact:nth-child(n) { border-left: 0; }
+  .fact:nth-child(n+2) { border-top: 1px solid var(--line); }
+}
