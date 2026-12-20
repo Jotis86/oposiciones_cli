@@ -5,7 +5,7 @@ import Icono from "../components/Icono.astro";
 import Barras from "../components/Barras.astro";
 import Columnas from "../components/graficos/Columnas.astro";
 import Anillo from "../components/graficos/Anillo.astro";
-import Mosaico from "../components/graficos/Mosaico.astro";
+import Puntos from "../components/graficos/Puntos.astro";
 import { datos, vigentes, type Convocatoria } from "../lib/datos";
 import { AMBITOS, BUSQUEDAS, GRUPOS, ambito, diasEntre, fecha, normalizar, numero, plural, tokens, url } from "../lib/formato";
 
@@ -83,29 +83,14 @@ const estudios = [
   })(),
 ].filter((s) => s.valor > 0);
 
-// ---- ¿Quién convoca? Organismos por plazas, color por administración ----
-const porOrg = new Map<string, { plazas: number; n: number; ambitos: Map<string, number> }>();
-for (const c of abiertas) {
-  const k = c.organismo ?? "Sin dato";
-  const o = porOrg.get(k) ?? { plazas: 0, n: 0, ambitos: new Map() };
-  o.plazas += c.plazas ?? 0;
-  o.n += 1;
-  o.ambitos.set(c.ambito ?? "", (o.ambitos.get(c.ambito ?? "") ?? 0) + 1);
-  porOrg.set(k, o);
-}
-const organismos = [...porOrg.entries()].sort((a, b) => b[1].plazas - a[1].plazas);
-const TOP = 14;
-const claseDe = (amb: Map<string, number>) => {
-  const k = [...amb.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "";
-  return AMBITOS[k]?.clase ?? "amb-otro";
-};
-const resto = organismos.slice(TOP);
-const nodos = [
-  ...organismos.slice(0, TOP).map(([nombre, o]) => ({ nombre, valor: o.plazas, clase: claseDe(o.ambitos), detalle: plural(o.n, "convocatoria", "convocatorias") })),
-  { nombre: `Otros ${numero(resto.length)} organismos`, valor: resto.reduce((t, [, o]) => t + o.plazas, 0), clase: "amb-otro", detalle: plural(resto.reduce((t, [, o]) => t + o.n, 0), "convocatoria", "convocatorias") },
-].filter((n) => n.valor > 0);
-const topPlazas = organismos[0];
-const cuota = topPlazas ? Math.round((topPlazas[1].plazas / Math.max(1, plazas)) * 100) : 0;
+// ---- ¿Quién convoca? Un punto por convocatoria; la frase contrasta convocatorias y plazas ----
+const porAmb = (k: string) => abiertas.filter((c) => c.ambito === k);
+const locales = porAmb("LOCAL");
+const estado = porAmb("NACIONAL");
+const pctN = (n: number, de: number) => (de ? Math.round((n / de) * 100) : 0);
+const resumenQuien =
+  `El ${pctN(locales.length, abiertas.length)} % de las convocatorias son de ayuntamientos y diputaciones, ` +
+  `pero la Administración del Estado reúne el ${pctN(estado.reduce((t, c) => t + (c.plazas ?? 0), 0), plazas)} % de las plazas.`;
 ---
 
 <Base title="Datos" seccion="estadisticas">
@@ -152,12 +137,9 @@ const cuota = topPlazas ? Math.round((topPlazas[1].plazas / Math.max(1, plazas))
       </section>
       <section class="card card-ancha">
         <h2>¿Quién convoca?</h2>
-        <p class="card-sub">Cada rectángulo es un organismo, del tamaño de sus plazas. {topPlazas && `${topPlazas[0]} reúne el ${cuota} % de todas.`}</p>
-        <Mosaico nodos={nodos} />
-        <div class="legend" style="margin-top:12px">
-          {Object.values(AMBITOS).map((a) => <span class={`legend-item ${a.clase}`}><i />{a.corto}</span>)}
-          <span class="legend-item amb-otro"><i />Varios / otros</span>
-        </div>
+        <p class="card-sub">Cada punto es una convocatoria abierta. Pasa el ratón para verla; pulsa para abrirla.</p>
+        <p class="frase-dato">{resumenQuien}</p>
+        <Puntos lista={abiertas} />
       </section>
     </div>
 

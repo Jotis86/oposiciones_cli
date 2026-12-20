@@ -789,3 +789,19 @@ a .g-col { cursor: pointer; }
 @media (max-width: 640px) { .nav { margin-left: -6px; width: calc(100% + 6px); } }
 @media (max-width: 400px) { .nav { margin-left: -5px; width: calc(100% + 5px); } }
 @media (max-width: 340px) { .nav { margin-left: -2.5px; width: calc(100% + 2.5px); } }
+
+/* ¿Quién convoca?: un punto por convocatoria */
+.frase-dato { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; margin: 0 0 16px; max-width: 720px; }
+/* Rejilla que reparte el sobrante entre columnas: la primera y la última tocan los bordes. */
+.puntos { display: grid; grid-template-columns: repeat(auto-fill, 14px); justify-content: space-between; row-gap: 4px; column-gap: 4px; }
+.punto { width: 14px; height: 14px; border-radius: 50%; background: var(--amb); transition: transform .1s; }
+.punto.amb-otro { background: var(--line-strong); }
+.punto:hover, .punto.tip-activo { transform: scale(1.5); box-shadow: 0 0 0 2px var(--surface); }
+.puntos-leyenda { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 14px; }
+.puntos-leyenda li { display: inline-flex; align-items: center; gap: 8px; }
+.puntos-leyenda i { width: 12px; height: 12px; border-radius: 50%; background: var(--amb); }
+.puntos-leyenda li.amb-otro i { background: var(--line-strong); }
+.puntos-leyenda a:hover { color: var(--accent); text-decoration: underline; }
+.puntos-leyenda .v { color: var(--muted); font-variant-numeric: tabular-nums; }
+.puntos-leyenda .v b { color: var(--ink); font-weight: 600; }
+@media (max-width: 480px) { .punto { width: 12px; height: 12px; } .puntos { grid-template-columns: repeat(auto-fill, 12px); row-gap: 3px; column-gap: 3px; } }

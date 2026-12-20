@@ -1,0 +1,50 @@
+---
+// Un punto por convocatoria, agrupados y coloreados por tipo de administración (categórico
+// validado para daltonismo). Al pasar el ratón, la convocatoria; al pulsar, su ficha. Los puntos
+// no entran en el orden de tabulación (serían cientos): la leyenda enlaza a cada grupo filtrado.
+import type { Convocatoria } from "../../lib/datos";
+import { AMBITOS, enlaceFicha, frase, numero, plural, url } from "../../lib/formato";
+
+interface Props {
+  lista: Convocatoria[];
+}
+
+const { lista } = Astro.props;
+const ORDEN = ["LOCAL", "NACIONAL", "AUTONÓMICO", "INTERNACIONAL"];
+const grupos = [...ORDEN, ""].map((clave) => {
+  const sel = lista
+    .filter((c) => (ORDEN.includes(c.ambito ?? "") ? c.ambito === clave : clave === ""))
+    .sort((a, b) => (b.plazas ?? 0) - (a.plazas ?? 0));
+  const info = AMBITOS[clave] ?? { clase: "amb-otro", corto: "Sin dato" };
+  return { clave, ...info, sel, plazas: sel.reduce((t, c) => t + (c.plazas ?? 0), 0) };
+}).filter((g) => g.sel.length > 0);
+const total = lista.length;
+const pct = (n: number, de: number) => (de ? Math.round((n / de) * 100) : 0);
+---
+
+<div class="puntos" role="img" aria-label={grupos.map((g) => `${g.corto}: ${g.sel.length} convocatorias`).join(", ")}>
+  {
+    grupos.flatMap((g) =>
+      g.sel.map((c) => (
+        <a
+          class={`punto ${g.clase}`}
+          href={enlaceFicha(c.referencia)}
+          tabindex="-1"
+          aria-hidden="true"
+          data-tip={`${frase(c.titulo) || c.referencia} · ${c.organismo ?? ""}${c.plazas != null ? ` · ${plural(c.plazas, "plaza", "plazas")}` : ""}`}
+        />
+      )),
+    )
+  }
+</div>
+<ul class="puntos-leyenda">
+  {
+    grupos.map((g) => (
+      <li class={g.clase}>
+        <i aria-hidden="true" />
+        {g.clave ? <a href={url(`convocatorias/?ambito=${encodeURIComponent(g.clave)}`)}>{g.corto}</a> : <span>{g.corto}</span>}
+        <span class="v"><b>{numero(g.sel.length)}</b> · {pct(g.sel.length, total)} % · {plural(g.plazas, "plaza", "plazas")}</span>
+      </li>
+    ))
+  }
+</ul>
