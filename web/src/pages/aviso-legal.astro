@@ -1,4 +1,9 @@
 ---
+// Aviso legal y privacidad. Redacción formal y solo lo exigible; la explicación técnica (cómo
+// se estiman las fechas, de dónde sale el grupo…) está en «Cómo funciona».
+// Requisitos de la licencia tipo de la AEBOE (Resolución de 27 de junio de 2024), cláusula
+// cuarta: cita con enlace a boe.es, identificar las adaptaciones, no sugerir carácter oficial ni
+// participación de la Agencia y mencionar la fecha de la última actualización.
 import Base from "../layouts/Base.astro";
 import Migas from "../components/Migas.astro";
 import { conPag, datos } from "../lib/datos";
@@ -7,99 +12,102 @@ import { fecha, url } from "../lib/formato";
 const { meta } = datos();
 const boe = meta.atribucion.find((a) => a.nombre.includes("BOE"))!;
 const pag = meta.atribucion.find((a) => a.nombre.includes("PAG"));
-const ajenos = conPag()
-  ? "la Agencia Estatal Boletín Oficial del Estado ni con el Ministerio para la Transformación Digital y de la Función Pública, que no participan en ella, ni la patrocinan ni la respaldan"
-  : "la Agencia Estatal Boletín Oficial del Estado, que no participa en ella, ni la patrocina ni la respalda";
+const organismos = conPag()
+  ? "la Agencia Estatal Boletín Oficial del Estado ni con el Ministerio para la Transformación Digital y de la Función Pública"
+  : "la Agencia Estatal Boletín Oficial del Estado";
+const n = conPag() ? "n" : "";
 ---
 
-<Base title="Aviso legal y privacidad" seccion="fuentes" description="Qué es esta web, de dónde salen los datos, sus límites y qué se guarda en tu navegador.">
+<Base title="Aviso legal y privacidad" seccion="fuentes" description="Aviso legal, condiciones de uso de los datos y política de privacidad.">
   <div class="wrap-narrow">
     <Migas pasos={[{ texto: "Aviso legal y privacidad" }]} />
-    <div class="results-head"><h1>Aviso legal y privacidad</h1></div>
+    <div class="results-head">
+      <h1>Aviso legal y privacidad</h1>
+      <p class="muted small" style="margin:8px 0 0">Última actualización de los datos: {fecha(meta.indice_actualizado)}.</p>
+    </div>
 
     <section class="block">
-      <h2>Qué es esta web</h2>
+      <h2>1. Objeto y carácter no oficial</h2>
       <p>
-        Un proyecto personal y sin ánimo de lucro que reúne en un solo sitio las convocatorias de
-        empleo público con el plazo abierto.
-      </p>
-      <div class="callout">
-        <span>
-          <b>No es una web oficial.</b> No pertenece a ninguna administración ni tiene relación con {ajenos}.
-        </span>
-      </div>
-    </section>
-
-    <section class="block">
-      <h2>De dónde salen los datos</h2>
-      <div class="panel"><dl style="margin:0">
-        <div class="kv">
-          <dt>BOE</dt>
-          <dd>
-            <a href={boe.url} rel="noopener" style="text-decoration:underline">{boe.cita}</a>.
-            Se reutilizan según las <a href={boe.condiciones} rel="noopener" style="text-decoration:underline">condiciones de reutilización de la Agencia</a>{" "}
-            (licencia tipo aprobada por Resolución de 27 de junio de 2024).
-          </dd>
-        </div>
-        {pag && (
-        <div class="kv">
-          <dt>Punto de Acceso General</dt>
-          <dd>
-            {pag.cita}. Se cita su origen como pide su{" "}
-            <a href={pag.condiciones} rel="noopener" style="text-decoration:underline">aviso legal</a>{" "}
-            y cada convocatoria enlaza a su página oficial.
-          </dd>
-        </div>
-        )}
-        <div class="kv">
-          <dt>Última actualización</dt>
-          <dd>{fecha(meta.indice_actualizado)}</dd>
-        </div>
-      </dl></div>
-    </section>
-
-    <section class="block">
-      <h2>Qué se ha cambiado respecto al original</h2>
-      <p>
-        Los datos <b>no se publican tal cual</b>: se extraen de {conPag() ? "los anuncios y del buscador" : "los anuncios del BOE"} de forma
-        automática y se reorganizan en fichas. Son adaptaciones, y se marcan así:
-      </p>
-      <ul class="bullets">
-        <li><b>Fechas de cierre «aprox.» o «estimado»</b>: el anuncio da el plazo en días y la fecha la calcula esta web desde la publicación, descontando fines de semana y festivos nacionales, pero no los autonómicos ni locales.</li>
-        <li><b>Grupo «deducido de la subescala»</b>: el anuncio no dice el grupo y se deduce de la subescala que menciona.</li>
-        <li><b>Títulos, nombres de lugares y resúmenes</b> se presentan con otra forma (por ejemplo, sin mayúsculas). La tasa, la titulación y el temario extraídos del texto se muestran con la frase de la que salen.</li>
-        <li>Cuando un dato no se puede leer, se deja vacío: no se rellena por suposición.</li>
-      </ul>
-      <p>Los textos oficiales y auténticos son los publicados en el BOE y en los boletines correspondientes.</p>
-    </section>
-
-    <section class="block">
-      <h2>Límites y responsabilidad</h2>
-      <p>
-        La información es orientativa y puede contener errores u omisiones o no estar al día.{" "}
-        <b>Antes de presentar una solicitud, comprueba siempre la convocatoria y las bases oficiales</b>,
-        que prevalecen sobre lo que se muestra aquí. Esta web no se hace responsable de las decisiones
-        tomadas a partir de sus datos ni de la disponibilidad de las fuentes.
+        Este sitio web es un proyecto personal, sin ánimo de lucro, que reúne con fines
+        informativos las convocatorias de empleo público con el plazo de solicitud abierto.
       </p>
       <p>
-        No incluye todo: pueden faltar {conPag()
-          ? "las convocatorias que solo se publican en boletines provinciales o en webs municipales"
-          : "las convocatorias que solo se publican en boletines autonómicos o provinciales, sin anuncio en el BOE,"}{" "}
-        y muchas bolsas de empleo temporal.
+        <b>No es un sitio web oficial.</b> No pertenece a ninguna administración pública ni tiene
+        relación con {organismos}, que no participa{n} en él, ni lo patrocina{n} ni lo respalda{n}.
       </p>
     </section>
 
     <section class="block">
-      <h2>Privacidad</h2>
-      <ul class="bullets">
-        <li><b>No se recogen datos personales.</b> No hay cuentas, formularios, cookies de seguimiento, analítica ni publicidad.</li>
-        <li><b>Tus convocatorias guardadas</b> se guardan solo en tu navegador (almacenamiento local) y nunca se envían a ningún sitio. Se borran al borrar los datos de este sitio en tu navegador.</li>
-        <li>Las fuentes tipográficas y todos los recursos se sirven desde la propia web, sin llamadas a terceros.</li>
-        <li>El servidor que aloja la web puede registrar datos técnicos de las visitas (como la dirección IP) por motivos de seguridad, según la política de privacidad de su proveedor.</li>
-        <li>Los enlaces llevan a webs oficiales, que tienen sus propias condiciones.</li>
-      </ul>
+      <h2>2. Origen de los datos y condiciones de reutilización</h2>
+      <p>
+        <a href={boe.url} rel="noopener" style="text-decoration:underline">{boe.cita}</a>. Los datos
+        procedentes del Boletín Oficial del Estado se reutilizan conforme a las{" "}
+        <a href={boe.condiciones} rel="noopener" style="text-decoration:underline">condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado</a>{" "}
+        (licencia tipo aprobada por Resolución de 27 de junio de 2024).
+      </p>
+      {
+        pag && (
+          <p>
+            {pag.cita}. Se cita su origen conforme a su{" "}
+            <a href={pag.condiciones} rel="noopener" style="text-decoration:underline">aviso legal</a>.
+          </p>
+        )
+      }
+      <p>
+        Los datos se han extraído y adaptado automáticamente a partir de los documentos originales
+        y no se reproducen literalmente. Los que no figuran como tales en el documento original,
+        como las fechas de cierre estimadas o los grupos deducidos, se identifican así en cada
+        convocatoria. Los únicos textos oficiales y auténticos son los publicados en el diario
+        oficial correspondiente, al que enlaza cada convocatoria.
+      </p>
     </section>
 
-    <p class="muted small">Los datos siguen sujetos a las condiciones de sus fuentes. Ver también <a href={url("fuentes/")} style="text-decoration:underline">cómo funciona</a>.</p>
+    <section class="block">
+      <h2>3. Exención de responsabilidad</h2>
+      <p>
+        La información tiene carácter meramente orientativo y puede contener errores u omisiones o
+        no estar actualizada. Prevalecen en todo caso la convocatoria y las bases publicadas en el
+        diario oficial correspondiente, que deben consultarse antes de presentar cualquier
+        solicitud. No se asume responsabilidad por las decisiones adoptadas a partir de esta
+        información ni por la disponibilidad o exactitud de las fuentes.
+      </p>
+      <p>
+        Este sitio no recoge necesariamente todas las convocatorias existentes, en particular las
+        publicadas únicamente en boletines autonómicos o provinciales.
+      </p>
+    </section>
+
+    <section class="block">
+      <h2>4. Protección de datos personales</h2>
+      <p>
+        Este sitio no recoge ni trata datos personales de sus visitantes: no dispone de registro de
+        usuarios, formularios, herramientas de analítica ni publicidad.
+      </p>
+      <p>
+        El servidor que aloja el sitio puede registrar datos técnicos de las conexiones, como la
+        dirección IP, con fines de seguridad, conforme a la política de privacidad de su proveedor.
+      </p>
+    </section>
+
+    <section class="block">
+      <h2>5. Cookies y almacenamiento local</h2>
+      <p>
+        Este sitio no utiliza cookies. Las convocatorias que el usuario marca como guardadas se
+        almacenan exclusivamente en su propio navegador (almacenamiento local), a petición suya, y
+        no se transmiten a ningún servidor. Pueden eliminarse en cualquier momento borrando los
+        datos de este sitio en el navegador.
+      </p>
+    </section>
+
+    <section class="block">
+      <h2>6. Enlaces externos</h2>
+      <p>
+        Los enlaces a sitios web de terceros, incluidos los diarios oficiales, se ofrecen con fines
+        informativos. Dichos sitios se rigen por sus propias condiciones.
+      </p>
+    </section>
+
+    <p class="muted small">Más detalles sobre cómo se obtienen y calculan los datos en <a href={url("fuentes/")} style="text-decoration:underline">Cómo funciona</a>.</p>
   </div>
 </Base>
