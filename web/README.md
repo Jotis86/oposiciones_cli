@@ -7,7 +7,7 @@ reglas: plazos, grupos y requisitos los calcula el CLI.
 npm install
 npm run datos        # oposiciones exportar --out web/data (usa el índice local)
 npm run dev          # http://localhost:4321
-npm run build        # dist/ + índice de búsqueda (Pagefind)
+npm run build        # genera dist/
 ```
 
 Para incluir lo que extrae `analizar` en cada ficha:

@@ -1,0 +1,146 @@
+---
+import Base from "../layouts/Base.astro";
+import Migas from "../components/Migas.astro";
+import Fila from "../components/Fila.astro";
+import { vigentes } from "../lib/datos";
+import { GRUPOS, ambito, comunidad, numero } from "../lib/formato";
+
+const lista = vigentes();
+const unicos = (campo: "comunidad" | "ambito") =>
+  [...new Set(lista.map((c) => c[campo]).filter((v): v is string => Boolean(v)))];
+const comunidades = unicos("comunidad").sort((a, b) => comunidad(a).localeCompare(comunidad(b), "es"));
+const ambitos = unicos("ambito");
+const grupos = ["C2", "C1", "B", "A2", "A1", "SIN"].filter((g) => lista.some((c) => c.grupo_codigo === g));
+---
+
+<Base title="Convocatorias abiertas" seccion="convocatorias">
+  <div class="wrap">
+    <Migas pasos={[{ texto: "Convocatorias" }]} />
+    <div class="results-head">
+      <h1>Convocatorias abiertas</h1>
+    </div>
+
+    <form class="toolbar" id="filtros" role="search" onsubmit="return false">
+      <div class="search">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <label class="sr-only" for="q">Buscar</label>
+        <input id="q" name="q" type="search" placeholder="Puesto, organismo, ciudad o referencia del BOE" autocomplete="off" />
+      </div>
+      <div class="filters">
+        <label class="sr-only" for="f-comunidad">Comunidad</label>
+        <select class="select" id="f-comunidad" name="comunidad">
+          <option value="">Toda España</option>
+          <option value="estatal">Solo estatales</option>
+          {comunidades.map((v) => <option value={v}>{comunidad(v)}</option>)}
+        </select>
+        <label class="sr-only" for="f-grupo">Estudios</label>
+        <select class="select" id="f-grupo" name="grupo">
+          <option value="">Cualquier titulación</option>
+          {grupos.map((g) => <option value={g}>{GRUPOS[g].estudios} ({GRUPOS[g].corto})</option>)}
+        </select>
+        <label class="sr-only" for="f-ambito">Administración</label>
+        <select class="select" id="f-ambito" name="ambito">
+          <option value="">Cualquier administración</option>
+          {ambitos.map((v) => <option value={v}>{ambito(v)}</option>)}
+        </select>
+        <label class="sr-only" for="f-orden">Orden</label>
+        <select class="select" id="f-orden" name="orden">
+          <option value="cierre">Cierran antes</option>
+          <option value="recientes">Más recientes</option>
+          <option value="plazas">Más plazas</option>
+        </select>
+      </div>
+    </form>
+
+    <div class="count">
+      <span id="contador" aria-live="polite">{numero(lista.length)} convocatorias</span>
+      <button type="button" class="linkish hidden" id="limpiar">Quitar filtros</button>
+    </div>
+
+    <ul class="list" id="lista">
+      {lista.map((c) => <Fila c={c} filtrable />)}
+    </ul>
+    <div class="empty hidden" id="vacio">
+      <b>No hay convocatorias abiertas con esos filtros</b>
+      Prueba con otra palabra o quita algún filtro.
+    </div>
+    <div class="more"><button type="button" class="btn btn-ghost hidden" id="mas">Mostrar más</button></div>
+  </div>
+
+  <script>
+    import { tokens } from "../lib/formato";
+
+    const PAGINA = 40;
+    const form = document.getElementById("filtros") as HTMLFormElement;
+    const lista = document.getElementById("lista") as HTMLUListElement;
+    const contador = document.getElementById("contador")!;
+    const vacio = document.getElementById("vacio")!;
+    const mas = document.getElementById("mas") as HTMLButtonElement;
+    const limpiar = document.getElementById("limpiar")!;
+    const filas = [...lista.children] as HTMLElement[];
+    let limite = PAGINA;
+
+    const params = new URLSearchParams(location.search);
+    for (const [k, v] of params) {
+      const campo = form.elements.namedItem(k) as HTMLInputElement | HTMLSelectElement | null;
+      if (campo) campo.value = v;
+    }
+
+    function valores() {
+      const f = new FormData(form);
+      return {
+        q: String(f.get("q") ?? "").trim(),
+        comunidad: String(f.get("comunidad") ?? ""),
+        grupo: String(f.get("grupo") ?? ""),
+        ambito: String(f.get("ambito") ?? ""),
+        orden: String(f.get("orden") ?? "cierre"),
+      };
+    }
+
+    function aplicar(reiniciar = true) {
+      const v = valores();
+      if (reiniciar) limite = PAGINA;
+      const tks = tokens(v.q);
+      const coincide = (el: HTMLElement) => {
+        const d = el.dataset;
+        return (
+          tks.every((t) => d.texto!.includes(t)) &&
+          (!v.comunidad || (v.comunidad === "estatal" ? d.comunidad === "" : d.comunidad === v.comunidad)) &&
+          (!v.grupo || d.grupo === v.grupo) &&
+          (!v.ambito || d.ambito === v.ambito)
+        );
+      };
+      const ordenadas = [...filas].sort((a, b) => {
+        if (v.orden === "recientes") return b.dataset.publicacion!.localeCompare(a.dataset.publicacion!);
+        if (v.orden === "plazas") return Number(b.dataset.plazas) - Number(a.dataset.plazas);
+        return a.dataset.cierreOrden!.localeCompare(b.dataset.cierreOrden!);
+      });
+      lista.append(...ordenadas);
+      let n = 0;
+      for (const el of ordenadas) {
+        const ok = coincide(el);
+        if (ok) n++;
+        el.classList.toggle("hidden", !ok || n > limite);
+      }
+      contador.textContent = `${n.toLocaleString("es-ES")} ${n === 1 ? "convocatoria" : "convocatorias"}`;
+      lista.classList.toggle("hidden", n === 0);
+      vacio.classList.toggle("hidden", n > 0);
+      mas.classList.toggle("hidden", n <= limite);
+      mas.textContent = `Mostrar más (${(n - limite).toLocaleString("es-ES")})`;
+      for (const s of form.querySelectorAll("select")) s.classList.toggle("on", s.name !== "orden" && s.value !== "");
+      const activos = Boolean(v.q || v.comunidad || v.grupo || v.ambito);
+      limpiar.classList.toggle("hidden", !activos);
+      const p = new URLSearchParams();
+      for (const [k, val] of Object.entries(v)) if (val && !(k === "orden" && val === "cierre")) p.set(k, val);
+      history.replaceState(null, "", p.size ? `?${p}` : location.pathname);
+    }
+
+    form.addEventListener("input", () => aplicar());
+    mas.addEventListener("click", () => { limite += PAGINA; aplicar(false); });
+    limpiar.addEventListener("click", () => {
+      form.reset();
+      aplicar();
+    });
+    aplicar();
+  </script>
+</Base>

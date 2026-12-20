@@ -1,0 +1,70 @@
+---
+import Base from "../layouts/Base.astro";
+import Migas from "../components/Migas.astro";
+import { url } from "../lib/formato";
+---
+
+<Base title="Guardadas" seccion="guardadas">
+  <div class="wrap">
+    <Migas pasos={[{ texto: "Guardadas" }]} />
+    <div class="results-head">
+      <h1>Convocatorias guardadas</h1>
+      <p class="muted" style="margin:8px 0 0">Se guardan solo en este navegador: no hay cuentas ni se envía nada.</p>
+    </div>
+    <div style="margin-top:24px">
+      <div class="empty" id="vacio">
+        <b>Aún no has guardado ninguna</b>
+        Pulsa «Guardar» en una convocatoria para tenerla aquí con su plazo.
+        <div style="margin-top:16px"><a class="btn btn-primary" href={url("convocatorias/")}>Ver convocatorias</a></div>
+      </div>
+      <ul class="list hidden" id="lista"></ul>
+      <p class="muted small hidden" id="perdidas"></p>
+    </div>
+  </div>
+
+  <script is:inline define:vars={{ indice: url("indice.json"), fichas: url("convocatoria/") }}>
+    let favs = [];
+    try { favs = JSON.parse(localStorage.getItem("favoritos") || "[]"); } catch {}
+    if (favs.length) {
+      fetch(indice).then((r) => r.json()).then((filas) => {
+        const porRef = new Map(filas.map((f) => [f.referencia, f]));
+        const presentes = favs.map((r) => porRef.get(r)).filter(Boolean)
+          .sort((a, b) => (a.cierre || "9999").localeCompare(b.cierre || "9999"));
+        const hoy = new Date();
+        const base = Date.UTC(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+        const lista = document.getElementById("lista");
+        const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+        for (const f of presentes) {
+          const li = el("li", "row");
+          const a = el("a");
+          a.href = fichas + encodeURIComponent(f.referencia) + "/";
+          const izq = el("div");
+          izq.append(el("div", "row-title", f.titulo), el("div", "row-meta", `${f.organismo || ""} · ${f.lugar}`));
+          const der = el("div", "row-side");
+          const dl = el("span", "deadline");
+          if (f.cierre) {
+            const [y, m, d] = f.cierre.split("-").map(Number);
+            const dias = Math.round((Date.UTC(y, m - 1, d) - base) / 86400000);
+            dl.dataset.nivel = dias < 0 ? "cerrado" : dias <= 2 ? "urgente" : dias <= 7 ? "pronto" : "normal";
+            dl.textContent = dias < 0 ? "Plazo cerrado" : "Cierra " + (dias === 0 ? "hoy" : dias === 1 ? "mañana" : `en ${dias} días`);
+          } else {
+            dl.dataset.nivel = "cerrado";
+            dl.textContent = "Plazo sin fecha";
+          }
+          der.append(dl, el("div", "plazas", f.plazas != null ? `${f.plazas} ${f.plazas === 1 ? "plaza" : "plazas"}` : "Plazas sin dato"));
+          a.append(izq, der);
+          li.append(a);
+          lista.append(li);
+        }
+        document.getElementById("vacio").classList.toggle("hidden", presentes.length > 0);
+        lista.classList.toggle("hidden", presentes.length === 0);
+        const perdidas = favs.length - presentes.length;
+        if (perdidas > 0) {
+          const p = document.getElementById("perdidas");
+          p.textContent = `${perdidas} ${perdidas === 1 ? "guardada ya no aparece" : "guardadas ya no aparecen"}: su plazo cerró hace tiempo.`;
+          p.classList.remove("hidden");
+        }
+      });
+    }
+  </script>
+</Base>

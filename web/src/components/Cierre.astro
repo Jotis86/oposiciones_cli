@@ -1,0 +1,34 @@
+---
+import { datos } from "../lib/datos";
+import { cuando, diasEntre, fecha } from "../lib/formato";
+
+interface Props {
+  cierre: string | null;
+  estimado?: boolean;
+  conFecha?: boolean;
+  prefijo?: string;
+}
+
+const { cierre, estimado = false, conFecha = true, prefijo = "Cierra " } = Astro.props;
+const hoy = datos().meta.estados_a_fecha;
+const dias = cierre ? diasEntre(hoy, cierre) : null;
+const nivel = dias == null ? "" : dias < 0 ? "cerrado" : dias <= 2 ? "urgente" : dias <= 7 ? "pronto" : "normal";
+const texto = dias == null ? "" : dias < 0 ? "Plazo cerrado" : prefijo + cuando(dias);
+---
+
+{
+  cierre ? (
+    <span
+      class="deadline"
+      data-cierre={cierre}
+      data-prefijo={prefijo}
+      data-nivel={nivel}
+      title={estimado ? "Cierre estimado a partir del plazo en días que da el anuncio" : undefined}
+    >
+      <span class="rel">{texto}</span>
+      {conFecha && <span class="fecha"> · {fecha(cierre, false)}{estimado && " aprox."}</span>}
+    </span>
+  ) : (
+    <span class="deadline" data-nivel="cerrado">Plazo sin fecha</span>
+  )
+}

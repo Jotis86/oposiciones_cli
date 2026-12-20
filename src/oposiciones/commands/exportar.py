@@ -8,7 +8,7 @@ from typing import Annotated, Any
 import typer
 
 from .. import progreso, web
-from ..normalize import today
+from ..normalize import parse_date, today
 from ..runtime import State, cobertura_boe, emit, ensure_index, state_of
 from .analizar import _from_record
 from .common import apply_output, source_info, tipo_filter
@@ -104,6 +104,13 @@ def register(app: typer.Typer) -> None:
                 base=base,
                 indice_actualizado=index.meta().get("last_sync_iso"),
                 analisis=analizar_todas(state, records) if requisitos else None,
+                # Semanas completas hasta la última actualización del índice, no hasta hoy:
+                # con un índice de hace días la última semana saldría a medias.
+                por_semana=web.publicadas_por_semana(
+                    index.records(tipo=tipo_filter(incluir_bolsas), base=base),
+                    base=parse_date((index.meta().get("last_sync_iso") or "")[:10]) or base,
+                    desde=parse_date(index.boe_desde()),
+                ),
             )
             ficheros = web.escribir(out, documentos)
             meta = documentos["meta.json"]

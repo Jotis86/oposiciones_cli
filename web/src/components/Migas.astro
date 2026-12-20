@@ -1,0 +1,25 @@
+---
+// Ruta de navegación: siempre empieza en Inicio. El último paso es la página actual.
+import Icono from "./Icono.astro";
+import { url } from "../lib/formato";
+
+interface Props {
+  pasos: { texto: string; href?: string }[];
+}
+
+const { pasos } = Astro.props;
+---
+
+<nav class="crumbs" aria-label="Ruta">
+  <ol>
+    <li><a href={url("/")}><Icono nombre="inicio" size={15} />Inicio</a></li>
+    {
+      pasos.map((p, i) => (
+        <li>
+          <span class="sep" aria-hidden="true">/</span>
+          {p.href && i < pasos.length - 1 ? <a href={p.href}>{p.texto}</a> : <span aria-current="page">{p.texto}</span>}
+        </li>
+      ))
+    }
+  </ol>
+</nav>

@@ -1,42 +1,243 @@
 ---
 import Base from "../layouts/Base.astro";
-import { datos } from "../lib/datos";
-import { enlaceFicha, fecha, mes, numero } from "../lib/formato";
+import Migas from "../components/Migas.astro";
+import Icono from "../components/Icono.astro";
+import { datos, vigentes } from "../lib/datos";
+import { comunidad, diasEntre, enlaceFicha, frase, lugar } from "../lib/formato";
 
-const { convocatorias } = datos();
-const conCierre = convocatorias
-  .filter((c) => (c.estado === "abierto" || c.estado === "proximo") && c.cierre)
-  .sort((a, b) => a.cierre!.localeCompare(b.cierre!) || a.referencia.localeCompare(b.referencia));
+const { meta } = datos();
+const hoy = meta.estados_a_fecha;
+// Solo las abiertas: las que aún no han abierto plazo no salen (igual que en la portada).
+const conCierre = vigentes().filter((c) => c.estado === "abierto" && c.cierre && diasEntre(hoy, c.cierre) >= 0);
 
-const porMes = new Map<string, typeof conCierre>();
-for (const c of conCierre) {
-  const k = c.cierre!.slice(0, 7);
-  porMes.set(k, [...(porMes.get(k) ?? []), c]);
-}
+// Lo justo para pintar el calendario y el panel en el navegador.
+const items = conCierre.map((c) => ({
+  r: c.referencia,
+  t: frase(c.titulo) || c.referencia,
+  o: c.organismo ?? "",
+  l: lugar(c),
+  c: c.cierre!,
+  e: c.cierre_estimado,
+  p: c.plazas,
+  k: c.comunidad ?? "",
+  h: enlaceFicha(c.referencia),
+}));
+const comunidades = [...new Set(conCierre.map((c) => c.comunidad).filter((v): v is string => Boolean(v)))].sort((a, b) =>
+  comunidad(a).localeCompare(comunidad(b), "es"),
+);
+const config = { hoy, festivos: meta.festivos_nacionales, items };
 ---
 
 <Base title="Calendario de cierres" seccion="calendario">
-  <h1>Calendario de cierres</h1>
-  <p class="sub">Cuándo termina el plazo de solicitud de cada convocatoria abierta. * = cierre estimado.</p>
-  {
-    [...porMes.entries()].map(([k, lista]) => (
-      <section>
-        <h2>{mes(k)} <span class="nota">· {numero(lista.length)} convocatorias</span></h2>
-        <ul class="lista">
-          {lista.map((c) => (
-            <li class="tarjeta">
-              <div>
-                <h3><a href={enlaceFicha(c.referencia)}>{c.titulo ?? c.referencia}</a></h3>
-                <div class="org">{c.organismo}</div>
-              </div>
-              <div class="lado">
-                <b>{fecha(c.cierre)}{c.cierre_estimado && "*"}</b>
-                <div class="plazo-dias nota" data-cierre={c.cierre} />
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
-    ))
-  }
+  <div class="wrap">
+    <Migas pasos={[{ texto: "Calendario" }]} />
+    <div class="results-head">
+      <h1>Calendario de cierres</h1>
+      <p class="muted" style="margin:8px 0 0">El último día para presentar la solicitud de cada convocatoria abierta. Pulsa un día para ver cuáles cierran.</p>
+    </div>
+
+    <div class="cal-toolbar">
+      <label class="sr-only" for="f-com">Comunidad</label>
+      <select class="select" id="f-com">
+        <option value="">Toda España</option>
+        <option value="estatal">Solo estatales</option>
+        {comunidades.map((k) => <option value={k}>{comunidad(k)}</option>)}
+      </select>
+      <button class="btn btn-ghost btn-sm" type="button" id="f-fav" aria-pressed="false">
+        <Icono nombre="marcador" size={15} /><span>Solo guardadas</span>
+      </button>
+      <button class="btn btn-ghost btn-sm cal-export" type="button" id="exportar">
+        <Icono nombre="calendario" size={15} /><span id="exportar-txt">Exportar a mi calendario</span>
+      </button>
+    </div>
+
+    <div class="cal-wrap">
+      <div class="cal">
+        <div class="cal-head">
+          <button class="cal-nav" type="button" id="prev" aria-label="Mes anterior">‹</button>
+          <h2 id="mes" aria-live="polite"></h2>
+          <button class="cal-nav" type="button" id="next" aria-label="Mes siguiente">›</button>
+          <button class="btn btn-ghost btn-sm" type="button" id="hoy">Hoy</button>
+        </div>
+        <div class="cal-dows" aria-hidden="true"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+        <div class="cal-grid" id="grid"></div>
+        <div class="cal-leyenda">
+          <span class="mapa-leyenda" style="margin:0">
+            <span>Menos</span>
+            <span class="escala" aria-hidden="true"><i class="s1"></i><i class="s2"></i><i class="s3"></i><i class="s4"></i><i class="s5"></i></span>
+            <span>Más cierres</span>
+          </span>
+          <span class="cal-leyenda-item"><i class="muestra-inhabil" aria-hidden="true"></i>Fin de semana o festivo nacional</span>
+        </div>
+      </div>
+
+      <aside class="cal-panel" aria-live="polite">
+        <div class="panel-kicker">Cierran el</div>
+        <h3 class="panel-nombre" id="p-fecha"></h3>
+        <div class="cal-panel-n" id="p-n"></div>
+        <ul class="cal-lista" id="p-lista"></ul>
+      </aside>
+    </div>
+    <p class="muted small" style="margin-top:12px">«aprox.»: el anuncio da el plazo en días hábiles y la fecha se calcula desde la publicación, sin festivos autonómicos ni locales. Compruébala en las bases.</p>
+    <noscript><p class="callout">El calendario necesita JavaScript. Tienes todas las convocatorias en el listado.</p></noscript>
+  </div>
+
+  <script type="application/json" id="cal-datos" set:html={JSON.stringify(config)} />
+
+  <script>
+    import { calendarioIcs } from "../lib/ics";
+
+    type Item = { r: string; t: string; o: string; l: string; c: string; e: boolean; p: number | null; k: string; h: string };
+    const cfg: { hoy: string; festivos: string[]; items: Item[] } = JSON.parse(document.getElementById("cal-datos")!.textContent!);
+    const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+    const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+    const festivos = new Set(cfg.festivos);
+
+    // Hoy según el visitante (la web se construye una vez al día).
+    const ahora = new Date();
+    const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const hoy = iso(ahora);
+
+    const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+    const fCom = $<HTMLSelectElement>("f-com");
+    const fFav = $<HTMLButtonElement>("f-fav");
+    const grid = $("grid");
+    let soloFav = false;
+    let seleccion = "";
+    let vista = { y: ahora.getFullYear(), m: ahora.getMonth() };
+
+    const guardadas = (): Set<string> => {
+      try { return new Set(JSON.parse(localStorage.getItem("favoritos") || "[]")); } catch { return new Set(); }
+    };
+    const filtrados = () => {
+      const favs = guardadas();
+      return cfg.items.filter((i) =>
+        i.c >= hoy &&
+        (!fCom.value || (fCom.value === "estatal" ? i.k === "" : i.k === fCom.value)) &&
+        (!soloFav || favs.has(i.r)),
+      );
+    };
+    const porDia = (lista: Item[]) => {
+      const m = new Map<string, Item[]>();
+      for (const i of lista) m.set(i.c, [...(m.get(i.c) ?? []), i]);
+      return m;
+    };
+    const inhabil = (d: Date) => d.getDay() === 0 || d.getDay() === 6 || festivos.has(iso(d));
+    const fechaLarga = (s: string) => {
+      const d = new Date(`${s}T12:00:00`);
+      return `${DIAS[d.getDay()].replace(/^./, (c) => c.toUpperCase())} ${d.getDate()} de ${MESES[d.getMonth()]}`;
+    };
+
+    function pintar() {
+      const lista = filtrados();
+      const dias = porDia(lista);
+      const max = Math.max(1, ...[...dias.values()].map((v) => v.length));
+      const nivel = (n: number) => (n <= 0 ? 0 : Math.min(5, Math.ceil((n / max) * 5)));
+
+      // Meses navegables: desde el actual hasta el del último cierre.
+      const ultimo = lista.at(-1)?.c ?? hoy;
+      const tope = { y: Number(ultimo.slice(0, 4)), m: Number(ultimo.slice(5, 7)) - 1 };
+      const idx = (v: { y: number; m: number }) => v.y * 12 + v.m;
+      const minimo = { y: ahora.getFullYear(), m: ahora.getMonth() };
+      if (idx(vista) > idx(tope)) vista = { ...tope };
+      if (idx(vista) < idx(minimo)) vista = { ...minimo };
+      $<HTMLButtonElement>("prev").disabled = idx(vista) <= idx(minimo);
+      $<HTMLButtonElement>("next").disabled = idx(vista) >= idx(tope);
+      $("mes").textContent = `${MESES[vista.m].replace(/^./, (c) => c.toUpperCase())} ${vista.y}`;
+
+      // Selección por defecto: el primer día con cierres del mes (o hoy).
+      const prefijo = `${vista.y}-${String(vista.m + 1).padStart(2, "0")}`;
+      if (!seleccion || !seleccion.startsWith(prefijo)) {
+        seleccion = [...dias.keys()].sort().find((s) => s.startsWith(prefijo)) ?? (hoy.startsWith(prefijo) ? hoy : `${prefijo}-01`);
+      }
+
+      grid.replaceChildren();
+      const primero = new Date(vista.y, vista.m, 1);
+      const hueco = (primero.getDay() + 6) % 7; // lunes = 0
+      const total = new Date(vista.y, vista.m + 1, 0).getDate();
+      const celdas = Math.ceil((hueco + total) / 7) * 7;
+      for (let n = 0; n < celdas; n++) {
+        const dia = n - hueco + 1;
+        if (dia < 1 || dia > total) {
+          grid.append(Object.assign(document.createElement("span"), { className: "dia vacio" }));
+          continue;
+        }
+        const d = new Date(vista.y, vista.m, dia);
+        const s = iso(d);
+        const delDia = dias.get(s) ?? [];
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = `dia s${nivel(delDia.length)}`;
+        if (inhabil(d)) b.classList.add("inhabil");
+        if (s < hoy) b.classList.add("pasado");
+        if (s === hoy) b.classList.add("hoy");
+        b.setAttribute("aria-pressed", String(s === seleccion));
+        b.dataset.fecha = s;
+        b.setAttribute("aria-label", `${fechaLarga(s)}: ${delDia.length} ${delDia.length === 1 ? "cierre" : "cierres"}`);
+        b.append(Object.assign(document.createElement("span"), { className: "dia-n", textContent: String(dia) }));
+        if (delDia.length) b.append(Object.assign(document.createElement("span"), { className: "dia-c", textContent: String(delDia.length) }));
+        grid.append(b);
+      }
+
+      // Panel del día elegido.
+      const sel = dias.get(seleccion) ?? [];
+      $("p-fecha").textContent = fechaLarga(seleccion);
+      $("p-n").textContent = sel.length === 0
+        ? "Ese día no cierra ninguna."
+        : `${sel.length} ${sel.length === 1 ? "convocatoria" : "convocatorias"} · ${sel.reduce((t, i) => t + (i.p ?? 0), 0).toLocaleString("es-ES")} plazas`;
+      const ul = $("p-lista");
+      ul.replaceChildren();
+      for (const i of [...sel].sort((a, b) => (b.p ?? 0) - (a.p ?? 0))) {
+        const li = document.createElement("li");
+        const a = document.createElement("a");
+        a.href = i.h;
+        const t = Object.assign(document.createElement("span"), { className: "t", textContent: i.t });
+        const p = Object.assign(document.createElement("span"), { className: "p", textContent: i.p != null ? `${i.p} ${i.p === 1 ? "plaza" : "plazas"}` : "" });
+        const o = Object.assign(document.createElement("span"), { className: "o", textContent: `${i.o} · ${i.l}${i.e ? " · aprox." : ""}` });
+        a.append(t, p, o);
+        li.append(a);
+        ul.append(li);
+      }
+
+      // Exportar lo que se ve (con los filtros), de hoy en adelante.
+      const exp = $<HTMLButtonElement>("exportar");
+      exp.disabled = lista.length === 0;
+      $("exportar-txt").textContent = lista.length ? `Exportar ${lista.length} ${lista.length === 1 ? "cierre" : "cierres"} (.ics)` : "Nada que exportar";
+      const nFav = guardadas().size;
+      fFav.disabled = nFav === 0 && !soloFav;
+      fFav.title = nFav === 0 ? "Aún no has guardado ninguna convocatoria" : "";
+      fCom.classList.toggle("on", fCom.value !== "");
+    }
+
+    grid.addEventListener("click", (e) => {
+      const b = (e.target as Element).closest<HTMLButtonElement>(".dia[data-fecha]");
+      if (!b) return;
+      seleccion = b.dataset.fecha!;
+      pintar();
+      if (matchMedia("(max-width: 860px)").matches) document.querySelector(".cal-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    $("prev").addEventListener("click", () => { vista = vista.m === 0 ? { y: vista.y - 1, m: 11 } : { y: vista.y, m: vista.m - 1 }; seleccion = ""; pintar(); });
+    $("next").addEventListener("click", () => { vista = vista.m === 11 ? { y: vista.y + 1, m: 0 } : { y: vista.y, m: vista.m + 1 }; seleccion = ""; pintar(); });
+    $("hoy").addEventListener("click", () => { vista = { y: ahora.getFullYear(), m: ahora.getMonth() }; seleccion = hoy; pintar(); });
+    fCom.addEventListener("change", () => { seleccion = ""; pintar(); });
+    fFav.addEventListener("click", () => {
+      soloFav = !soloFav;
+      fFav.setAttribute("aria-pressed", String(soloFav));
+      seleccion = "";
+      pintar();
+    });
+    $("exportar").addEventListener("click", () => {
+      const lista = filtrados();
+      const ics = calendarioIcs(
+        lista.map((i) => ({ referencia: i.r, titulo: i.t, organismo: i.o || null, fecha: i.c, estimado: i.e, url: new URL(i.h, location.href).href })),
+        "Cierres de oposiciones",
+      );
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
+      a.download = "cierres-oposiciones.ics";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    });
+    pintar();
+  </script>
 </Base>

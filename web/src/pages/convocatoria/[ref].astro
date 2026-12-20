@@ -1,168 +1,233 @@
 ---
 import Base from "../../layouts/Base.astro";
-import Plazo from "../../components/Plazo.astro";
+import Cierre from "../../components/Cierre.astro";
+import Migas from "../../components/Migas.astro";
+import Icono from "../../components/Icono.astro";
 import { datos, type Convocatoria } from "../../lib/datos";
-import { ORIGEN_GRUPO, ambito, comunidad, fecha, grupo, numero, provincia, titulo, url } from "../../lib/formato";
+import { GRUPOS, ORIGEN_GRUPO, ambito, ambitoInfo, diasEntre, fecha, frase, lugar, numero, titulo, url } from "../../lib/formato";
 
 export function getStaticPaths() {
   return datos().convocatorias.map((c) => ({ params: { ref: c.referencia }, props: { c } }));
 }
 
 const { c } = Astro.props as { c: Convocatoria };
-const lugar = [provincia(c.provincia), c.comunidad ? comunidad(c.comunidad) : ""].filter(Boolean).join(", ");
+const a = c.analisis ?? null;
 const det = c.plazas_detalle ?? {};
-const filasPlazas = [
-  ["Turno libre", det.libres],
-  ["Promoción interna", det.internas],
-  ["Discapacidad (general)", det.discapacidad_general],
-  ["Discapacidad intelectual", det.discapacidad_intelectual],
-].filter(([, v]) => v != null) as [string, number][];
-const enlaces = [
-  ["Anuncio oficial (HTML)", c.enlaces?.info],
-  ["Bases / PDF oficial", c.enlaces?.pdf],
-  ["Información de las pruebas", c.enlaces?.pruebas],
-  ["Web del organismo", c.enlaces?.web],
-].filter(([, v]) => v) as [string, string][];
-const a = c.analisis;
-const valor = (d: { valor: unknown } | null | undefined) =>
-  d == null || d.valor == null ? null : typeof d.valor === "object" ? JSON.stringify(d.valor) : String(d.valor);
+const nombre = frase(c.titulo) || c.referencia;
+
+const discapacidad =
+  det.discapacidad_general == null && det.discapacidad_intelectual == null
+    ? null
+    : (det.discapacidad_general ?? 0) + (det.discapacidad_intelectual ?? 0);
+const turnos = (
+  [
+    ["libres", det.libres],
+    ["promoción interna", det.internas],
+    ["discapacidad", discapacidad],
+  ] as [string, number | null | undefined][]
+).filter(([, v]) => v != null && v !== 0) as [string, number][];
+
+const g = c.grupo_codigo ? GRUPOS[c.grupo_codigo] : undefined;
+const titulacion = c.titulacion ?? (typeof a?.titulacion?.valor === "string" ? a.titulacion.valor : null);
+const estudios = g?.estudios ?? (titulacion ? "Ver requisitos" : "Sin dato");
+
+const oficial = c.enlaces?.info ?? c.enlaces?.pdf ?? c.enlaces?.web;
+const extras = (
+  [
+    ["Bases en PDF", c.enlaces?.pdf],
+    ["Información sobre las pruebas", c.enlaces?.pruebas],
+    ["Web del organismo", c.enlaces?.web],
+  ] as [string, string | null | undefined][]
+).filter(([, v]) => v && v !== oficial) as [string, string][];
+const disposiciones = c.disposiciones.filter((d) => d.mas_informacion);
+
+const tasa =
+  typeof a?.tasa?.valor === "number"
+    ? `${(a.tasa.valor as number).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`
+    : null;
+const otrosRequisitos = c.requisitos && !/^ver en la convocatoria$/i.test(c.requisitos.trim()) ? c.requisitos : null;
+const avisoBases = a?.avisos.find((t) => /bases/.test(t) && /est[aá]n en/.test(t));
+const capital = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+const amb = ambitoInfo(c.ambito);
+
+// Línea de tiempo del plazo vigente: cuánto ha pasado entre la apertura y el cierre.
+const hoy = datos().meta.estados_a_fecha;
+const vigente = c.plazos.find((p) => p.fin === c.cierre && p.inicio);
+const tramo = vigente ? diasEntre(vigente.inicio!, vigente.fin!) : 0;
+const pasado = vigente ? Math.min(Math.max(diasEntre(vigente.inicio!, hoy), 0), tramo) : 0;
+const pct = tramo > 0 ? Math.round((pasado / tramo) * 100) : 0;
+const quedan = c.cierre ? diasEntre(hoy, c.cierre) : null;
+const nivel = quedan == null ? "" : quedan <= 2 ? "urgente" : quedan <= 7 ? "pronto" : "normal";
+const diario = c.diario ? (/^boe$/i.test(c.diario) ? "el BOE" : titulo(c.diario)) : null;
 ---
 
-<Base title={c.titulo ?? c.referencia} description={`${c.titulo ?? ""} · ${c.organismo ?? ""}. Plazo, plazas y requisitos.`}>
-  <article data-pagefind-body>
-    <p class="nota"><a href={url("/")}>← Convocatorias abiertas</a></p>
-    <h1>{c.titulo ?? c.referencia}</h1>
-    <p class="sub">{c.organismo}{lugar && ` · ${lugar}`}</p>
-    <ul class="etiquetas" style="margin-bottom:16px">
-      {c.estado === "abierto" && <li class="chip ok">plazo abierto</li>}
-      {c.estado === "proximo" && <li class="chip warn">abre pronto</li>}
-      {c.estado === "cerrado" && <li class="chip danger">plazo cerrado</li>}
-      <li class="chip">{grupo(c.grupo_codigo)}</li>
-      <li class="chip">{ambito(c.ambito)}</li>
-      {c.seleccion && <li class="chip">{titulo(c.seleccion)}</li>}
-      {c.via && <li class="chip">{titulo(c.via)}</li>}
-      {c.tipo === "BOLSA" && <li class="chip warn">bolsa de empleo</li>}
-    </ul>
+<Base title={nombre} description={`${nombre} · ${c.organismo ?? ""}. Plazo, plazas y requisitos.`}>
+  <div class="wrap-narrow">
+    <Migas pasos={[{ texto: "Convocatorias", href: url("convocatorias/") }, { texto: lugar(c) }]} />
 
-    <div class="ficha">
-      <div>
-        <section class="caja">
-          <h2>Plazo de solicitud</h2>
-          <Plazo c={c} />
-          {c.plazos.length > 0 ? (
-            <ul>
-              {c.plazos.map((p) => (
-                <li>
-                  {p.inicio ? `Del ${fecha(p.inicio)} al ${fecha(p.fin)}` : `Hasta el ${fecha(p.fin)}`}
-                  {p.estimado && <span class="chip warn" style="margin-left:6px">estimado</span>}
-                  {p.mas_informacion && <p class="evidencia">{p.mas_informacion}</p>}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p class="vacio">No consta el plazo. Consúltalo en el anuncio oficial.</p>
-          )}
-          {c.cierre_estimado && (
-            <p class="nota">El cierre se calcula desde la publicación descontando fines de semana y festivos nacionales, pero no los autonómicos ni locales. Compruébalo en las bases.</p>
-          )}
-        </section>
-
-        <section class="caja">
-          <h2>Requisitos</h2>
-          <dl class="datos">
-            <dt>Grupo</dt>
-            <dd>
-              {grupo(c.grupo_codigo)}
-              {c.grupos && c.grupos.length > 1 && ` (varios: ${c.grupos.join(", ")})`}
-              {c.grupo_origen && <span class="nota"> · {ORIGEN_GRUPO[c.grupo_origen] ?? c.grupo_origen}</span>}
-            </dd>
-            <dt>Titulación</dt>
-            <dd>{c.titulacion ?? valor(a?.titulacion) ?? <span class="vacio">sin dato</span>}</dd>
-            {typeof a?.tasa?.valor === "number" && (<><dt>Tasa</dt><dd>{(a.tasa.valor as number).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €</dd></>)}
-            {c.requisitos && (<><dt>Otros</dt><dd>{c.requisitos}</dd></>)}
-          </dl>
-          {!c.titulacion && a?.titulacion?.evidencia && <p class="evidencia">{a.titulacion.evidencia}</p>}
-          {a && a.requisitos.length > 0 && (
-            <>
-              <h3>Lo que dicen las bases</h3>
-              <ul>{a.requisitos.map((r) => <li>{r}</li>)}</ul>
-            </>
-          )}
-          {a && a.pruebas.length > 0 && (
-            <>
-              <h3>Pruebas</h3>
-              <ul>{a.pruebas.map((r) => <li>{r}</li>)}</ul>
-            </>
-          )}
-          {a?.temario && (a.temario.temas || a.temario.rango) && (
-            <>
-              <h3>Temario</h3>
-              <p>
-                {a.temario.temas ? `${a.temario.temas} temas` : `Entre ${a.temario.rango![0]} y ${a.temario.rango![1]} temas`}
-                {a.temario.programa && ` · ${a.temario.programa}`}
-              </p>
-              {a.temario.bloques && a.temario.bloques.length > 1 && (
-                <ul>{a.temario.bloques.map((bl) => <li>{bl.titulo ?? "Bloque"}: {bl.temas} temas</li>)}</ul>
-              )}
-            </>
-          )}
-          {a && a.avisos.length > 0 && (
-            <ul class="nota">{a.avisos.map((t) => <li>{t.charAt(0).toUpperCase() + t.slice(1)}.</li>)}</ul>
-          )}
-          <p class="nota">
-            {a
-              ? "Extraído automáticamente del texto oficial, sin interpretar. Lo que no se ha podido leer queda vacío."
-              : "Los requisitos completos están en las bases oficiales."}
-          </p>
-        </section>
-
-        {c.disposiciones.length > 0 && (
-          <section class="caja">
-            <h2>Disposiciones</h2>
-            <ul>
-              {c.disposiciones.map((d) => (
-                <li>
-                  {d.mas_informacion ? <a href={d.mas_informacion} rel="noopener">{d.descripcion ?? d.id}</a> : d.descripcion}
-                  <div class="nota">{[d.fuente && titulo(d.fuente), d.fecha_disposicion].filter(Boolean).join(" · ")}</div>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+    <header class="detail-head">
+      <h1>{nombre}</h1>
+      <div class="org-line"><span class={`row-icon ${amb.clase}`} title={amb.corto}><Icono nombre={amb.icono as any} size={16} /></span>{c.organismo}</div>
+      <div class="row-tags">
+        {c.estado === "abierto" && <span class="tag tag-ok">Plazo abierto</span>}
+        {c.estado === "proximo" && <span class="tag tag-soon">Abre pronto</span>}
+        {c.estado === "cerrado" && <span class="tag">Plazo cerrado</span>}
+        {c.seleccion && <span class="tag">{frase(c.seleccion)}</span>}
+        {c.via && <span class="tag">{frase(c.via)}</span>}
+        {c.tipo === "BOLSA" && <span class="tag">Bolsa de empleo</span>}
       </div>
+    </header>
 
-      <aside>
-        <section class="caja">
-          <h2>Plazas</h2>
-          <p><b style="font-size:1.6rem">{numero(c.plazas)}</b> {c.plazas === 1 ? "plaza" : "plazas"}</p>
-          {filasPlazas.length > 0 && (
-            <dl class="datos">{filasPlazas.map(([k, v]) => (<><dt>{k}</dt><dd>{numero(v)}</dd></>))}</dl>
-          )}
-        </section>
+    <section class="facts" aria-label="Resumen">
+      <div class="fact">
+        <div class="fact-label"><Icono nombre="reloj" size={14} />Plazo</div>
+        <div class="fact-value"><Cierre cierre={c.cierre} conFecha={false} /></div>
+        <div class="fact-note">{c.cierre ? `${fecha(c.cierre)}${c.cierre_estimado ? " · estimado" : ""}` : "Consulta el anuncio"}</div>
+      </div>
+      <div class="fact">
+        <div class="fact-label"><Icono nombre="personas" size={14} />Plazas</div>
+        <div class="fact-value">{numero(c.plazas)}</div>
+        <div class="fact-note">
+          {turnos.length ? turnos.map(([k, v]) => `${numero(v)} ${k}`).join(" · ") : c.plazas == null ? "El anuncio no lo indica" : "Sin desglose por turno"}
+        </div>
+      </div>
+      <div class="fact">
+        <div class="fact-label"><Icono nombre="estudios" size={14} />Estudios</div>
+        <div class="fact-value">{estudios}</div>
+        <div class="fact-note">{g ? `Grupo ${c.grupo_codigo}${c.grupo_origen ? `, ${ORIGEN_GRUPO[c.grupo_origen] ?? c.grupo_origen}` : ""}` : "Grupo sin dato"}</div>
+      </div>
+      <div class="fact">
+        <div class="fact-label"><Icono nombre="lugar" size={14} />Dónde</div>
+        <div class="fact-value">{lugar(c)}</div>
+        <div class="fact-note">{ambito(c.ambito)}</div>
+      </div>
+    </section>
 
-        <section class="caja">
-          <h2>Fuente oficial</h2>
-          {enlaces.length > 0 ? (
-            <ul>{enlaces.map(([k, v]) => <li><a href={v} rel="noopener">{k}</a></li>)}</ul>
-          ) : (
-            <p class="vacio">Sin enlaces.</p>
-          )}
-          <dl class="datos">
-            <dt>Publicada</dt><dd>{fecha(c.fecha_publicacion)}</dd>
-            {c.fecha_disposicion && (<><dt>Disposición</dt><dd>{fecha(c.fecha_disposicion)}</dd></>)}
-            {c.diario && (<><dt>Diario</dt><dd>{titulo(c.diario) || c.diario}</dd></>)}
-            <dt>Referencia</dt><dd>{c.referencia}</dd>
-            <dt>Origen del dato</dt><dd>{c.fuente === "BOE" ? "Anuncio del BOE" : "Punto de Acceso General"}</dd>
-          </dl>
-        </section>
+    {
+      vigente && tramo > 0 && quedan != null && quedan >= 0 && (
+        <div class="timeline" aria-label={`Ha pasado el ${pct} % del plazo`}>
+          <div class="timeline-track">
+            <div class="timeline-fill" data-nivel={nivel} style={`width:${pct}%`} />
+            <div class="timeline-hoy" style={`left:${pct}%`} title="Hoy" />
+          </div>
+          <div class="timeline-labels">
+            <span>Abrió el <b>{fecha(vigente.inicio, false)}</b></span>
+            <span>Han pasado {pasado} de {tramo} días</span>
+            <span>Cierra el <b>{fecha(vigente.fin, false)}</b></span>
+          </div>
+        </div>
+      )
+    }
 
-        <section class="caja" data-pagefind-ignore>
-          <button class="boton" type="button" id="fav" data-ref={c.referencia} aria-pressed="false">☆ Guardar en favoritos</button>
-          <p class="nota">Se guarda solo en este navegador.</p>
-        </section>
-      </aside>
+    <div class="actions">
+      {
+        oficial && (
+          <a class="btn btn-primary" href={oficial} rel="noopener" target="_blank">
+            Ver convocatoria oficial
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg>
+          </a>
+        )
+      }
+      <button class="btn btn-ghost" type="button" id="fav" data-ref={c.referencia} aria-pressed="false">Guardar</button>
     </div>
-  </article>
+
+    {
+      c.cierre_estimado && (
+        <div class="callout">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16h.01" /></svg>
+          <span>El anuncio da el plazo en días hábiles. La fecha está calculada desde la publicación, sin festivos autonómicos ni locales: confírmala en las bases.</span>
+        </div>
+      )
+    }
+
+    <section class="block">
+      <h2>Requisitos</h2>
+      {
+        avisoBases && (
+          <div class="callout">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16h.01" /></svg>
+            <span>{capital(avisoBases)}.</span>
+          </div>
+        )
+      }
+      <div class="panel">
+        <dl style="margin:0">
+          <div class="kv">
+            <dt>Titulación</dt>
+            <dd>
+              {titulacion ?? (g ? `${g.estudios} (mínimo del grupo ${c.grupo_codigo})` : <span class="muted">Consulta las bases</span>)}
+              {!c.titulacion && a?.titulacion?.evidencia && <p class="quote">{a.titulacion.evidencia}</p>}
+            </dd>
+          </div>
+          {tasa && (<div class="kv"><dt>Tasa de examen</dt><dd>{tasa}{a?.tasa?.evidencia && <p class="quote">{a.tasa.evidencia}</p>}</dd></div>)}
+          {otrosRequisitos && (<div class="kv"><dt>Otros requisitos</dt><dd>{otrosRequisitos}</dd></div>)}
+          {a && a.requisitos.length > 0 && (<div class="kv"><dt>Según las bases</dt><dd><ul class="bullets">{a.requisitos.map((r) => <li>{r}</li>)}</ul></dd></div>)}
+          {a && a.pruebas.length > 0 && (<div class="kv"><dt>Pruebas</dt><dd><ul class="bullets">{a.pruebas.map((r) => <li>{r}</li>)}</ul></dd></div>)}
+          {
+            a?.temario && (a.temario.temas || a.temario.rango) && (
+              <div class="kv">
+                <dt>Temario</dt>
+                <dd>
+                  {a.temario.temas ? `${a.temario.temas} temas` : `Entre ${a.temario.rango![0]} y ${a.temario.rango![1]} temas`}
+                  {a.temario.bloques && a.temario.bloques.length > 1 && (
+                    <ul class="bullets small">{a.temario.bloques.map((bl) => <li>{bl.titulo ?? "Bloque"}: {bl.temas} temas</li>)}</ul>
+                  )}
+                </dd>
+              </div>
+            )
+          }
+        </dl>
+      </div>
+      <p class="muted small" style="margin-top:10px">Resumen orientativo. Los requisitos que valen son los de las bases oficiales.</p>
+    </section>
+
+    {
+      c.plazos.length > 1 && (
+        <section class="block">
+          <h2>Plazos de solicitud</h2>
+          <div class="panel"><dl style="margin:0">
+            {c.plazos.map((p) => (
+              <div class="kv">
+                <dt>{p.inicio ? `${fecha(p.inicio)} – ${fecha(p.fin)}` : `Hasta ${fecha(p.fin)}`}</dt>
+                <dd>{p.mas_informacion ?? <span class="muted">—</span>}</dd>
+              </div>
+            ))}
+          </dl></div>
+        </section>
+      )
+    }
+
+    {
+      (disposiciones.length > 0 || extras.length > 0) && (
+        <section class="block">
+          <h2>Documentos oficiales</h2>
+          <div class="panel">
+            <ul class="links">
+              {extras.map(([k, v]) => (<li><a href={v} rel="noopener" target="_blank"><span>{k}</span><span>↗</span></a></li>))}
+              {disposiciones.map((d) => (
+                <li>
+                  <a href={d.mas_informacion!} rel="noopener" target="_blank">
+                    <span>{d.descripcion ?? d.id}<br /><span class="muted small">{[d.fuente && titulo(d.fuente), d.fecha_disposicion].filter(Boolean).join(" · ")}</span></span>
+                    <span>↗</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )
+    }
+
+    <section class="block">
+      <h2>Datos de la convocatoria</h2>
+      <div class="panel"><dl style="margin:0">
+        <div class="kv"><dt>Publicada</dt><dd>{fecha(c.fecha_publicacion)}{diario && ` en ${diario}`}</dd></div>
+        {c.descripcion && frase(c.descripcion) !== nombre && <div class="kv"><dt>Disposición</dt><dd>{c.descripcion}</dd></div>}
+        <div class="kv"><dt>Referencia</dt><dd>{c.referencia}</dd></div>
+        <div class="kv"><dt>Fuente del dato</dt><dd>{c.fuente === "BOE" ? "Anuncio del BOE" : "Punto de Acceso General (PAG)"}</dd></div>
+      </dl></div>
+    </section>
+  </div>
 
   <script>
     const boton = document.getElementById("fav") as HTMLButtonElement;
@@ -173,13 +238,15 @@ const valor = (d: { valor: unknown } | null | undefined) =>
     const pintar = () => {
       const activo = leer().includes(ref);
       boton.setAttribute("aria-pressed", String(activo));
-      boton.textContent = activo ? "★ En favoritos" : "☆ Guardar en favoritos";
+      boton.textContent = activo ? "Guardada ✓" : "Guardar";
     };
     boton.addEventListener("click", () => {
       const favs = leer();
       const nuevos = favs.includes(ref) ? favs.filter((r) => r !== ref) : [...favs, ref];
       try { localStorage.setItem("favoritos", JSON.stringify(nuevos)); } catch { /* sin almacenamiento */ }
       pintar();
+      const badge = document.querySelector<HTMLElement>("[data-guardadas-count]");
+      if (badge) { badge.textContent = String(nuevos.length); badge.classList.toggle("hidden", nuevos.length === 0); }
     });
     pintar();
   </script>

@@ -1,98 +1,158 @@
 ---
 import Base from "../layouts/Base.astro";
-import { datos, type Convocatoria } from "../lib/datos";
-import { ambito, comunidad, grupo, mes, numero, url } from "../lib/formato";
+import Migas from "../components/Migas.astro";
+import Icono from "../components/Icono.astro";
+import Barras from "../components/Barras.astro";
+import Columnas from "../components/graficos/Columnas.astro";
+import Anillo from "../components/graficos/Anillo.astro";
+import Mosaico from "../components/graficos/Mosaico.astro";
+import { datos, vigentes, type Convocatoria } from "../lib/datos";
+import { AMBITOS, BUSQUEDAS, GRUPOS, ambito, diasEntre, fecha, normalizar, numero, tokens, url } from "../lib/formato";
 
-const { meta, convocatorias } = datos();
-const abiertas = convocatorias.filter((c) => c.estado === "abierto" || c.estado === "proximo");
-
-type Fila = { clave: string; etiqueta: string; convocatorias: number; plazas: number };
-
-function agrupar(
-  lista: Convocatoria[],
-  clave: (c: Convocatoria) => string,
-  etiqueta: (k: string) => string,
-  orden: "valor" | "clave" = "valor",
-  top = 20,
-): Fila[] {
-  const mapa = new Map<string, Fila>();
-  for (const c of lista) {
-    const k = clave(c);
-    const fila = mapa.get(k) ?? { clave: k, etiqueta: etiqueta(k), convocatorias: 0, plazas: 0 };
-    fila.convocatorias += 1;
-    fila.plazas += c.plazas ?? 0;
-    mapa.set(k, fila);
-  }
-  const filas = [...mapa.values()];
-  filas.sort(orden === "clave" ? (a, b) => a.clave.localeCompare(b.clave) : (a, b) => b.plazas - a.plazas || b.convocatorias - a.convocatorias);
-  return filas.slice(0, top);
-}
-
-const bloques = [
-  { titulo: "Por comunidad autónoma", filas: agrupar(abiertas, (c) => c.comunidad ?? "", comunidad), filtro: "comunidad" },
-  { titulo: "Por grupo", filas: agrupar(abiertas, (c) => c.grupo_codigo ?? "", grupo, "clave"), filtro: "grupo" },
-  { titulo: "Por ámbito", filas: agrupar(abiertas, (c) => c.ambito ?? "", ambito), filtro: "ambito" },
-  { titulo: "Por mes de publicación", filas: agrupar(abiertas, (c) => (c.fecha_publicacion ?? "").slice(0, 7), (k) => (k ? mes(k) : "Sin fecha"), "clave") },
-  { titulo: "Organismos con más plazas", filas: agrupar(abiertas, (c) => c.organismo ?? "", (k) => k || "Sin dato", "valor", 15) },
-];
-
-const total = abiertas.length;
+const { meta } = datos();
+const hoy = meta.estados_a_fecha;
+const abiertas = vigentes().filter((c) => c.estado === "abierto");
 const plazas = abiertas.reduce((t, c) => t + (c.plazas ?? 0), 0);
-const sinPlazas = abiertas.filter((c) => c.plazas == null).length;
-const conTurnos = abiertas.filter((c) => c.plazas_libres != null || c.plazas_internas != null);
-const libres = conTurnos.reduce((t, c) => t + (c.plazas_libres ?? 0), 0);
-const internas = conTurnos.reduce((t, c) => t + (c.plazas_internas ?? 0), 0);
-const discapacidad = conTurnos.reduce((t, c) => t + (c.plazas_discapacidad ?? 0), 0);
+const sumarDias = (iso: string, n: number) => {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+
+// ---- Cifras de la semana ----
+const semanas = meta.publicadas_por_semana;
+const ultima = semanas.at(-1);
+const anterior = semanas.at(-2);
+const variacion = ultima && anterior && anterior.convocatorias > 0
+  ? Math.round(((ultima.convocatorias - anterior.convocatorias) / anterior.convocatorias) * 100)
+  : null;
+// "En 7 días" = de hoy a hoy + 6, igual que en la portada y en el gráfico de abajo.
+const cierran7 = abiertas.filter((c) => c.cierre && diasEntre(hoy, c.cierre) >= 0 && diasEntre(hoy, c.cierre) <= 6).length;
+
+// ---- ¿Cuándo cierran? Tramos de 7 días desde hoy (el primero es "los próximos 7 días") ----
+const cierresSemana = Array.from({ length: 6 }, (_, i) => {
+  const ini = sumarDias(hoy, i * 7);
+  const fin = sumarDias(ini, 6);
+  const n = abiertas.filter((c) => c.cierre && c.cierre >= ini && c.cierre <= fin).length;
+  return {
+    etiqueta: i === 0 ? "7 días" : fecha(ini, false),
+    valor: n,
+    tip: `Del ${fecha(ini, false)} al ${fecha(fin, false)}: ${numero(n)} ${n === 1 ? "cierra" : "cierran"}`,
+    href: url("calendario/"),
+    destacada: i === 0,
+  };
+});
+
+// ---- ¿Se convoca más? Publicadas por semana (todo el índice, no solo lo abierto) ----
+const publicadas = semanas.map((s, i) => ({
+  etiqueta: fecha(s.semana, false),
+  valor: s.convocatorias,
+  tip: `Semana del ${fecha(s.semana, false)} al ${fecha(sumarDias(s.semana, 6), false)}: ${numero(s.convocatorias)} publicadas`,
+  destacada: i === semanas.length - 1,
+}));
+
+// ---- ¿Qué puestos? ----
+const textos = abiertas.map((c) => ({ c, t: normalizar([c.titulo, c.cuerpo, c.descripcion].filter(Boolean).join(" ")) }));
+const puestos = BUSQUEDAS.map((b) => {
+  const sel = textos.filter((x) => tokens(b.q).every((tk) => x.t.includes(tk))).map((x) => x.c);
+  return { nombre: b.q, n: sel.length, plazas: sel.reduce((t, c) => t + (c.plazas ?? 0), 0), href: url(`convocatorias/?q=${encodeURIComponent(b.q)}`) };
+})
+  .filter((p) => p.n > 0)
+  .sort((a, b) => b.n - a.n)
+  .slice(0, 8);
+
+// ---- ¿Qué estudios? Plazas por titulación mínima (escala ordenada) ----
+const ORDEN = ["SIN", "C2", "C1", "A2", "A1"];
+const NOMBRES: Record<string, string> = { SIN: "Sin titulación", C2: "ESO", C1: "Bachillerato o FP", A2: "Grado (A2)", A1: "Grado (A1)" };
+const estudios = [
+  ...ORDEN.map((g, i) => {
+    const sel = abiertas.filter((c) => c.grupo_codigo === g);
+    return { nombre: NOMBRES[g], valor: sel.reduce((t, c) => t + (c.plazas ?? 0), 0), clase: `ord${i + 1}`, href: url(`convocatorias/?grupo=${g}`), detalle: `${numero(sel.length)} convocatorias` };
+  }),
+  (() => {
+    const sel = abiertas.filter((c) => !c.grupo_codigo || !GRUPOS[c.grupo_codigo]);
+    return { nombre: "Sin dato", valor: sel.reduce((t, c) => t + (c.plazas ?? 0), 0), clase: "ord0", href: undefined, detalle: `${numero(sel.length)} convocatorias` };
+  })(),
+].filter((s) => s.valor > 0);
+
+// ---- ¿Quién convoca? Organismos por plazas, color por administración ----
+const porOrg = new Map<string, { plazas: number; n: number; ambitos: Map<string, number> }>();
+for (const c of abiertas) {
+  const k = c.organismo ?? "Sin dato";
+  const o = porOrg.get(k) ?? { plazas: 0, n: 0, ambitos: new Map() };
+  o.plazas += c.plazas ?? 0;
+  o.n += 1;
+  o.ambitos.set(c.ambito ?? "", (o.ambitos.get(c.ambito ?? "") ?? 0) + 1);
+  porOrg.set(k, o);
+}
+const organismos = [...porOrg.entries()].sort((a, b) => b[1].plazas - a[1].plazas);
+const TOP = 14;
+const claseDe = (amb: Map<string, number>) => {
+  const k = [...amb.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "";
+  return AMBITOS[k]?.clase ?? "amb-otro";
+};
+const resto = organismos.slice(TOP);
+const nodos = [
+  ...organismos.slice(0, TOP).map(([nombre, o]) => ({ nombre, valor: o.plazas, clase: claseDe(o.ambitos), detalle: `${numero(o.n)} convocatorias` })),
+  { nombre: `Otros ${numero(resto.length)} organismos`, valor: resto.reduce((t, [, o]) => t + o.plazas, 0), clase: "amb-otro", detalle: `${numero(resto.reduce((t, [, o]) => t + o.n, 0))} convocatorias` },
+].filter((n) => n.valor > 0);
+const topPlazas = organismos[0];
+const cuota = topPlazas ? Math.round((topPlazas[1].plazas / Math.max(1, plazas)) * 100) : 0;
 ---
 
-<Base title="Estadísticas" seccion="estadisticas">
-  <h1>Estadísticas de las convocatorias abiertas</h1>
-  <p class="sub">
-    Cuentan las {numero(total)} convocatorias con el plazo abierto o por abrir. Las plazas solo
-    suman donde el anuncio las da: {numero(sinPlazas)} convocatorias no tienen el dato.
-  </p>
+<Base title="Datos" seccion="estadisticas">
+  <div class="wrap">
+    <Migas pasos={[{ texto: "Datos" }]} />
+    <div class="results-head">
+      <h1>Las oposiciones abiertas, en datos</h1>
+      <p class="muted" style="margin:8px 0 0">Convocatorias con el plazo abierto a {fecha(hoy)}. Pasa el ratón por los gráficos para ver el detalle; pulsa para ir al listado.</p>
+    </div>
 
-  <div class="cifras">
-    <div class="cifra"><b>{numero(total)}</b><span>convocatorias</span></div>
-    <div class="cifra"><b>{numero(plazas)}</b><span>plazas</span></div>
-    <div class="cifra"><b>{numero(libres)}</b><span>de turno libre*</span></div>
-    <div class="cifra"><b>{numero(internas)}</b><span>de promoción interna*</span></div>
-    <div class="cifra"><b>{numero(discapacidad)}</b><span>reservadas a discapacidad*</span></div>
+    <div class="hero-grid cols-4 kpis-4 dash-kpis">
+      <div class="kpi-card"><span class="ico ok"><Icono nombre="maletin" /></span><div><b>{numero(abiertas.length)}</b><span>abiertas</span></div></div>
+      <div class="kpi-card"><span class="ico"><Icono nombre="personas" /></span><div><b>{numero(plazas)}</b><span>plazas</span></div></div>
+      <div class="kpi-card">
+        <span class="ico"><Icono nombre="calendario" /></span>
+        <div>
+          <b>{numero(ultima?.convocatorias ?? 0)}{variacion != null && <em class={`delta ${variacion >= 0 ? "sube" : "baja"}`}>{variacion >= 0 ? "▲" : "▼"} {Math.abs(variacion)} %</em>}</b>
+          <span>nuevas última semana</span>
+        </div>
+      </div>
+      <div class="kpi-card"><span class="ico urg"><Icono nombre="reloj" /></span><div><b>{numero(cierran7)}</b><span>cierran en 7 días</span></div></div>
+    </div>
+
+    <div class="dash">
+      <section class="card">
+        <h2>¿Cuándo cierran?</h2>
+        <p class="card-sub">Convocatorias abiertas que terminan en cada tramo de 7 días, desde hoy.</p>
+        <Columnas filas={cierresSemana} />
+      </section>
+      <section class="card">
+        <h2>¿Se está convocando más?</h2>
+        <p class="card-sub">Convocatorias publicadas por semana, abiertas o no{variacion != null && `: la última, un ${Math.abs(variacion)}\u00a0% ${variacion >= 0 ? "más" : "menos"} que la anterior`}.</p>
+        <Columnas filas={publicadas} />
+      </section>
+      <section class="card">
+        <h2>¿Qué puestos salen más?</h2>
+        <p class="card-sub">Convocatorias abiertas que mencionan cada puesto.</p>
+        <Barras filas={puestos} />
+      </section>
+      <section class="card">
+        <h2>¿Qué estudios piden?</h2>
+        <p class="card-sub">Plazas según la titulación mínima del grupo. Orientativo.</p>
+        <Anillo segmentos={estudios} centro={{ valor: numero(plazas), texto: "plazas" }} />
+      </section>
+      <section class="card card-ancha">
+        <h2>¿Quién convoca?</h2>
+        <p class="card-sub">Cada rectángulo es un organismo, del tamaño de sus plazas. {topPlazas && `${topPlazas[0]} reúne el ${cuota} % de todas.`}</p>
+        <Mosaico nodos={nodos} />
+        <div class="legend" style="margin-top:12px">
+          {Object.values(AMBITOS).map((a) => <span class={`legend-item ${a.clase}`}><i />{a.corto}</span>)}
+          <span class="legend-item amb-otro"><i />Varios / otros</span>
+        </div>
+      </section>
+    </div>
+
+    <p class="muted small" style="margin-top:var(--section)">¿Y los aprobados? Las administraciones no publican cuántas personas suspenden y las listas de aprobados llevan datos personales, así que aquí no se cuentan. Cada convocatoria enlaza a su fuente oficial.</p>
   </div>
-  <p class="nota">* Solo las {numero(conTurnos.length)} convocatorias que desglosan las plazas por turno.</p>
-
-  <div class="dos-col">
-    {
-      bloques.map((b) => {
-        const max = Math.max(1, ...b.filas.map((f) => f.plazas));
-        return (
-          <section>
-            <h2>{b.titulo}</h2>
-            <div class="barras">
-              {b.filas.map((f) => (
-                <div class="barra">
-                  <span>
-                    {b.filtro ? <a href={url(`?${b.filtro}=${encodeURIComponent(f.clave)}`)}>{f.etiqueta}</a> : f.etiqueta}
-                  </span>
-                  <span class="pista" aria-hidden="true">
-                    <span class="relleno" style={`display:block;width:${(f.plazas / max) * 100}%`} />
-                  </span>
-                  <span class="valor">{numero(f.plazas)} pl. · {numero(f.convocatorias)}</span>
-                </div>
-              ))}
-            </div>
-          </section>
-        );
-      })
-    }
-  </div>
-
-  <h2>Aprobados y resultados</h2>
-  <p>
-    Las fuentes oficiales no publican cuántas personas suspenden, y las listas de aprobados
-    llevan datos personales, así que esta web no las cuenta. En cada ficha, «Qué ha pasado
-    después» enlaza los anuncios del BOE de admitidos, examen, aprobados y nombramientos de
-    esa convocatoria, cuando existen.
-  </p>
-  <p class="nota">Datos a {meta.estados_a_fecha}.</p>
 </Base>

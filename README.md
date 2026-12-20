@@ -339,9 +339,9 @@ oposiciones exportar --out web-data --historico --incluir-bolsas   # todo (~28 M
 oposiciones exportar --out web-data --requisitos  # + lo que extrae `analizar` en cada ficha
 ```
 
-La web está en [`web/`](web/README.md) (Astro): portada con las abiertas y filtros, una ficha
-por convocatoria, calendario de cierres, estadísticas de plazas, buscador y favoritos en el
-navegador.
+La web está en [`web/`](web/README.md) (Astro): portada con buscador y mapa por comunidades,
+listado con filtros, una ficha por convocatoria, calendario mensual de cierres (con exportación
+a `.ics`), panel de datos y guardadas en el navegador.
 
 `--requisitos` ejecuta `analizar` sobre cada ficha exportada: lee el anuncio del BOE (ya en
 caché tras `actualizar`) o descarga el PDF de las bases (se guarda 7 días). En las
@@ -350,7 +350,7 @@ entonces la ficha dice dónde están las bases, pero no trae la lista de requisi
 
 | Fichero | Contenido |
 | --- | --- |
-| `meta.json` | `schema_version`, `indice_actualizado` (cuándo se descargaron las fuentes), `estados_a_fecha`, totales, `cobertura_boe`, aviso y atribución |
+| `meta.json` | `schema_version`, `indice_actualizado` (cuándo se descargaron las fuentes), `estados_a_fecha`, totales, `cobertura_boe`, `publicadas_por_semana` (semanas completas, sobre todo el índice), `festivos_nacionales`, aviso y atribución |
 | `convocatorias.json` | Una ficha por convocatoria: campos de `ver` más `plazos`, `plazas_detalle`, `disposiciones`, enlaces oficiales y, con `--requisitos`, `analisis` |
 | `indice.json` | Filas ligeras (`campos` + `filas`) para buscar y filtrar en el navegador |
 

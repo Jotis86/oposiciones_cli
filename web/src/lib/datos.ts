@@ -103,6 +103,8 @@ export interface Meta {
     completa: boolean;
     boe_desde: string;
   } | null;
+  festivos_nacionales: string[];
+  publicadas_por_semana: { semana: string; convocatorias: number }[];
   aviso: string;
   atribucion: { nombre: string; titular: string; url: string }[];
 }
@@ -140,4 +142,16 @@ export function datos() {
 
 export function porReferencia(ref: string): Convocatoria | undefined {
   return datos().convocatorias.find((c) => c.referencia === ref);
+}
+
+/** Abiertas o por abrir, las que cierran antes primero. */
+export function vigentes(): Convocatoria[] {
+  return datos()
+    .convocatorias.filter((c) => c.estado === "abierto" || c.estado === "proximo")
+    .sort(
+      (a, b) =>
+        (a.cierre ?? "9999").localeCompare(b.cierre ?? "9999") ||
+        (b.plazas ?? 0) - (a.plazas ?? 0) ||
+        a.referencia.localeCompare(b.referencia),
+    );
 }

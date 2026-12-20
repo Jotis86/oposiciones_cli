@@ -1,128 +1,108 @@
 ---
 import Base from "../layouts/Base.astro";
-import Tarjeta from "../components/Tarjeta.astro";
-import { datos } from "../lib/datos";
-import { ambito, comunidad, grupo, numero } from "../lib/formato";
+import Fila from "../components/Fila.astro";
+import Icono from "../components/Icono.astro";
+import Mapa from "../components/Mapa.astro";
+import { datos, vigentes } from "../lib/datos";
+import { AMBITOS, BUSQUEDAS, diasEntre, fecha, normalizar, numero, tokens, url } from "../lib/formato";
 
-const { meta, convocatorias } = datos();
-const vigentes = convocatorias
-  .filter((c) => c.estado === "abierto" || c.estado === "proximo")
-  .sort((a, b) => (a.cierre ?? "9999").localeCompare(b.cierre ?? "9999") || a.referencia.localeCompare(b.referencia));
-
+const { meta } = datos();
 const hoy = meta.estados_a_fecha;
-const sumarDias = (iso: string, n: number) => {
-  const d = new Date(`${iso}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-};
-const semana = sumarDias(hoy, 7);
-const haceSemana = sumarDias(hoy, -7);
-const abiertas = vigentes.filter((c) => c.estado === "abierto");
+const lista = vigentes();
+const abiertas = lista.filter((c) => c.estado === "abierto");
 const plazas = abiertas.reduce((t, c) => t + (c.plazas ?? 0), 0);
-const cierranSemana = abiertas.filter((c) => c.cierre && c.cierre <= semana).length;
-const nuevas = vigentes.filter((c) => (c.fecha_publicacion ?? "") >= haceSemana).length;
 
-const opciones = (campo: "comunidad" | "grupo_codigo" | "ambito") =>
-  [...new Set(vigentes.map((c) => c[campo] ?? ""))].sort((a, b) => a.localeCompare(b, "es"));
+const cierranPronto = abiertas.filter((c) => c.cierre && diasEntre(hoy, c.cierre) >= 0).slice(0, 6);
+const haceSemana = (() => { const d = new Date(`${hoy}T00:00:00Z`); d.setUTCDate(d.getUTCDate() - 6); return d.toISOString().slice(0, 10); })();
+const nuevasSemana = lista.filter((c) => (c.fecha_publicacion ?? "") >= haceSemana).length;
+// "En 7 días" = de hoy a hoy + 6 (igual que en Datos).
+const nCierranSemana = abiertas.filter((c) => c.cierre && diasEntre(hoy, c.cierre) >= 0 && diasEntre(hoy, c.cierre) <= 6).length;
+const recientes = [...lista]
+  .sort((a, b) => (b.fecha_publicacion ?? "").localeCompare(a.fecha_publicacion ?? "") || (b.plazas ?? 0) - (a.plazas ?? 0))
+  .slice(0, 6);
+
+const textos = lista.map((c) => normalizar([c.titulo, c.organismo, c.cuerpo, c.descripcion].filter(Boolean).join(" ")));
+const sugerencias = BUSQUEDAS.map((s) => ({
+  ...s,
+  n: textos.filter((t) => tokens(s.q).every((tk) => t.includes(tk))).length,
+}))
+  .filter((s) => s.n > 0)
+  .sort((a, b) => b.n - a.n)
+  .slice(0, 10);
+
+
+// Del nivel más bajo al más alto; cada enlace filtra por el grupo de esa titulación.
+const ESTUDIOS = [
+  { g: "SIN", texto: "Sin estudios" },
+  { g: "C2", texto: "ESO" },
+  { g: "C1", texto: "Bachillerato o FP" },
+  { g: "A2", texto: "Diplomatura o grado" },
+  { g: "A1", texto: "Licenciatura o grado" },
+].filter((e) => lista.some((c) => c.grupo_codigo === e.g));
 ---
 
-<Base title="Convocatorias abiertas" seccion="inicio">
-  <h1>Convocatorias con el plazo abierto</h1>
-  <p class="sub">
-    Empleo público en España publicado en el BOE y en el Punto de Acceso General. Las bases
-    oficiales prevalecen siempre: entra en cada ficha para ir a la fuente.
-  </p>
-
-  <div class="cifras">
-    <div class="cifra"><b>{numero(abiertas.length)}</b><span>convocatorias abiertas</span></div>
-    <div class="cifra"><b>{numero(plazas)}</b><span>plazas en ellas (con dato)</span></div>
-    <div class="cifra"><b>{numero(cierranSemana)}</b><span>cierran en 7 días</span></div>
-    <div class="cifra"><b>{numero(nuevas)}</b><span>publicadas en la última semana</span></div>
+<Base title="Oposiciones abiertas" seccion="inicio">
+  <div class="hero-bg">
+    <section class="hero wrap">
+      <div class="eyebrow"><span class="pulse"></span>Actualizado el {fecha(meta.indice_actualizado)}</div>
+      <h1>Encuentra tu oposición</h1>
+      <p class="lead">Todas las convocatorias con el plazo abierto en España, del BOE y del Punto de Acceso General, en un solo sitio.</p>
+      <form class="search" action={url("convocatorias/")} method="get" role="search">
+        <Icono nombre="buscar" />
+        <label class="sr-only" for="q">Qué plaza buscas</label>
+        <input id="q" name="q" type="search" placeholder="Administrativo, enfermería, Sevilla…" autocomplete="off" />
+        <button class="btn btn-primary" type="submit">Buscar</button>
+      </form>
+      <div class="hero-group">
+        <div class="hero-label">Búsquedas frecuentes</div>
+        <div class="hero-grid cols-5">
+          {sugerencias.map((s) => (
+            <a class="chip" href={url(`convocatorias/?q=${encodeURIComponent(s.q)}`)}><Icono nombre={s.icono as any} size={15} />{s.q} <span class="n">{s.n}</span></a>
+          ))}
+        </div>
+      </div>
+      <div class="hero-group">
+        <div class="hero-label">Por estudios</div>
+        <div class="hero-grid cols-5 estudios">
+          {ESTUDIOS.map((e) => <a href={url(`convocatorias/?grupo=${e.g}`)}>{e.texto}</a>)}
+        </div>
+      </div>
+      <div class="hero-grid cols-4 kpis-4">
+        <div class="kpi-card"><span class="ico ok"><Icono nombre="maletin" /></span><div><b>{numero(abiertas.length)}</b><span>abiertas</span></div></div>
+        <div class="kpi-card"><span class="ico"><Icono nombre="personas" /></span><div><b>{numero(plazas)}</b><span>plazas</span></div></div>
+        <div class="kpi-card"><span class="ico urg"><Icono nombre="reloj" /></span><div><b>{numero(nCierranSemana)}</b><span>cierran en 7 días</span></div></div>
+        <div class="kpi-card"><span class="ico"><Icono nombre="calendario" /></span><div><b>{numero(nuevasSemana)}</b><span>publicadas en 7 días</span></div></div>
+      </div>
+    </section>
   </div>
 
-  <form class="filtros" id="filtros" role="search" onsubmit="return false">
-    <label class="texto">Buscar en el listado
-      <input type="search" name="q" placeholder="administrativo, enfermería, Sevilla…" autocomplete="off" />
-    </label>
-    <label>Comunidad
-      <select name="comunidad">
-        <option value="*">Todas</option>
-        {opciones("comunidad").map((v) => <option value={v}>{comunidad(v)}</option>)}
-      </select>
-    </label>
-    <label>Grupo
-      <select name="grupo">
-        <option value="*">Todos</option>
-        {opciones("grupo_codigo").map((v) => <option value={v}>{grupo(v)}</option>)}
-      </select>
-    </label>
-    <label>Ámbito
-      <select name="ambito">
-        <option value="*">Todos</option>
-        {opciones("ambito").map((v) => <option value={v}>{ambito(v)}</option>)}
-      </select>
-    </label>
-    <label>Orden
-      <select name="orden">
-        <option value="cierre">Cierran antes</option>
-        <option value="publicacion">Más recientes</option>
-        <option value="plazas">Más plazas</option>
-      </select>
-    </label>
-  </form>
+  <div class="wrap">
+    <div class="grid-2 filas">
+      <section class="section">
+        <div class="section-head">
+          <h2>Cierran pronto</h2>
+          <a href={url("calendario/")}>Calendario →</a>
+        </div>
+        <ul class="list">{cierranPronto.map((c) => <Fila c={c} etiquetas={false} />)}</ul>
+      </section>
+      <section class="section">
+        <div class="section-head">
+          <h2>Recién publicadas</h2>
+          <a href={url("convocatorias/?orden=recientes")}>Ver todas →</a>
+        </div>
+        <ul class="list">{recientes.map((c) => <Fila c={c} etiquetas={false} />)}</ul>
+      </section>
+    </div>
+    <div class="legend-inline" aria-label="Qué significa cada icono">
+      {Object.values(AMBITOS).map((a) => (
+        <span class={`legend-item ${a.clase}`}><span class="row-icon" style="width:22px;height:22px;border-radius:6px"><Icono nombre={a.icono as any} size={13} /></span>{a.corto}</span>
+      ))}
+    </div>
 
-  <p class="nota" id="contador" aria-live="polite">{numero(vigentes.length)} convocatorias</p>
-  <ul class="lista" id="lista">
-    {vigentes.map((c) => <Tarjeta c={c} />)}
-  </ul>
-  <p class="nota">* Cierre estimado: el anuncio da el plazo en días hábiles y se cuenta desde la publicación, sin festivos autonómicos ni locales. Compruébalo en las bases.</p>
-
-  <script>
-    const form = document.getElementById("filtros") as HTMLFormElement;
-    const lista = document.getElementById("lista") as HTMLUListElement;
-    const contador = document.getElementById("contador") as HTMLElement;
-    const items = [...lista.children] as HTMLElement[];
-    const norm = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-
-    const desdeUrl = new URLSearchParams(location.search);
-    for (const [clave, valor] of desdeUrl) {
-      const campo = form.elements.namedItem(clave) as HTMLInputElement | HTMLSelectElement | null;
-      if (campo) campo.value = valor;
-    }
-
-    function aplicar() {
-      const f = new FormData(form);
-      const tokens = norm(String(f.get("q") || "")).split(/\s+/).filter(Boolean);
-      const com = String(f.get("comunidad"));
-      const gru = String(f.get("grupo"));
-      const amb = String(f.get("ambito"));
-      const orden = String(f.get("orden"));
-      let visibles = 0;
-      for (const el of items) {
-        const d = el.dataset;
-        const ok =
-          tokens.every((t) => d.texto!.includes(t)) &&
-          (com === "*" || d.comunidad === com) &&
-          (gru === "*" || d.grupo === gru) &&
-          (amb === "*" || d.ambito === amb);
-        el.classList.toggle("oculto", !ok);
-        if (ok) visibles++;
-      }
-      const clave = (el: HTMLElement) =>
-        orden === "publicacion" ? el.dataset.publicacion! : orden === "plazas" ? Number(el.dataset.plazas) : el.dataset.cierreOrden!;
-      const ordenados = [...items].sort((a, b) => {
-        const x = clave(a), y = clave(b);
-        if (orden === "cierre") return String(x).localeCompare(String(y));
-        return x < y ? 1 : x > y ? -1 : 0;
-      });
-      lista.append(...ordenados);
-      contador.textContent = `${visibles.toLocaleString("es-ES")} convocatorias`;
-      const params = new URLSearchParams();
-      for (const [k, v] of f) if (v && v !== "*" && !(k === "orden" && v === "cierre")) params.set(k, String(v));
-      history.replaceState(null, "", params.size ? `?${params}` : location.pathname);
-    }
-
-    form.addEventListener("input", aplicar);
-    aplicar();
-  </script>
+    <section class="section">
+      <div class="section-head" id="donde"><h2>¿Dónde?</h2></div>
+      <p class="section-sub">Pasa el ratón por una comunidad para ver sus convocatorias; pulsa para ir al listado.</p>
+      <Mapa lista={abiertas} hoy={hoy} />
+    </section>
+  </div>
 </Base>

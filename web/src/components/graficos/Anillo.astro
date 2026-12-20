@@ -1,0 +1,50 @@
+---
+// Anillo con leyenda al lado (valor y %). Huecos de 2 px entre segmentos.
+import { numero } from "../../lib/formato";
+
+interface Props {
+  segmentos: { nombre: string; valor: number; clase: string; href?: string; detalle?: string }[];
+  centro: { valor: string; texto: string };
+}
+
+const { segmentos, centro } = Astro.props;
+const total = segmentos.reduce((t, s) => t + s.valor, 0) || 1;
+const R = 70;
+const r = 46;
+const C = 80;
+const HUECO = 0.012; // radianes a cada lado: deja ~2 px de superficie entre segmentos
+const polar = (radio: number, a: number) => [C + radio * Math.sin(a), C - radio * Math.cos(a)];
+let acumulado = 0;
+const arcos = segmentos.map((s) => {
+  const a0 = (acumulado / total) * Math.PI * 2 + HUECO;
+  acumulado += s.valor;
+  const a1 = (acumulado / total) * Math.PI * 2 - HUECO;
+  const grande = a1 - a0 > Math.PI ? 1 : 0;
+  const [x0, y0] = polar(R, a0);
+  const [x1, y1] = polar(R, a1);
+  const [x2, y2] = polar(r, a1);
+  const [x3, y3] = polar(r, a0);
+  const d = a1 <= a0 ? "" : `M${x0},${y0}A${R},${R} 0 ${grande} 1 ${x1},${y1}L${x2},${y2}A${r},${r} 0 ${grande} 0 ${x3},${y3}Z`;
+  return { ...s, d, pct: (s.valor / total) * 100 };
+});
+const pct = (p: number) => (p < 1 && p > 0 ? "<1" : String(Math.round(p)));
+---
+
+<div class="g-anillo">
+  <svg viewBox="0 0 160 160" role="img" aria-label={arcos.map((a) => `${a.nombre}: ${a.valor}`).join(", ")}>
+    {arcos.map((a) => a.d && <path class={`g-seg ${a.clase}`} d={a.d} data-tip={`${a.nombre}: ${numero(a.valor)} (${pct(a.pct)} %)${a.detalle ? ` · ${a.detalle}` : ""}`} />)}
+    <text class="g-centro-v" x={C} y={C + 2} text-anchor="middle">{centro.valor}</text>
+    <text class="g-centro-t" x={C} y={C + 20} text-anchor="middle">{centro.texto}</text>
+  </svg>
+  <ul class="g-leyenda">
+    {
+      arcos.map((a) => (
+        <li>
+          <i class={`g-muestra ${a.clase}`} aria-hidden="true" />
+          {a.href ? <a href={a.href}>{a.nombre}</a> : <span>{a.nombre}</span>}
+          <span class="g-leyenda-v"><b>{numero(a.valor)}</b> · {pct(a.pct)} %</span>
+        </li>
+      ))
+    }
+  </ul>
+</div>

@@ -88,6 +88,9 @@ def test_construir_ordena_y_resume():
     assert meta["totales"]["convocatorias"] == 2
     assert meta["totales"]["por_estado"] == {"abierto": 1, "proximo": 1}
     assert meta["aviso"] and meta["atribucion"]
+    assert "2026-12-25" in meta["festivos_nacionales"]
+    assert "2027-01-06" in meta["festivos_nacionales"]
+    assert "2026-12-24" not in meta["festivos_nacionales"]
     refs = [item["referencia"] for item in docs["convocatorias.json"]["convocatorias"]]
     assert refs == ["A", "B"]
     indice = docs["indice.json"]
@@ -238,3 +241,21 @@ def test_analizar_pdf_que_no_es_url(tmp_path):
         assert "no tiene PDF" in error.message
     else:
         raise AssertionError("debería fallar con UsageError")
+
+
+def test_publicadas_por_semana():
+    base = date(2026, 12, 20)  # domingo: la semana actual empieza el lunes 14
+    records = [
+        {"fecha_publicacion": "2026-12-14"},  # semana actual: no cuenta (incompleta)
+        {"fecha_publicacion": "2026-12-13"},  # semana del 7
+        {"fecha_publicacion": "2026-12-07"},
+        {"fecha_publicacion": "2026-11-30"},  # semana del 30
+        {"fecha_publicacion": "2026-11-01"},  # fuera de la cobertura del BOE
+        {"fecha_publicacion": None},
+    ]
+    semanas = web.publicadas_por_semana(records, base=base, desde=date(2026, 11, 9), semanas=6)
+    assert [s["semana"] for s in semanas] == ["2026-11-09", "2026-11-16", "2026-11-23", "2026-11-30", "2026-12-07"]
+    assert {s["semana"]: s["convocatorias"] for s in semanas}["2026-12-07"] == 2
+    assert {s["semana"]: s["convocatorias"] for s in semanas}["2026-11-30"] == 1
+    sin_cobertura = web.publicadas_por_semana(records, base=base, desde=None, semanas=2)
+    assert [s["semana"] for s in sin_cobertura] == ["2026-11-30", "2026-12-07"]

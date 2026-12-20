@@ -18,12 +18,12 @@ import json
 import os
 import tempfile
 from collections.abc import Iterable
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
-from .normalize import today
-from .plazos import PLAZO_ESTIMADO
+from .normalize import parse_date, today
+from .plazos import PLAZO_ESTIMADO, festivos_nacionales
 from .providers.pag import compact
 
 SCHEMA_VERSION = 1
@@ -180,6 +180,29 @@ def analisis_publico(payload: dict[str, Any] | None) -> dict[str, Any] | None:
     })
 
 
+def publicadas_por_semana(
+    records: Iterable[dict[str, Any]], *, base: date, desde: date | None, semanas: int = 6
+) -> list[dict[str, Any]]:
+    """Convocatorias publicadas en cada una de las últimas semanas completas (lunes a domingo).
+
+    Se cuenta sobre todo el índice, no solo lo vigente: si no, las semanas antiguas saldrían
+    bajas porque muchas ya han cerrado. Solo semanas enteras dentro de la cobertura del BOE.
+    """
+    lunes_actual = base - timedelta(days=base.weekday())
+    inicios = [lunes_actual - timedelta(weeks=n) for n in range(semanas, 0, -1)]
+    if desde is not None:
+        inicios = [d for d in inicios if d >= desde]
+    cuentas = {d: 0 for d in inicios}
+    for record in records:
+        publicada = parse_date(record.get("fecha_publicacion"))
+        if publicada is None:
+            continue
+        lunes = publicada - timedelta(days=publicada.weekday())
+        if lunes in cuentas:
+            cuentas[lunes] += 1
+    return [{"semana": d.isoformat(), "convocatorias": n} for d, n in cuentas.items()]
+
+
 def fila_indice(item: dict[str, Any]) -> dict[str, Any]:
     return {key: item.get(key) for key in INDICE_CAMPOS}
 
@@ -193,6 +216,7 @@ def meta(
     incluir_bolsas: bool,
     base: date,
     indice_actualizado: str | None,
+    por_semana: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     estados: dict[str, int] = {}
     for item in fichas:
@@ -221,6 +245,14 @@ def meta(
             key: fuente.get(key) for key in ("name", "url", "fetched_at") if key in fuente
         },
         "cobertura_boe": cobertura_boe,
+        # Para pintar el calendario: los mismos que descuenta el cierre estimado. No incluye
+        # los autonómicos ni los locales.
+        "publicadas_por_semana": por_semana or [],
+        "festivos_nacionales": sorted(
+            dia.isoformat()
+            for anio in (base.year, base.year + 1)
+            for dia in festivos_nacionales(anio)
+        ),
         "aviso": AVISO,
         "atribucion": ATRIBUCION,
     }
@@ -236,6 +268,7 @@ def construir(
     base: date | None = None,
     indice_actualizado: str | None = None,
     analisis: dict[str, dict[str, Any] | None] | None = None,
+    por_semana: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Los tres documentos de la exportación, por nombre de fichero.
 
@@ -258,6 +291,7 @@ def construir(
             incluir_bolsas=incluir_bolsas,
             base=base or today(),
             indice_actualizado=indice_actualizado,
+            por_semana=por_semana,
         ),
         "convocatorias.json": {
             "schema_version": SCHEMA_VERSION,
