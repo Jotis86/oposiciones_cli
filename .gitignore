@@ -24,3 +24,4 @@ web/data/
 web/dist/
 web/.astro/
 web/node_modules/
+web/.vercel/

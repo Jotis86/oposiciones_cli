@@ -1,0 +1,92 @@
+---
+import Base from "../layouts/Base.astro";
+import Migas from "../components/Migas.astro";
+import { url } from "../lib/formato";
+
+// Dirección del servidor MCP. Con SITE_URL (en el despliegue) sale completa al construir; si no,
+// el script de abajo la completa con el dominio desde el que se visita la página.
+const ruta = url("mcp");
+const completa = Astro.site ? new URL(ruta, Astro.site).href : ruta;
+const herramientas = [
+  ["buscar_convocatorias", "Busca convocatorias abiertas por puesto, lugar, titulación o administración."],
+  ["ver_convocatoria", "Detalle de una convocatoria: plazos, plazas, requisitos que da el anuncio y enlaces oficiales."],
+  ["proximos_cierres", "Lo que cierra en los próximos días, agrupado por fecha."],
+  ["resumen_convocatorias", "Cifras por comunidad, provincia, grupo o tipo de administración."],
+];
+---
+
+<Base title="Usar con IA" seccion="fuentes" description="Conecta tu asistente de IA (Claude, ChatGPT, Cursor…) a las convocatorias abiertas mediante MCP.">
+  <div class="wrap-narrow">
+    <Migas pasos={[{ texto: "Usar con IA" }]} />
+    <div class="results-head">
+      <h1>Pregúntale a tu asistente de IA</h1>
+      <p class="muted" style="margin:8px 0 0">
+        Conecta Claude, ChatGPT, Cursor u otro asistente compatible con MCP a estas convocatorias y
+        pregúntale en lenguaje normal. No hace falta cuenta ni instalar nada.
+      </p>
+    </div>
+
+    <section class="block">
+      <h2>La dirección del conector</h2>
+      <div class="copiar">
+        <code id="mcp-url" data-ruta={ruta}>{completa}</code>
+        <button class="btn btn-ghost btn-sm" type="button" id="copiar">Copiar</button>
+      </div>
+      <p class="muted small">Servidor MCP remoto (Streamable HTTP), sin autenticación y de solo lectura.</p>
+    </section>
+
+    <section class="block">
+      <h2>Cómo añadirlo</h2>
+      <div class="panel"><dl style="margin:0">
+        <div class="kv"><dt>Claude</dt><dd>En <b>Ajustes → Conectores</b>, añade un conector personalizado y pega la dirección.</dd></div>
+        <div class="kv"><dt>ChatGPT</dt><dd>En los ajustes de <b>aplicaciones o conectores</b>, crea uno nuevo con esta dirección (puede requerir activar el modo desarrollador).</dd></div>
+        <div class="kv"><dt>Claude Code</dt><dd><code>claude mcp add --transport http oposiciones <span data-url-mcp>{completa}</span></code></dd></div>
+        <div class="kv"><dt>Cursor</dt><dd>En <code>~/.cursor/mcp.json</code>: <code>{"{"}"mcpServers": {"{"}"oposiciones": {"{"}"url": "<span data-url-mcp>{completa}</span>"{"}"}{"}"}{"}"}</code></dd></div>
+        <div class="kv"><dt>VS Code</dt><dd>En <code>.vscode/mcp.json</code>: <code>{"{"}"servers": {"{"}"oposiciones": {"{"}"type": "http", "url": "<span data-url-mcp>{completa}</span>"{"}"}{"}"}{"}"}</code></dd></div>
+      </dl></div>
+      <p class="muted small" style="margin-top:10px">Los menús cambian a menudo; si no los encuentras, busca «MCP» o «conectores» en los ajustes de tu asistente.</p>
+    </section>
+
+    <section class="block">
+      <h2>Qué puedes preguntarle</h2>
+      <ul class="bullets">
+        <li>¿Qué oposiciones de administrativo cierran esta semana en Andalucía?</li>
+        <li>Busca convocatorias para las que me valga el bachillerato en la Comunidad de Madrid.</li>
+        <li>¿Cuántas plazas hay abiertas por comunidad autónoma?</li>
+        <li>Dame el detalle de la convocatoria BOE-A-2026-24839 y dónde están las bases.</li>
+      </ul>
+    </section>
+
+    <section class="block">
+      <h2>Qué hace el conector</h2>
+      <div class="panel"><dl style="margin:0">
+        {herramientas.map(([n, d]) => <div class="kv"><dt><code>{n}</code></dt><dd>{d}</dd></div>)}
+      </dl></div>
+      <p class="muted small" style="margin-top:10px">
+        Usa los mismos datos que esta web, basados en los anuncios del Boletín Oficial del Estado, y
+        no guarda nada de tus consultas. Las fechas de cierre estimadas se marcan como tales.
+        Comprueba siempre la convocatoria oficial antes de presentar una solicitud.
+      </p>
+    </section>
+  </div>
+
+  <script>
+    // Sin SITE_URL al construir, se completa la dirección con el dominio actual.
+    const codigo = document.getElementById("mcp-url")!;
+    if (!/^https?:/.test(codigo.textContent || "")) {
+      const completa = new URL(codigo.dataset.ruta!, location.origin).href;
+      codigo.textContent = completa;
+      document.querySelectorAll("[data-url-mcp]").forEach((e) => (e.textContent = completa));
+    }
+    const boton = document.getElementById("copiar") as HTMLButtonElement;
+    boton.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(codigo.textContent || "");
+        boton.textContent = "Copiada ✓";
+      } catch {
+        boton.textContent = "Selecciónala y cópiala";
+      }
+      setTimeout(() => (boton.textContent = "Copiar"), 2000);
+    });
+  </script>
+</Base>

@@ -39,6 +39,10 @@ cambiar comportamiento.
 - `src/oposiciones/views.py`: tablas, texto y CSV. El JSON sigue siendo el defecto.
 - `src/oposiciones/web.py`: exportación a JSON para una web estática (`exportar`).
 - `web/`: web Astro que solo lee esos JSON. Sin parsers ni reglas de negocio en JS.
+- `web/src/lib/mcp/`: servidor MCP remoto de la web (`/mcp`, solo lectura, sin sesión). Tests en
+  `web/tests/` (`npm test`). Cada respuesta lleva la cita del BOE y las fechas estimadas con margen.
+- `.github/workflows/web.yml`: actualización diaria y despliegue en Vercel; no publica si los datos
+  no son de hoy o vienen casi vacíos.
 - `tests/fixtures/`: XML/JSON recortados. Los tests live son opt-in con `OPOSICIONES_LIVE=1`.
 
 ## Al añadir una fuente

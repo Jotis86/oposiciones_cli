@@ -1,0 +1,97 @@
+name: web
+
+# Cada mañana: datos del día (PAG + BOE, con la caché del BOE entre ejecuciones), exportación
+# solo BOE, tests y despliegue en Vercel ya construido (Vercel no ejecuta Python ni descarga el
+# BOE). Si algo falla, no se publica y la web sigue con la versión anterior.
+#
+# Secretos del repositorio: VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID.
+# Variable del repositorio: SITE_URL (p. ej. https://oposiciones.vercel.app).
+
+on:
+  schedule:
+    - cron: "30 6 * * *" # 07:30 en España en invierno (08:30 en verano)
+  workflow_dispatch:
+
+concurrency:
+  group: web
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      SITE_URL: ${{ vars.SITE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      # Los anuncios del BOE no cambian una vez publicados: guardarlos evita volver a descargar
+      # 45 días cada mañana (respeta el ritmo de peticiones al BOE y tarda menos de un minuto).
+      - name: Caché del BOE
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/oposiciones-cli
+          key: oposiciones-${{ github.run_id }}
+          restore-keys: oposiciones-
+
+      - name: Instalar el CLI
+        run: uv sync --all-extras
+
+      - name: Actualizar datos
+        run: uv run --no-sync oposiciones actualizar
+
+      - name: Exportar para la web (solo BOE)
+        run: uv run --no-sync oposiciones exportar --out web/data --requisitos --solo-boe
+
+      # No publicar datos viejos ni una exportación sospechosamente pequeña.
+      - name: Comprobar los datos antes de publicar
+        run: |
+          python3 - <<'EOF'
+          import json, sys
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          meta = json.load(open("web/data/meta.json"))
+          hoy = datetime.now(ZoneInfo("Europe/Madrid")).date().isoformat()
+          total = meta["totales"]["convocatorias"]
+          actualizado = (meta.get("indice_actualizado") or "")[:10]
+          print(f"convocatorias={total} actualizado={actualizado} hoy={hoy} fuentes={meta['seleccion'].get('fuentes')}")
+          errores = []
+          if actualizado != hoy:
+              errores.append(f"los datos son del {actualizado}, no de hoy")
+          if total < 100:
+              errores.append(f"solo {total} convocatorias: el BOE o el PAG han podido fallar")
+          if meta["seleccion"].get("fuentes") != ["BOE"]:
+              errores.append("la exportación incluye fuentes distintas del BOE")
+          if errores:
+              sys.exit("No se publica: " + "; ".join(errores))
+          EOF
+
+      - name: Instalar la web
+        working-directory: web
+        run: npm ci
+
+      - name: Tests de la web (MCP)
+        working-directory: web
+        run: npm test
+
+      - name: Construir para Vercel
+        working-directory: web
+        run: |
+          npx --yes vercel@68.5.0 pull --yes --environment=production --token="${{ secrets.VERCEL_TOKEN }}"
+          npx --yes vercel@68.5.0 build --prod --token="${{ secrets.VERCEL_TOKEN }}"
+
+      - name: Publicar
+        working-directory: web
+        run: npx --yes vercel@68.5.0 deploy --prebuilt --prod --token="${{ secrets.VERCEL_TOKEN }}"

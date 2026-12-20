@@ -805,3 +805,9 @@ a .g-col { cursor: pointer; }
 .puntos-leyenda .v { color: var(--muted); font-variant-numeric: tabular-nums; }
 .puntos-leyenda .v b { color: var(--ink); font-weight: 600; }
 @media (max-width: 480px) { .punto { width: 12px; height: 12px; } .puntos { grid-template-columns: repeat(auto-fill, 12px); row-gap: 3px; column-gap: 3px; } }
+
+/* Usar con IA: dirección del conector con botón de copiar */
+.copiar { display: flex; align-items: center; gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 10px 10px 16px; box-shadow: var(--shadow); }
+.copiar code { flex: 1; min-width: 0; font-size: 15px; overflow-wrap: anywhere; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92em; background: var(--surface-2); border-radius: 4px; padding: 1px 5px; overflow-wrap: anywhere; }
+.copiar code { background: none; padding: 0; }

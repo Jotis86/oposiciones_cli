@@ -340,9 +340,10 @@ oposiciones exportar --out web-data --requisitos  # + lo que extrae `analizar` e
 oposiciones exportar --out web-data --solo-boe     # solo datos del BOE (lo que publica la web)
 ```
 
-La web está en [`web/`](web/README.md) (Astro): portada con buscador y mapa por comunidades,
-listado con filtros, una ficha por convocatoria, calendario mensual de cierres (con exportación
-a `.ics`), panel de datos y guardadas en el navegador.
+La web está en [`web/`](web/README.md) (Astro, desplegada en Vercel): portada con buscador y
+mapa por comunidades, listado con filtros, una ficha por convocatoria, calendario mensual de
+cierres (con exportación a `.ics`), panel de datos, guardadas en el navegador y un servidor MCP
+remoto en `/mcp`. Se actualiza cada mañana con `.github/workflows/web.yml`.
 
 `--solo-boe` publica solo datos del BOE, que tiene licencia de reutilización clara (el PAG no
 concede licencia expresa). Las fichas del PAG con anuncio en el BOE se rehacen desde ese anuncio
@@ -392,6 +393,12 @@ Herramientas: `oposiciones_nuevas`, `oposiciones_buscar`, `oposiciones_detalle`,
 `oposiciones_comparar`, `oposiciones_stats`, `oposiciones_favoritos_listar`,
 `oposiciones_seguimiento` y `oposiciones_agenda`.
 Todas son de solo lectura. Más detalles en [`docs/mcp.md`](docs/mcp.md).
+
+**MCP remoto de la web.** La web publica además un servidor MCP en `https://<web>/mcp` (solo
+datos del BOE, sin instalar nada): basta con pegar esa dirección como conector en Claude,
+ChatGPT, Cursor o VS Code. Tiene cuatro herramientas (`buscar_convocatorias`,
+`ver_convocatoria`, `proximos_cierres`, `resumen_convocatorias`); ver
+[`web/README.md`](web/README.md).
 
 La primera vez no hay datos locales: el servidor los prepara en segundo plano (1-2 minutos) y
 responde `preparing_index` hasta que estén. Para evitarlo, ejecuta antes `oposiciones

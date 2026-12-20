@@ -1,27 +1,70 @@
 # Web de oposiciones-cli
 
-Web estática (Astro) que pinta los JSON de `oposiciones exportar`. Aquí no hay parsers ni
-reglas: plazos, grupos y requisitos los calcula el CLI.
+Web (Astro) que pinta los JSON de `oposiciones exportar` y ofrece un servidor MCP remoto en
+`/mcp`. Aquí no hay parsers ni reglas: plazos, grupos y requisitos los calcula el CLI.
 
 ```bash
 npm install
 npm run datos        # oposiciones exportar --out web/data --requisitos --solo-boe
-npm run dev          # http://localhost:4321
-npm run build        # genera dist/
+npm run dev          # http://localhost:4321 (páginas y /mcp)
+npm test             # tests del MCP (vitest, sin red)
+npm run build        # salida para Vercel en .vercel/output/
 ```
 
-`--requisitos` añade lo que extrae `analizar`. Usa la caché (anuncios del BOE ya leídos al
-actualizar, PDF de las bases 7 días), así que tras la primera vez apenas descarga nada. La ficha
-solo pinta lo auditado (tasa, temario y titulación, con su frase de evidencia) y el aviso de en
-qué boletín están las bases; las listas de requisitos y pruebas no, porque salen fragmentos.
+Con el adaptador de Vercel no existe `astro preview`: para verla en local, `npm run dev`.
 
-- `OPOSICIONES_WEB_DATA`: otro directorio de datos (por defecto `web/data`).
-- `BASE_PATH` y `SITE_URL`: para publicar en una subruta (GitHub Pages de proyecto).
+## Datos
+
+- `--requisitos` añade lo que extrae `analizar`. Usa la caché (anuncios del BOE ya leídos al
+  actualizar), así que tras la primera vez apenas descarga nada. La ficha solo pinta lo auditado
+  (tasa, temario y titulación, con su frase de evidencia) y el aviso de en qué boletín están las
+  bases; las listas de requisitos y pruebas no, porque salen fragmentos.
 - `--solo-boe`: la web publica solo datos del BOE, que tiene licencia de reutilización clara.
   El PAG no concede licencia expresa, así que no se publica: sus fichas con anuncio en el BOE se
   rehacen desde ese anuncio y las que solo están en boletines autonómicos se omiten. El PAG solo
-  se usa en local para comprobar las plazas de las fichas rehechas.
-- `web/data/` no se versiona: son datos de terceros que se generan en cada build.
+  se usa en local para comprobar las plazas y el grupo de las fichas rehechas.
+- `web/data/` no se versiona: son datos de terceros que se generan en cada despliegue.
+- `OPOSICIONES_WEB_DATA`: otro directorio de datos (por defecto `web/data`).
+- La web comprueba `schema_version`; si el CLI cambia la forma de los JSON, el build falla con un
+  mensaje claro en vez de pintar datos mal.
 
-La web comprueba `schema_version`; si el CLI cambia la forma de los JSON, el build falla
-con un mensaje claro en vez de pintar datos mal.
+## Servidor MCP (`/mcp`)
+
+Servidor MCP remoto (Streamable HTTP, sin sesión, sin autenticación) para que cualquier asistente
+(Claude, ChatGPT, Cursor, VS Code…) consulte las convocatorias pegando la dirección. Solo lectura:
+no tiene base de datos ni guarda nada de nadie. Usa los mismos JSON que las páginas, incluidos en
+la función al construir, así que van siempre a la par.
+
+| Herramienta | Qué hace |
+| --- | --- |
+| `buscar_convocatorias` | Busca por texto, lugar, grupo, administración, fecha de cierre o plazas mínimas |
+| `ver_convocatoria` | Detalle de una convocatoria por su referencia del BOE |
+| `proximos_cierres` | Lo que cierra en los próximos días, agrupado por fecha |
+| `resumen_convocatorias` | Cifras por comunidad, provincia, grupo o administración |
+
+Cada respuesta lleva la cita «Basado en datos de la Agencia Estatal Boletín Oficial del Estado»
+con su enlace, y las fechas estimadas incluyen `presentar_antes_de` (un día de margen). GET y
+DELETE responden 405: en modo sin sesión no hay flujo que abrir ni sesión que cerrar. La página
+`/usar-con-ia/` explica cómo conectarlo.
+
+Código: `src/lib/mcp/consultas.ts` (consultas puras), `src/lib/mcp/servidor.ts` (herramientas y
+HTTP) y `src/pages/mcp.ts` (la ruta, que Vercel ejecuta como función).
+
+## Despliegue en Vercel
+
+El flujo `.github/workflows/web.yml` lo hace cada mañana: actualiza los datos (con la caché del
+BOE entre ejecuciones), exporta solo BOE, **comprueba que los datos son de hoy y no vienen
+casi vacíos** (si no, no publica y queda la versión anterior), pasa los tests y despliega en
+Vercel ya construido. Vercel no ejecuta Python ni descarga el BOE.
+
+Configuración inicial (una vez):
+
+1. En Vercel, crea un proyecto (sin conectar el repositorio, o con los despliegues automáticos
+   desactivados) con **Root Directory** `web` y framework Astro.
+2. En Vercel → Settings → Tokens, crea un token.
+3. En el repositorio de GitHub, añade los secretos `VERCEL_TOKEN`, `VERCEL_ORG_ID` y
+   `VERCEL_PROJECT_ID` (los dos últimos salen de `vercel link` en `web/`, en
+   `.vercel/project.json`), y la variable `SITE_URL` con la dirección pública
+   (p. ej. `https://oposiciones.vercel.app`).
+4. Lanza el flujo a mano la primera vez (Actions → web → Run workflow). La primera ejecución
+   tarda más: descarga 45 días del BOE (8-10 minutos); las siguientes, menos de un minuto.

@@ -1,0 +1,164 @@
+// Servidor MCP remoto (Streamable HTTP, sin sesión) sobre los datos que publica la web.
+// Solo lectura: no guarda nada de nadie. Cada petición crea su servidor y su transporte, como
+// recomienda el SDK para el modo sin estado en funciones (Vercel).
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import { z } from "zod";
+import {
+  AGRUPACIONES_MCP,
+  AMBITOS_MCP,
+  GRUPOS_MCP,
+  ORDENES_MCP,
+  buscar,
+  hoyEnEspana,
+  proximosCierres,
+  resumen,
+  verConvocatoria,
+  type Contexto,
+  type Datos,
+} from "./consultas";
+
+export const NOMBRE = "oposiciones-abiertas";
+export const VERSION = "1.0.0";
+
+const INSTRUCCIONES = [
+  "Convocatorias de empleo público en España con el plazo de solicitud abierto, a partir de los anuncios del Boletín Oficial del Estado (BOE).",
+  "Usa buscar_convocatorias para encontrar convocatorias (por puesto, lugar, titulación o administración), ver_convocatoria para el detalle de una, proximos_cierres para lo que termina pronto y resumen_convocatorias para cifras agregadas.",
+  "Las fechas de cierre con «estimado: true» se calculan desde la publicación y pueden variar un día: recomienda presentar antes de «presentar_antes_de» y confirmar en las bases.",
+  "No es una fuente oficial: cita siempre «Basado en datos de la Agencia Estatal Boletín Oficial del Estado» y remite a la convocatoria oficial (url_oficial) antes de que el usuario presente una solicitud.",
+  "No incluye convocatorias que solo se publican en boletines autonómicos o provinciales.",
+].join(" ");
+
+const SOLO_LECTURA = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
+
+function respuesta(datos: unknown) {
+  return {
+    content: [{ type: "text" as const, text: JSON.stringify(datos, null, 2) }],
+    structuredContent: datos as Record<string, unknown>,
+  };
+}
+
+export function crearServidor(datos: Datos, ctx: Contexto): McpServer {
+  const servidor = new McpServer({ name: NOMBRE, version: VERSION }, { instructions: INSTRUCCIONES });
+
+  servidor.registerTool(
+    "buscar_convocatorias",
+    {
+      title: "Buscar convocatorias abiertas",
+      description:
+        "Busca convocatorias de empleo público con el plazo abierto. Todos los filtros son opcionales y se combinan. " +
+        "Devuelve, para cada una, título, organismo, lugar, plazas, plazo (con margen si la fecha es estimada) y enlaces.",
+      inputSchema: {
+        texto: z.string().max(200).optional().describe("Puesto u organismo, p. ej. «administrativo», «policía local», «enfermería»"),
+        lugar: z.string().max(100).optional().describe("Comunidad autónoma o provincia, p. ej. «Andalucía», «Sevilla», «Madrid»"),
+        grupo: z.enum(GRUPOS_MCP).optional().describe("Grupo de titulación: SIN (sin titulación), C2 (ESO), C1 (Bachillerato o FP), B (Técnico Superior), A2 y A1 (grado universitario)"),
+        administracion: z.enum(AMBITOS_MCP).optional().describe("Tipo de administración que convoca"),
+        cierra_antes_de: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("Solo las que cierran en esta fecha o antes (AAAA-MM-DD)"),
+        plazas_minimas: z.number().int().min(1).optional().describe("Mínimo de plazas convocadas"),
+        orden: z.enum(ORDENES_MCP).optional().describe("cierre (las que cierran antes, por defecto), recientes o plazas"),
+        limite: z.number().int().min(1).max(50).optional().describe("Máximo de resultados (por defecto 20, máximo 50)"),
+      },
+      annotations: { title: "Buscar convocatorias abiertas", ...SOLO_LECTURA },
+    },
+    async (args) => respuesta(buscar(datos, args, ctx)),
+  );
+
+  servidor.registerTool(
+    "ver_convocatoria",
+    {
+      title: "Ver una convocatoria",
+      description:
+        "Detalle de una convocatoria por su referencia del BOE (p. ej. BOE-A-2026-24331): plazos, plazas por turno, " +
+        "grupo y titulación, tasa y temario cuando el anuncio los da, dónde están las bases y enlaces oficiales.",
+      inputSchema: {
+        referencia: z.string().min(3).max(40).describe("Referencia de la convocatoria, p. ej. BOE-A-2026-24331"),
+      },
+      annotations: { title: "Ver una convocatoria", ...SOLO_LECTURA },
+    },
+    async ({ referencia }) => {
+      const ficha = verConvocatoria(datos, referencia, ctx);
+      if (!ficha) {
+        return {
+          isError: true,
+          content: [{ type: "text" as const, text: `No hay ninguna convocatoria abierta con la referencia «${referencia}». Usa buscar_convocatorias para encontrarla.` }],
+        };
+      }
+      return respuesta(ficha);
+    },
+  );
+
+  servidor.registerTool(
+    "proximos_cierres",
+    {
+      title: "Próximos cierres de plazo",
+      description: "Convocatorias cuyo plazo de solicitud termina en los próximos días, agrupadas por fecha de cierre.",
+      inputSchema: {
+        dias: z.number().int().min(1).max(60).optional().describe("Cuántos días mirar desde hoy (por defecto 7, máximo 60)"),
+        lugar: z.string().max(100).optional().describe("Comunidad autónoma o provincia"),
+        grupo: z.enum(GRUPOS_MCP).optional().describe("Grupo de titulación"),
+      },
+      annotations: { title: "Próximos cierres de plazo", ...SOLO_LECTURA },
+    },
+    async (args) => respuesta(proximosCierres(datos, args, ctx)),
+  );
+
+  servidor.registerTool(
+    "resumen_convocatorias",
+    {
+      title: "Resumen de convocatorias abiertas",
+      description: "Cuántas convocatorias abiertas y plazas hay, agrupadas por comunidad, provincia, grupo de titulación o tipo de administración.",
+      inputSchema: {
+        por: z.enum(AGRUPACIONES_MCP).optional().describe("Cómo agrupar (por defecto, comunidad)"),
+      },
+      annotations: { title: "Resumen de convocatorias abiertas", ...SOLO_LECTURA },
+    },
+    async ({ por }) => respuesta(resumen(datos, por ?? "comunidad", ctx)),
+  );
+
+  return servidor;
+}
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Accept, Authorization, Mcp-Session-Id, Mcp-Protocol-Version, Last-Event-ID",
+  "Access-Control-Expose-Headers": "Mcp-Session-Id, Mcp-Protocol-Version",
+  "Access-Control-Max-Age": "86400",
+};
+
+function conCors(res: Response): Response {
+  const headers = new Headers(res.headers);
+  for (const [k, v] of Object.entries(CORS)) headers.set(k, v);
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+}
+
+/** Atiende una petición HTTP al MCP. `base` es la ruta base de la web. */
+export async function manejar(request: Request, datos: Datos, base = "/"): Promise<Response> {
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+  // Sin sesión y sin mensajes del servidor por iniciativa propia: no hay flujo SSE que abrir
+  // (GET) ni sesión que cerrar (DELETE). El protocolo permite responder 405; en una función,
+  // un GET abierto la tendría ocupada hasta agotar el tiempo.
+  if (request.method !== "POST") {
+    return new Response(
+      JSON.stringify({
+        servidor: NOMBRE,
+        version: VERSION,
+        mensaje: "Servidor MCP (Streamable HTTP). Añade esta dirección como conector MCP en tu asistente; las peticiones van por POST.",
+      }),
+      { status: 405, headers: { ...CORS, Allow: "POST, OPTIONS", "Content-Type": "application/json; charset=utf-8" } },
+    );
+  }
+  const url = new URL(request.url);
+  const ctx: Contexto = { hoy: hoyEnEspana(), origen: url.origin, base };
+  const servidor = crearServidor(datos, ctx);
+  const transporte = new WebStandardStreamableHTTPServerTransport({
+    sessionIdGenerator: undefined, // sin sesión: cada petición es independiente
+    enableJsonResponse: true, // respuestas JSON, sin flujo SSE
+  });
+  await servidor.connect(transporte);
+  try {
+    return conCors(await transporte.handleRequest(request));
+  } finally {
+    await servidor.close();
+  }
+}
