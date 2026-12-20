@@ -18,7 +18,7 @@ import {
   type Datos,
 } from "./consultas";
 
-export const NOMBRE = "oposiciones-abiertas";
+export const NOMBRE = "opositai";
 export const VERSION = "1.0.0";
 
 const INSTRUCCIONES = [

@@ -95,7 +95,7 @@ describe("protocolo MCP", () => {
 
   it("se presenta, anuncia instrucciones y 4 herramientas de solo lectura", async () => {
     const cliente = await conectar();
-    expect(cliente.getServerVersion()?.name).toBe("oposiciones-abiertas");
+    expect(cliente.getServerVersion()?.name).toBe("opositai");
     expect(cliente.getInstructions()).toContain("Boletín Oficial del Estado");
     const { tools } = await cliente.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual(["buscar_convocatorias", "proximos_cierres", "resumen_convocatorias", "ver_convocatoria"]);
