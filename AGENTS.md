@@ -20,6 +20,12 @@ cambiar comportamiento.
 - No redistribuyas PDFs ni datos completos de terceros; enlaza a la fuente oficial.
 - `exportar` (`web.py`) solo saca campos de la ficha y enlaces: nunca `raw`, textos de los
   anuncios ni PDFs. Si cambias la forma de los JSON de forma incompatible, sube `SCHEMA_VERSION`.
+- La web pública solo publica datos del BOE (`exportar --solo-boe`): su licencia tipo permite
+  reutilizar citando «Basado en datos de la Agencia Estatal Boletín Oficial del Estado» con enlace
+  a boe.es. El PAG no concede licencia expresa: úsalo solo en local (CLI y comprobaciones), nunca
+  en lo que se publica.
+- Las fechas de cierre estimadas no se prorrogan por defecto (fecha prudente) y la web las muestra
+  como aproximadas y con un día de margen. No presentes una estimación como fecha exacta.
 - Los favoritos y análisis son datos locales del usuario. No los subas a issues.
 
 ## Estructura
