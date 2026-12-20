@@ -121,7 +121,9 @@ h1, h2, h3 { letter-spacing: -0.02em; line-height: 1.2; margin: 0; }
 /* ---------- Portada ---------- */
 .hero { padding-top: 72px; padding-bottom: 40px; text-align: center; }
 .hero h1 { font-size: clamp(30px, 5vw, 48px); font-weight: 700; letter-spacing: -0.035em; }
-.hero p.lead { color: var(--muted); font-size: 17px; margin: 14px auto 28px; max-width: 560px; }
+.hero p.lead { color: var(--muted); font-size: 17px; margin: 14px auto 28px; max-width: 640px; }
+.hero p.lead a { color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.hero p.lead a:hover { text-decoration-thickness: 2px; }
 @media (max-width: 520px) { .hero { padding-top: 40px; padding-bottom: 28px; } .hero p.lead { font-size: 15px; } }
 
 .search {

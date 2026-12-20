@@ -46,7 +46,10 @@ const ESTUDIOS = [
     <section class="hero wrap">
       <div class="eyebrow"><span class="pulse"></span>Actualizado el {fecha(meta.indice_actualizado)}</div>
       <h1>Encuentra tu oposición</h1>
-      <p class="lead">Todas las convocatorias de empleo público con el plazo abierto publicadas {origen().en}, en un solo sitio.</p>
+      <p class="lead">
+        Todas las convocatorias de empleo público con el plazo abierto publicadas {origen().en}, en un solo sitio.
+        Y también desde Claude, ChatGPT o tu asistente de IA, con nuestro <a href={url("usar-con-ia/")}>servidor MCP</a>.
+      </p>
       <form class="search" action={url("convocatorias/")} method="get" role="search">
         <Icono nombre="buscar" />
         <label class="sr-only" for="q">Qué plaza buscas</label>
