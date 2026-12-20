@@ -12,6 +12,8 @@ npm run build        # salida para Vercel en .vercel/output/
 ```
 
 Con el adaptador de Vercel no existe `astro preview`: para verla en local, `npm run dev`.
+Despliega siempre con el flujo de GitHub (Node 22): el adaptador toma la versión de Node de
+quien construye, y un build hecho en un equipo con una versión que Vercel no admita fallaría.
 
 ## Datos
 
@@ -59,8 +61,9 @@ Vercel ya construido. Vercel no ejecuta Python ni descarga el BOE.
 
 Configuración inicial (una vez):
 
-1. En Vercel, crea un proyecto (sin conectar el repositorio, o con los despliegues automáticos
-   desactivados) con **Root Directory** `web` y framework Astro.
+1. En Vercel, crea un proyecto sin conectar el repositorio (o con los despliegues automáticos
+   desactivados), framework Astro y **Root Directory vacío**: el flujo ya ejecuta la CLI de
+   Vercel desde `web/`, y si el proyecto también dice `web`, Vercel buscaría `web/web`.
 2. En Vercel → Settings → Tokens, crea un token.
 3. En el repositorio de GitHub, añade los secretos `VERCEL_TOKEN`, `VERCEL_ORG_ID` y
    `VERCEL_PROJECT_ID` (los dos últimos salen de `vercel link` en `web/`, en
