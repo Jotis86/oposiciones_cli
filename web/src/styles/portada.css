@@ -22,6 +22,7 @@
 .cifras > div + div { border-left: 1px solid var(--line); }
 .cifras b { display: block; font: 700 clamp(30px, 5vw, 44px)/1 var(--display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .cifras span { font-size: 14px; color: var(--muted); }
+.demo-nota { margin: 12px 0 0; font-size: 13px; color: var(--muted); }
 .p-fecha { text-align: center; font-size: 13px; color: var(--muted); margin: 12px 0 0; }
 
 .portada section { padding-top: 96px; scroll-margin-top: 16px; }
@@ -65,17 +66,9 @@ code.s { font: 13.5px var(--mono); background: var(--surface-2); padding: 2px 6p
 .avatar .gafa { fill: none; stroke: var(--bg); stroke-width: 1.6; stroke-linecap: round; }
 .avatar .pupila { fill: var(--bg); }
 
-.hilo {
-  height: 360px; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px;
-  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent;
-  transition: opacity 0.4s;
-  /* Lo que se va por arriba se difumina en vez de cortarse en seco. */
-  -webkit-mask-image: linear-gradient(transparent 0, #000 28px);
-  mask-image: linear-gradient(transparent 0, #000 28px);
-}
-/* Pegado abajo como en un chat (margin-top:auto en vez de justify-content: flex-end, que
-   impediría subir con el scroll). */
-.hilo > :first-child { margin-top: auto; }
+/* Sin scroll: la altura (en JS) es la de la respuesta más larga a este ancho, y las respuestas
+   son cortas para que quepa. Así la rueda siempre mueve la página. */
+.hilo { padding: 16px 20px; display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; overflow: hidden; transition: opacity 0.4s; }
 .hilo.fuera { opacity: 0; }
 @keyframes sube { from { transform: translateY(12px); opacity: 0; } }
 .msg-tu { align-self: flex-end; max-width: 80%; background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 18px 18px 4px 18px; animation: sube 0.4s var(--ease); }
@@ -142,6 +135,7 @@ code.s { font: 13.5px var(--mono); background: var(--surface-2); padding: 2px 6p
 
 .entrada { display: flex; align-items: flex-end; gap: 10px; margin: 4px 16px 16px; padding: 8px 8px 8px 16px; border: 1.5px solid var(--line); border-radius: 24px; min-height: 48px; }
 .entrada #escribe { flex: 1; min-width: 0; align-self: center; padding: 2px 0; }
+/* Alto fijo (en JS) = el de la pregunta más larga: la caja no crece ni encoge al escribir. */
 .entrada #escribe.placeholder { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .entrada .modo { align-self: flex-end; margin-bottom: 8.5px; }
 .placeholder { color: var(--muted); }
@@ -167,13 +161,15 @@ code.s { font: 13.5px var(--mono); background: var(--surface-2); padding: 2px 6p
 .temas button[aria-selected="true"] { background: var(--naranja); color: #111; }
 
 @media (max-width: 600px) {
+  .sub-a { display: block; }
+  .modo { display: none !important; }
   .estado .largo { display: none; }
   .portada section { padding-top: 72px; }
   .portada h2 { font-size: 28px; }
   .cifras span { font-size: 12.5px; }
   .conecta { padding: 16px; box-shadow: 4px 4px 0 var(--naranja); }
   .clientes > div { grid-template-columns: 1fr; gap: 4px; }
-  .hilo { height: 430px; padding: 14px 16px; }
+  .hilo { padding: 14px 16px; }
   .entrada { margin: 4px 12px 12px; }
   .barra { padding: 12px 16px; }
   .temas { grid-template-columns: 1fr 1fr; }

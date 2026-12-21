@@ -176,31 +176,34 @@ if (datosDemo && hilo && escribe && enviar && temas && nombre && plantillaAvatar
     const { ia, cuerpo } = turnoIa();
     const { caja, filas, despues } = piezas(c);
     caja.append(...filas);
-    cuerpo.append(...c.llamadas.map((l) => herramienta(l, true)), intro(c), caja, ...despues, el("p", "nota", c.nota));
+    cuerpo.append(...c.llamadas.map((l) => herramienta(l, true)), intro(c), caja, ...despues);
     hilo.replaceChildren(el("div", "msg-tu", c.pregunta), ia);
   };
 
-  // Altura fija (en el CSS) con scroll dentro, como un chat: lo nuevo aparece abajo y lo de
-  // arriba se va ocultando. Si quien lo mira sube para releer, no se le baja a la fuerza.
-  let pegado = true;
-  hilo.addEventListener("scroll", () => {
-    pegado = hilo.scrollHeight - hilo.scrollTop - hilo.clientHeight < 40;
-  }, { passive: true });
-  new MutationObserver(() => {
-    if (pegado) hilo.scrollTop = hilo.scrollHeight;
-  }).observe(hilo, { childList: true, subtree: true, characterData: true });
-
-  // La caja de escribir crece con la pregunta; el hilo encoge lo mismo para que la ventana no
-  // cambie de tamaño.
-  let altoHilo = 0;
-  let altoEntrada = 0;
-  const medir = () => {
-    hilo.style.height = "";
-    altoHilo = hilo.offsetHeight;
-    altoEntrada = entrada.offsetHeight;
-  };
-  const encajar = () => {
-    hilo.style.height = `${Math.max(0, altoHilo - (entrada.offsetHeight - altoEntrada))}px`;
+  // Sin scroll y sin saltos: la caja de escribir tiene el alto de la pregunta más larga y el hilo
+  // el de la respuesta más larga, a este ancho. Nada cambia de tamaño durante la animación.
+  const ajustar = () => {
+    const guardado = [...hilo.childNodes];
+    const texto = escribe.textContent;
+    const clase = escribe.className;
+    escribe.style.minHeight = "";
+    escribe.className = "";
+    let altoPregunta = 0;
+    for (const c of charlas) {
+      escribe.textContent = c.pregunta;
+      altoPregunta = Math.max(altoPregunta, escribe.offsetHeight);
+    }
+    escribe.textContent = texto;
+    escribe.className = clase;
+    escribe.style.minHeight = `${altoPregunta}px`;
+    hilo.style.height = "auto";
+    let alto = 0;
+    for (const c of charlas) {
+      pintarFinal(c);
+      alto = Math.max(alto, hilo.offsetHeight);
+    }
+    hilo.replaceChildren(...guardado);
+    hilo.style.height = `${alto}px`;
   };
 
   const botones = [...temas.querySelectorAll("button")];
@@ -211,7 +214,6 @@ if (datosDemo && hilo && escribe && enviar && temas && nombre && plantillaAvatar
   const placeholder = () => {
     escribe.textContent = "Pregunta lo que quieras…";
     escribe.className = "placeholder";
-    encajar();
   };
   // Verbo de la espera: distinto del anterior.
   let ultimo = -1;
@@ -238,7 +240,6 @@ if (datosDemo && hilo && escribe && enviar && temas && nombre && plantillaAvatar
     if (!vivo()) return;
     marcar(k);
     hilo!.replaceChildren();
-    pegado = true;
     hilo!.classList.remove("fuera");
 
     // La pregunta se escribe en la caja y se envía.
@@ -247,7 +248,6 @@ if (datosDemo && hilo && escribe && enviar && temas && nombre && plantillaAvatar
     enviar!.classList.add("listo");
     for (let n = 1; n <= c.pregunta.length; n++) {
       escribe!.textContent = c.pregunta.slice(0, n);
-      encajar();
       await esperar(22 + Math.random() * 18);
       if (!vivo()) return;
     }
@@ -311,7 +311,7 @@ if (datosDemo && hilo && escribe && enviar && temas && nombre && plantillaAvatar
       await esperar(380);
       if (!vivo()) return;
     }
-    cuerpo.append(...despues, el("p", "nota", c.nota));
+    cuerpo.append(...despues);
     await esperar(6000);
     if (!vivo()) return;
     if (auto) reproducir((k + 1) % charlas.length);
@@ -326,12 +326,12 @@ if (datosDemo && hilo && escribe && enviar && temas && nombre && plantillaAvatar
     }),
   );
 
-  medir();
+  ajustar();
   let anchoPrevio = innerWidth;
   addEventListener("resize", () => {
-    if (innerWidth !== anchoPrevio && escribe.classList.contains("placeholder")) {
+    if (innerWidth !== anchoPrevio) {
       anchoPrevio = innerWidth;
-      medir();
+      ajustar();
     }
   });
   // Empieza cuando la ventana se ve.

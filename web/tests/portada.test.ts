@@ -53,6 +53,7 @@ describe("portada", () => {
     expect(cs.map((c) => c.corto)).toEqual(["Administrativo en Andalucía", "Policía local", "Abiertas en Barcelona", "Cierres en Alicante"]);
     const [adm, ficha, prov, cierres] = cs;
 
+    expect(adm.pregunta).toBe("¿Hay oposiciones de administrativo en Andalucía?");
     expect(adm.total).toBe(2);
     expect(adm.intro).toBe("Hay {n} abiertas. Las que cierran antes:");
     expect(adm.llamadas[0]).toEqual({ herramienta: "buscar_convocatorias", parametros: 'texto: "administrativo", lugar: "Andalucía"', resultado: "2 resultados" });
@@ -70,21 +71,21 @@ describe("portada", () => {
     ]);
     expect(ficha.intro).toBe("Hay {n} abiertas. La que cierra antes es «Agente de Policía Local»:");
     expect(ficha.cuerpo.tipo === "ficha" && ficha.cuerpo.datos).toEqual([
-      { clave: "Plazas", valor: "3" },
-      { clave: "Dónde", valor: "Ayto. de Vic · Barcelona · Cataluña" },
-      { clave: "Plazo", valor: "Hasta hacia el 21 dic (aprox.): presenta antes del 20 dic" },
+      { clave: "Qué", valor: "3 plazas · Ayto. de Vic (Barcelona)" },
+      { clave: "Plazo", valor: "Hacia el 21 dic (aprox.)" },
       { clave: "Bases", valor: "Butlletí Oficial de la Província de Barcelona" },
     ]);
     expect(ficha.cuerpo.tipo === "ficha" && ficha.cuerpo.enlaces.map((e) => e.href)).toEqual(["convocatoria/B0/", "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-1"]);
 
     // Provincia: lo abierto en Barcelona, sin repetir la que ya sale en la ficha.
-    expect(prov.pregunta).toBe("¿Qué oposiciones hay abiertas en Barcelona?");
+    expect(prov.pregunta).toBe("¿Qué hay abierto en Barcelona?");
     expect(prov.total).toBe(5);
-    expect(prov.cuerpo.tipo === "lista" && prov.cuerpo.filas.map((f) => f.ruta)).toEqual(["convocatoria/B1/", "convocatoria/B2/", "convocatoria/B3/"]);
+    expect(prov.cuerpo.tipo === "lista" && prov.cuerpo.filas.map((f) => f.ruta)).toEqual(["convocatoria/B1/", "convocatoria/B2/"]);
 
     // Cierres en otra provincia: los próximos 14 días, por día.
     expect(cierres.llamadas[0].parametros).toBe('dias: 14, lugar: "Alicante"');
-    expect(cierres.intro).toBe("En Alicante cierran {n} en los próximos 14 días. Por día:");
+    expect(cierres.pregunta).toBe("¿Qué cierra en Alicante estas dos semanas?");
+    expect(cierres.intro).toBe("En Alicante cierran {n} en 14 días. Por día:");
     expect(cierres.cuerpo.tipo === "barras" && cierres.cuerpo.barras).toEqual([{ etiqueta: "23 dic", valor: 2 }, { etiqueta: "2 ene", valor: 2 }]);
   });
 
