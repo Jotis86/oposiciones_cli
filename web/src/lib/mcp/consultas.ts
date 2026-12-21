@@ -60,11 +60,17 @@ function grupoDe(c: Convocatoria) {
 function plazo(c: Convocatoria, ctx: Contexto) {
   if (!c.cierre) return null;
   const dias = diasEntre(ctx.hoy, c.cierre);
+  const antes = c.cierre_estimado ? margen(c.cierre) : c.cierre;
+  // Estimada y a un día o menos: el margen ya ha pasado y no hay fecha que recomendar.
+  const sinMargen = c.cierre_estimado && antes <= ctx.hoy;
   return {
     cierre: c.cierre,
     estimado: c.cierre_estimado,
     // Con fecha estimada (puede variar un día) se recomienda presentar con un día de margen.
-    presentar_antes_de: c.cierre_estimado ? margen(c.cierre) : c.cierre,
+    presentar_antes_de: sinMargen ? null : antes,
+    aviso: sinMargen
+      ? `Fecha estimada: el plazo puede terminar hoy${antes < ctx.hoy ? " o haber terminado ya" : ""}. Confírmalo en las bases cuanto antes.`
+      : undefined,
     dias_restantes: dias,
     abierto: c.estado === "abierto" && dias >= 0,
   };
@@ -102,10 +108,38 @@ const textoDe = (c: Convocatoria) =>
 const lugarDe = (c: Convocatoria) =>
   normalizar([c.comunidad, comunidad(c.comunidad), c.provincia, provincia(c.provincia), lugar(c)].filter(Boolean).join(" "));
 
+type Grupo = (typeof GRUPOS_MCP)[number];
+
+const sinGrupo = (c: Convocatoria) => !c.grupo_codigo && !c.grupos?.length;
+
+/** Filtro por grupo que no esconde lo que no sabe: cuenta las que cumplen el resto de filtros
+ *  pero cuyo anuncio no dice el grupo, y las añade si se piden. */
+function porGrupo(lista: Convocatoria[], grupo: Grupo | undefined, incluirSinGrupo = false) {
+  if (!grupo) return { lista, sin_grupo: undefined };
+  const n = lista.filter(sinGrupo).length;
+  const una = n === 1;
+  return {
+    lista: lista.filter(
+      (c) => c.grupo_codigo === grupo || (c.grupos ?? []).includes(grupo) || (incluirSinGrupo && sinGrupo(c)),
+    ),
+    sin_grupo: {
+      total: n,
+      incluidas: incluirSinGrupo,
+      nota:
+        n === 0
+          ? undefined
+          : incluirSinGrupo
+            ? `${una ? "Se incluye 1 convocatoria" : `Se incluyen ${n} convocatorias`} sin grupo conocido («grupo: null»): ${una ? "puede" : "pueden"} no ser ${grupo}; hay que mirarlo en las bases.`
+            : `${una ? "Otra convocatoria cumple" : `Otras ${n} convocatorias cumplen`} el resto de filtros, pero no se conoce su grupo y no ${una ? "está" : "están"} en estos resultados. Díselo al usuario; para verlas, repite con «incluir_sin_grupo: true».`,
+    },
+  };
+}
+
 export interface FiltrosBusqueda {
   texto?: string;
   lugar?: string;
-  grupo?: (typeof GRUPOS_MCP)[number];
+  grupo?: Grupo;
+  incluir_sin_grupo?: boolean;
   administracion?: (typeof AMBITOS_MCP)[number];
   cierra_antes_de?: string;
   plazas_minimas?: number;
@@ -116,21 +150,23 @@ export interface FiltrosBusqueda {
 export function buscar(datos: Datos, f: FiltrosBusqueda, ctx: Contexto) {
   const tks = f.texto ? tokens(f.texto) : [];
   const lugarTks = f.lugar ? tokens(f.lugar) : [];
-  let lista = vigentes(datos, ctx).filter(
+  const candidatas = vigentes(datos, ctx).filter(
     (c) =>
       tks.every((t) => textoDe(c).includes(t)) &&
       lugarTks.every((t) => lugarDe(c).includes(t)) &&
-      (!f.grupo || c.grupo_codigo === f.grupo || (c.grupos ?? []).includes(f.grupo)) &&
       (!f.administracion || c.ambito === AMBITO_CLAVE[f.administracion]) &&
       (!f.cierra_antes_de || (c.cierre != null && c.cierre <= f.cierra_antes_de)) &&
       (f.plazas_minimas == null || (c.plazas ?? 0) >= f.plazas_minimas),
   );
+  const filtro = porGrupo(candidatas, f.grupo, f.incluir_sin_grupo);
+  let lista = filtro.lista;
   if (f.orden === "recientes") lista = [...lista].sort((a, b) => (b.fecha_publicacion ?? "").localeCompare(a.fecha_publicacion ?? ""));
   if (f.orden === "plazas") lista = [...lista].sort((a, b) => (b.plazas ?? -1) - (a.plazas ?? -1));
   const limite = Math.min(Math.max(f.limite ?? 20, 1), 50);
   return {
     total: lista.length,
     devueltas: Math.min(limite, lista.length),
+    sin_grupo: filtro.sin_grupo,
     convocatorias: lista.slice(0, limite).map((c) => resumenConvocatoria(c, ctx)),
     fuente: fuente(datos.meta),
   };
@@ -166,25 +202,26 @@ export function verConvocatoria(datos: Datos, referencia: string, ctx: Contexto)
 
 export function proximosCierres(
   datos: Datos,
-  f: { dias?: number; lugar?: string; grupo?: (typeof GRUPOS_MCP)[number] },
+  f: { dias?: number; lugar?: string; grupo?: Grupo; incluir_sin_grupo?: boolean },
   ctx: Contexto,
 ) {
   const dias = Math.min(Math.max(f.dias ?? 7, 1), 60);
   const hasta = new Date(`${ctx.hoy}T00:00:00Z`);
   hasta.setUTCDate(hasta.getUTCDate() + dias - 1);
   const limite = hasta.toISOString().slice(0, 10);
-  const todas = vigentes(datos, ctx).filter(
+  const candidatas = vigentes(datos, ctx).filter(
     (c) =>
       c.cierre != null && c.cierre >= ctx.hoy && c.cierre <= limite &&
-      (!f.lugar || tokens(f.lugar).every((t) => lugarDe(c).includes(t))) &&
-      (!f.grupo || c.grupo_codigo === f.grupo || (c.grupos ?? []).includes(f.grupo)),
+      (!f.lugar || tokens(f.lugar).every((t) => lugarDe(c).includes(t))),
   );
+  const { lista: todas, sin_grupo } = porGrupo(candidatas, f.grupo, f.incluir_sin_grupo);
   const porDia = new Map<string, ReturnType<typeof resumenConvocatoria>[]>();
   for (const c of todas) porDia.set(c.cierre!, [...(porDia.get(c.cierre!) ?? []), resumenConvocatoria(c, ctx)]);
   return {
     desde: ctx.hoy,
     hasta: limite,
     total: todas.length,
+    sin_grupo,
     por_dia: [...porDia.entries()].map(([fecha, lista]) => ({ fecha, total: lista.length, convocatorias: lista.slice(0, 20) })),
     nota: [...porDia.values()].some((l) => l.length > 20)
       ? "Algunos días tienen más de 20 cierres: se muestran 20; usa buscar_convocatorias con «cierra_antes_de» para ver el resto."

@@ -77,6 +77,9 @@ export interface Conversacion {
 
 const abreviar = (organismo: string) => organismo.replace(/^Ayuntamiento de /i, "Ayto. de ");
 
+/** Consejo para una fecha estimada; sin margen (cierra hoy o mañana) no hay fecha que dar. */
+const consejo = (antes: string | null) => (antes ? `presenta antes del ${diaCorto(antes)}` : "presenta cuanto antes");
+
 type Resumen = ReturnType<typeof buscar>["convocatorias"][number];
 
 function filaDe(c: Resumen): Fila {
@@ -86,7 +89,7 @@ function filaDe(c: Resumen): Fila {
   const conSitio = sitio && !normalizar(organismo).includes(normalizar(sitio)) ? `${organismo} (${sitio})` : organismo;
   const partes = [conSitio];
   if (c.plazas != null) partes.push(plural(c.plazas, "plaza", "plazas"));
-  if (c.plazo?.estimado && c.plazo.presentar_antes_de) partes.push(`presenta antes del ${diaCorto(c.plazo.presentar_antes_de)}`);
+  if (c.plazo?.estimado) partes.push(consejo(c.plazo.presentar_antes_de));
   return {
     dia: c.plazo?.cierre ? diaCorto(c.plazo.cierre) : "—",
     estimado: Boolean(c.plazo?.estimado),
@@ -157,7 +160,7 @@ function conversacionFicha(datos: Datos, ctx: Contexto): Conversacion | null {
       filas.push({
         clave: "Plazo",
         valor: v.plazo.estimado
-          ? `${diaCorto(v.plazo.cierre)} aprox. · presenta antes del ${diaCorto(v.plazo.presentar_antes_de ?? v.plazo.cierre)}`
+          ? `${diaCorto(v.plazo.cierre)} aprox. · ${consejo(v.plazo.presentar_antes_de)}`
           : `Hasta el ${diaCorto(v.plazo.cierre)}`,
       });
       filas.push({ clave: "Bases", valor: bases });

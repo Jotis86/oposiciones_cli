@@ -24,7 +24,8 @@ export const VERSION = "1.0.0";
 const INSTRUCCIONES = [
   "Convocatorias de empleo público en España con el plazo de solicitud abierto, a partir de los anuncios del Boletín Oficial del Estado (BOE).",
   "Usa buscar_convocatorias para encontrar convocatorias (por puesto, lugar, titulación o administración), ver_convocatoria para el detalle de una, proximos_cierres para lo que termina pronto y resumen_convocatorias para cifras agregadas.",
-  "Las fechas de cierre con «estimado: true» se calculan desde la publicación y pueden variar un día: recomienda presentar antes de «presentar_antes_de» y confirmar en las bases.",
+  "Las fechas de cierre con «estimado: true» se calculan desde la publicación y pueden variar un día: recomienda presentar antes de «presentar_antes_de» y confirmar en las bases. Si «presentar_antes_de» es null ya no queda margen: transmite el «aviso» del plazo.",
+  "Más de la mitad de los anuncios no dicen el grupo de titulación. Si filtras por «grupo», «sin_grupo.total» indica cuántas convocatorias cumplen el resto de filtros sin grupo conocido: díselo siempre al usuario y ofrécele verlas con «incluir_sin_grupo: true».",
   "No es una fuente oficial: cita siempre «Basado en datos de la Agencia Estatal Boletín Oficial del Estado» y remite a la convocatoria oficial (url_oficial) antes de que el usuario presente una solicitud.",
   "No incluye convocatorias que solo se publican en boletines autonómicos o provinciales.",
 ].join(" ");
@@ -52,6 +53,7 @@ export function crearServidor(datos: Datos, ctx: Contexto): McpServer {
         texto: z.string().max(200).optional().describe("Puesto u organismo, p. ej. «administrativo», «policía local», «enfermería»"),
         lugar: z.string().max(100).optional().describe("Comunidad autónoma o provincia, p. ej. «Andalucía», «Sevilla», «Madrid»"),
         grupo: z.enum(GRUPOS_MCP).optional().describe("Grupo de titulación: SIN (sin titulación), C2 (ESO), C1 (Bachillerato o FP), B (Técnico Superior), A2 y A1 (grado universitario)"),
+        incluir_sin_grupo: z.boolean().optional().describe("Con «grupo»: añade las convocatorias cuyo grupo no se conoce (por defecto no; «sin_grupo.total» dice cuántas son)"),
         administracion: z.enum(AMBITOS_MCP).optional().describe("Tipo de administración que convoca"),
         cierra_antes_de: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("Solo las que cierran en esta fecha o antes (AAAA-MM-DD)"),
         plazas_minimas: z.number().int().min(1).optional().describe("Mínimo de plazas convocadas"),
@@ -96,6 +98,7 @@ export function crearServidor(datos: Datos, ctx: Contexto): McpServer {
         dias: z.number().int().min(1).max(60).optional().describe("Cuántos días mirar desde hoy (por defecto 7, máximo 60)"),
         lugar: z.string().max(100).optional().describe("Comunidad autónoma o provincia"),
         grupo: z.enum(GRUPOS_MCP).optional().describe("Grupo de titulación"),
+        incluir_sin_grupo: z.boolean().optional().describe("Con «grupo»: añade las convocatorias cuyo grupo no se conoce (por defecto no; «sin_grupo.total» dice cuántas son)"),
       },
       annotations: { title: "Próximos cierres de plazo", ...SOLO_LECTURA },
     },
