@@ -32,6 +32,8 @@ export interface Convocatoria {
   grupo_origen: string | null;
   grupos?: string[];
   grupo_incompleto?: boolean;
+  /** Personal laboral: no tiene grupo A1-C2, lo clasifica su convenio. */
+  laboral?: boolean;
   grupo: string | null;
   cuerpo: string | null;
   seleccion: string | null;

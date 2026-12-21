@@ -73,6 +73,14 @@ describe("consultas", () => {
     // Solo cuenta las que cumplen el resto de filtros (el conserje no).
     expect(r.sin_grupo).toMatchObject({ total: 2, incluidas: false });
     expect(r.sin_grupo?.nota).toContain("incluir_sin_grupo");
+    expect(r.sin_grupo?.nota).not.toContain("laboral");
+    const parcial = { meta: datos.meta, convocatorias: [conv({ grupo_codigo: null, grupos: ["C2"], grupo_incompleto: true })] };
+    expect(buscar(parcial, { grupo: "C2" }, ctx).convocatorias[0].grupo).toMatchObject({ varios: ["C2"], nota: expect.stringContaining("no se conoce") });
+    const conLaboral = { ...conDudosas, convocatorias: conDudosas.convocatorias.map((c) => (c.referencia === "S1" ? { ...c, laboral: true } : c)) };
+    const l = buscar(conLaboral, { texto: "policía local", grupo: "C1", incluir_sin_grupo: true }, ctx);
+    expect(l.sin_grupo).toMatchObject({ total: 2, personal_laboral: 1 });
+    expect(l.sin_grupo?.nota).toContain("De ellas, 1 es de personal laboral");
+    expect(l.convocatorias.find((c) => c.referencia === "S1")?.personal_laboral).toContain("convenio");
 
     const todas = buscar(conDudosas, { texto: "policía local", grupo: "C1", incluir_sin_grupo: true }, ctx);
     expect(todas.convocatorias.map((c) => c.referencia)).toEqual(["BOE-A-2026-2", "S1", "S2"]);

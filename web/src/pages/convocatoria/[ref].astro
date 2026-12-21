@@ -104,7 +104,7 @@ const diario = c.diario ? (/^boe$/i.test(c.diario) ? "el BOE" : titulo(c.diario)
       <div class="fact">
         <div class="fact-label"><Icono nombre="estudios" size={14} />Estudios</div>
         <div class="fact-value">{estudios}</div>
-        <div class="fact-note">{g ? `Grupo ${g.corto}${c.grupo_origen ? `, ${ORIGEN_GRUPO[c.grupo_origen] ?? c.grupo_origen}` : ""}` : "Grupo sin dato"}</div>
+        <div class="fact-note">{g ? `Grupo ${g.corto}${c.grupo_origen ? `, ${ORIGEN_GRUPO[c.grupo_origen] ?? c.grupo_origen}` : ""}` : c.laboral ? "Personal laboral: sin grupo de funcionario" : c.grupos?.length ? `Grupos ${c.grupos.map((x) => GRUPOS[x]?.corto ?? x).join(", ")}${c.grupo_incompleto ? " y otras plazas sin dato" : ""}` : "Grupo sin dato"}</div>
       </div>
       <div class="fact">
         <div class="fact-label"><Icono nombre="lugar" size={14} />Dónde</div>

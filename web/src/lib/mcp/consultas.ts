@@ -54,7 +54,13 @@ function grupoDe(c: Convocatoria) {
   if (c.grupo_codigo && GRUPOS[c.grupo_codigo]) {
     return { codigo: c.grupo_codigo, titulacion_minima: GRUPOS[c.grupo_codigo].estudios, varios: null };
   }
-  if ((c.grupos?.length ?? 0) > 1) return { codigo: null, titulacion_minima: null, varios: c.grupos };
+  if (c.grupos?.length)
+    return {
+      codigo: null,
+      titulacion_minima: null,
+      varios: c.grupos,
+      nota: c.grupo_incompleto ? "Hay otras plazas cuyo grupo no se conoce." : undefined,
+    };
   return null;
 }
 
@@ -113,6 +119,9 @@ export function resumenConvocatoria(c: Convocatoria, ctx: Contexto) {
     lugar: lugar(c),
     administracion: ambito(c.ambito),
     grupo: grupoDe(c),
+    personal_laboral: c.laboral
+      ? "No tiene grupo A1-C2 (es de los funcionarios): lo clasifica su convenio. La titulación está en las bases."
+      : undefined,
     plazas: c.plazas,
     plazas_por_turno: porTurno(c),
     acceso: c.via ?? undefined,
@@ -171,20 +180,25 @@ const sinGrupo = (c: Convocatoria) => !c.grupo_codigo && !c.grupos?.length;
 function porGrupo(lista: Convocatoria[], grupo: Grupo | undefined, incluirSinGrupo = false) {
   if (!grupo) return { lista, sin_grupo: undefined };
   const n = lista.filter(sinGrupo).length;
+  const laborales = lista.filter((c) => sinGrupo(c) && c.laboral).length;
   const una = n === 1;
+  const deEllas = laborales
+    ? ` ${laborales === n ? (una ? "Es" : "Son") : `De ellas, ${laborales} ${laborales === 1 ? "es" : "son"}`} de personal laboral, que no tiene grupo de funcionario.`
+    : "";
   return {
     lista: lista.filter(
       (c) => c.grupo_codigo === grupo || (c.grupos ?? []).includes(grupo) || (incluirSinGrupo && sinGrupo(c)),
     ),
     sin_grupo: {
       total: n,
+      personal_laboral: laborales || undefined,
       incluidas: incluirSinGrupo,
       nota:
         n === 0
           ? undefined
           : incluirSinGrupo
-            ? `${una ? "Se incluye 1 convocatoria" : `Se incluyen ${n} convocatorias`} sin grupo conocido («grupo: null»): ${una ? "puede" : "pueden"} no ser ${grupo}; hay que mirarlo en las bases.`
-            : `${una ? "Otra convocatoria cumple" : `Otras ${n} convocatorias cumplen`} el resto de filtros, pero no se conoce su grupo y no ${una ? "está" : "están"} en estos resultados. Díselo al usuario; para verlas, repite con «incluir_sin_grupo: true».`,
+            ? `${una ? "Se incluye 1 convocatoria" : `Se incluyen ${n} convocatorias`} sin grupo conocido («grupo: null»): ${una ? "puede" : "pueden"} no ser ${grupo}; hay que mirarlo en las bases.${deEllas}`
+            : `${una ? "Otra convocatoria cumple" : `Otras ${n} convocatorias cumplen`} el resto de filtros, pero no se conoce su grupo y no ${una ? "está" : "están"} en estos resultados. Díselo al usuario; para verlas, repite con «incluir_sin_grupo: true».${deEllas}`,
     },
   };
 }
@@ -359,7 +373,7 @@ export function resumen(datos: Datos, por: (typeof AGRUPACIONES_MCP)[number], ct
     if (por === "provincia") return provincia(c.provincia) || "Sin provincia";
     if (por === "administracion") return ambito(c.ambito);
     const g = grupoDe(c);
-    return g?.codigo ? `${g.codigo} (${g.titulacion_minima})` : g?.varios ? "Varios grupos" : "Sin dato";
+    return g?.codigo ? `${g.codigo} (${g.titulacion_minima})` : g?.varios ? "Varios grupos o solo se conoce el de algunas plazas" : c.laboral ? "Personal laboral (sin grupo de funcionario)" : "Sin dato";
   };
   const filas = new Map<string, { convocatorias: number; plazas: number; plazas_turno_libre: number }>();
   for (const c of lista) {
