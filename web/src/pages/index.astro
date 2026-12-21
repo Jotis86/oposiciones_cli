@@ -35,7 +35,11 @@ const AVATAR = `<svg viewBox="0 0 28 28"><circle class="cara" cx="14" cy="14" r=
     <div class="p-hero">
       <Escena fechas={fechasEscena} />
       <h1>Que tu IA <span class="naranja">se empolle el BOE</span> por ti</h1>
-      <p class="sub">Pregúntale a <span class="rota" id="rota" data-nombres={JSON.stringify(asistentes)}>{asistentes[0]}</span> qué oposiciones hay abiertas. <b class="naranja">Gratis.</b></p>
+      <p class="sub">
+        {/* En pantallas estrechas va en dos líneas fijas: así el nombre que cambia no mueve la página. */}
+        <span class="sub-a">Pregúntale a <span class="rota" id="rota" data-nombres={JSON.stringify(asistentes)}>{asistentes[0]}</span></span>
+        qué oposiciones hay abiertas. <b class="naranja">Gratis.</b>
+      </p>
       <p class="resumen">
         <b>OpositAI</b> lee <b class="naranja">cada mañana</b> el Boletín Oficial del Estado y saca las
         oposiciones con el plazo abierto: puesto, plazas, lugar, fecha de cierre y <b>dónde están las
@@ -55,7 +59,6 @@ const AVATAR = `<svg viewBox="0 0 28 28"><circle class="cara" cx="14" cy="14" r=
       primera && (
         <section id="demo">
           <h2>Pregúntale lo que quieras</h2>
-          <p class="intro">Respuestas reales con los datos de hoy, calculadas con el mismo código que usa el servidor.</p>
           <div class="ventana">
             <div class="barra">
               <span class="quien"><span class="avatar" aria-hidden="true"><Fragment set:html={AVATAR} /></span><b id="asistente">{ASISTENTES[0]}</b></span>

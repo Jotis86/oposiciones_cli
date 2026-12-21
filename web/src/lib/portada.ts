@@ -2,7 +2,7 @@
 // cifras del día, fechas de la ilustración y las conversaciones de ejemplo de la demo.
 import type { Convocatoria } from "./datos";
 import { buscar, proximosCierres, verConvocatoria, type Contexto, type Datos, type FiltrosBusqueda } from "./mcp/consultas";
-import { diasEntre, fecha, normalizar, numero, plural } from "./formato";
+import { diasEntre, fecha, normalizar, plural } from "./formato";
 
 export const REPO = "https://github.com/Jotis86/oposiciones_cli";
 
@@ -71,14 +71,11 @@ export interface Conversacion {
   /** Texto con «{n}» donde va el total en negrita. */
   intro: string;
   cuerpo: Cuerpo;
-  nota: string;
   /** Convocatorias que enseña (para no repetirlas entre ejemplos). */
   referencias: string[];
 }
 
 const abreviar = (organismo: string) => organismo.replace(/^Ayuntamiento de /i, "Ayto. de ");
-const BOE = "Datos del BOE.";
-const NOTA_ESTIMADAS = "Fechas aproximadas: presenta un día antes. " + BOE;
 
 type Resumen = ReturnType<typeof buscar>["convocatorias"][number];
 
@@ -112,18 +109,17 @@ const resultados = (n: number) => plural(n, "resultado", "resultados");
 /** 1. Buscar: la lista de las que cierran antes. */
 function conversacionBusqueda(datos: Datos, ctx: Contexto): Conversacion | null {
   const filtros: FiltrosBusqueda = { texto: "administrativo", lugar: "Andalucía" };
-  const r = buscar(datos, { ...filtros, limite: 3 }, ctx);
+  const r = buscar(datos, { ...filtros, limite: 2 }, ctx);
   if (r.total === 0) return null;
   const filas = r.convocatorias.map(filaDe);
   const referencias = r.convocatorias.map((c) => c.referencia);
   return {
     corto: "Administrativo en Andalucía",
-    pregunta: "¿Qué oposiciones de administrativo hay abiertas en Andalucía y cuándo cierran?",
+    pregunta: "¿Hay oposiciones de administrativo en Andalucía?",
     llamadas: [{ herramienta: "buscar_convocatorias", parametros: parametros(filtros), resultado: resultados(r.total) }],
     total: r.total,
     intro: `Hay {n} ${r.total === 1 ? "abierta. Es esta:" : "abiertas. Las que cierran antes:"}`,
     cuerpo: { tipo: "lista", filas },
-    nota: filas.some((f) => f.estimado) ? NOTA_ESTIMADAS : `Confirma la fecha en las bases. ${BOE}`,
     referencias,
   };
 }
@@ -133,9 +129,9 @@ function conversacionBusqueda(datos: Datos, ctx: Contexto): Conversacion | null 
 // hoy alguna con el boletín de las bases identificado (el dato que más falta hace en las locales,
 // que el BOE solo anuncia). Tasa y temario no: casi ningún anuncio del BOE los trae.
 const PUESTOS: [string, string][] = [
-  ["policía local", "Quiero ser policía local, ¿cuál cierra antes y dónde están sus bases?"],
-  ["auxiliar administrativo", "Busco auxiliar administrativo: ¿cuál cierra antes y dónde están sus bases?"],
-  ["administrativo", "Busco administrativo: ¿cuál cierra antes y dónde están sus bases?"],
+  ["policía local", "Policía local: ¿cuál cierra antes y dónde están las bases?"],
+  ["auxiliar administrativo", "Auxiliar administrativo: ¿cuál cierra antes y dónde están las bases?"],
+  ["administrativo", "Administrativo: ¿cuál cierra antes y dónde están las bases?"],
 ];
 
 /** «Boletín Oficial de la Provincia de Tarragona», sacado del aviso «… están en el «…»». */
@@ -153,17 +149,20 @@ function conversacionFicha(datos: Datos, ctx: Contexto): Conversacion | null {
       const bases = boletin(v?.requisitos.donde_estan_las_bases);
       if (!v || !bases || !v.plazo?.cierre) continue;
       const filas: { clave: string; valor: string }[] = [];
-      filas.push({ clave: "Plazas", valor: v.plazas != null ? String(numero(v.plazas)) : "El anuncio no lo indica" });
-      if (v.lugar) filas.push({ clave: "Dónde", valor: `${abreviar(v.organismo ?? "")}${v.lugar ? ` · ${v.lugar}` : ""}` });
+      const sitio = (v.lugar ?? "").split(" · ")[0];
+      const organismo = abreviar(v.organismo ?? "");
+      const donde = sitio && !normalizar(organismo).includes(normalizar(sitio)) ? `${organismo} (${sitio})` : organismo;
+      const plazas = v.plazas != null ? plural(v.plazas, "plaza", "plazas") : "Plazas sin indicar";
+      filas.push({ clave: "Qué", valor: [plazas, donde].filter(Boolean).join(" · ") });
       filas.push({
         clave: "Plazo",
         valor: v.plazo.estimado
-          ? `Hasta hacia el ${diaCorto(v.plazo.cierre)} (aprox.): presenta antes del ${diaCorto(v.plazo.presentar_antes_de ?? v.plazo.cierre)}`
+          ? `${diaCorto(v.plazo.cierre)} aprox. · presenta antes del ${diaCorto(v.plazo.presentar_antes_de ?? v.plazo.cierre)}`
           : `Hasta el ${diaCorto(v.plazo.cierre)}`,
       });
       filas.push({ clave: "Bases", valor: bases });
-      const enlaces = [{ texto: "Ficha completa", href: rutaFicha(v.referencia), externo: false }];
-      if (v.url_oficial) enlaces.push({ texto: "Anuncio en el BOE", href: v.url_oficial, externo: true });
+      const enlaces = [{ texto: "Ver ficha", href: rutaFicha(v.referencia), externo: false }];
+      if (v.url_oficial) enlaces.push({ texto: "Anuncio del BOE", href: v.url_oficial, externo: true });
       return {
         corto: texto.charAt(0).toUpperCase() + texto.slice(1),
         pregunta,
@@ -174,7 +173,6 @@ function conversacionFicha(datos: Datos, ctx: Contexto): Conversacion | null {
         total: r.total,
         intro: `Hay {n} abiertas. La que cierra antes es «${v.titulo}»:`,
         cuerpo: { tipo: "ficha", datos: filas, enlaces },
-        nota: `El BOE solo publica el anuncio: bases y temario, en ese boletín.`,
         referencias: [v.referencia],
       };
     }
@@ -192,16 +190,15 @@ function conversacionProvincia(datos: Datos, ctx: Contexto, yaMostradas: Set<str
     const r = buscar(datos, { lugar, limite: 10 }, ctx);
     if (r.total < 5) continue;
     // Sin repetir las que ya salen en otro ejemplo de la demo.
-    const elegidas = r.convocatorias.filter((c) => !yaMostradas.has(c.referencia)).slice(0, 3);
+    const elegidas = r.convocatorias.filter((c) => !yaMostradas.has(c.referencia)).slice(0, 2);
     const filas = elegidas.map(filaDe);
     return {
       corto: `Abiertas en ${lugar}`,
-      pregunta: `¿Qué oposiciones hay abiertas en ${lugar}?`,
+      pregunta: `¿Qué hay abierto en ${lugar}?`,
       llamadas: [{ herramienta: "buscar_convocatorias", parametros: parametros({ lugar }), resultado: resultados(r.total) }],
       total: r.total,
       intro: `Hay {n} abiertas en ${lugar}. Las que cierran antes:`,
       cuerpo: { tipo: "lista", filas },
-      nota: filas.some((f) => f.estimado) ? NOTA_ESTIMADAS : `Confirma la fecha en las bases. ${BOE}`,
       referencias: elegidas.map((c) => c.referencia),
     };
   }
@@ -217,17 +214,17 @@ function conversacionCierres(datos: Datos, ctx: Contexto, usada: string | null):
     if (r.total < 4) continue;
     const dias = r.por_dia.slice(0, MAX_DIAS);
     const resto = r.por_dia.length - dias.length;
+    const aprox = dias.some((d) => d.convocatorias.some((c) => c.plazo?.estimado));
     return {
       corto: `Cierres en ${lugar}`,
-      pregunta: `¿Qué cierra en las próximas dos semanas en ${lugar}?`,
+      pregunta: `¿Qué cierra en ${lugar} estas dos semanas?`,
       llamadas: [{ herramienta: "proximos_cierres", parametros: parametros({ dias: 14, lugar }), resultado: plural(r.total, "cierre", "cierres") }],
       total: r.total,
-      intro: `En ${lugar} ${r.total === 1 ? "cierra {n}" : "cierran {n}"} en los próximos 14 días. Por día:`,
+      intro: `En ${lugar} ${r.total === 1 ? "cierra {n}" : "cierran {n}"} en 14 días${aprox ? " (fechas aprox.)" : ""}. ${resto > 0 ? "Los primeros días:" : "Por día:"}`,
       cuerpo: {
         tipo: "barras",
         barras: dias.map((d) => ({ etiqueta: diaCorto(d.fecha), valor: d.total })),
       },
-      nota: `${resto > 0 ? `Y ${plural(resto, "día", "días")} más. ` : ""}Fechas aproximadas: presenta un día antes.`,
       referencias: [],
     };
   }
