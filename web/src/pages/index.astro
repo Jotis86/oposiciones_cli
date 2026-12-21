@@ -1,6 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
 import Escena from "../components/Escena.astro";
+import RespuestaDemo from "../components/RespuestaDemo.astro";
 import "../styles/portada.css";
 import { datos } from "../lib/datos";
 import { fecha, numero, url } from "../lib/formato";
@@ -18,7 +19,6 @@ const primera = charlas[0];
 const ruta = url("mcp");
 const completa = Astro.site ? new URL(ruta, Astro.site).href : ruta;
 
-const partesIntro = (t: string) => t.split("{n}");
 const asistentes = ["Claude", "ChatGPT", "Cursor", "Claude Code"];
 // La demo va cambiando de asistente en cada conversación: vale para cualquiera, sin imitar a ninguno.
 const ASISTENTES = asistentes;
@@ -52,29 +52,14 @@ const AVATAR = `<svg viewBox="0 0 28 28"><circle class="cara" cx="14" cy="14" r=
           <div class="ventana">
             <div class="barra">
               <span class="quien"><span class="avatar" aria-hidden="true"><Fragment set:html={AVATAR} /></span><b id="asistente">{ASISTENTES[0]}</b></span>
-              <span class="estado"><i />conectado a OpositAI</span>
+              <span class="estado"><i /><span><span class="largo">conectado a </span>OpositAI</span></span>
             </div>
             <div class="hilo" id="hilo">
               {/* Estado inicial (y sin JavaScript): la primera conversación completa. */}
               <div class="msg-tu">{primera.pregunta}</div>
               <div class="msg-ia">
                 <span class="avatar" aria-hidden="true"><Fragment set:html={AVATAR} /></span>
-                <div class="cuerpo">
-                  <details class="herramienta">
-                    <summary><span class="hecho">✓</span><span class="txt">OpositAI › <code>{primera.herramienta}</code> · {numero(primera.total)} resultados</span></summary>
-                    <code class="params">{primera.parametros}</code>
-                  </details>
-                  <p>{partesIntro(primera.intro)[0]}<b>{numero(primera.total)}</b>{partesIntro(primera.intro)[1]}</p>
-                  <ol>
-                    {primera.filas.map((f) => (
-                      <li>
-                        <span class="dia">{f.dia}{f.estimado && <small>aprox.</small>}</span>
-                        <div><a href={url(f.ruta)}>{f.titulo}</a><small>{f.detalle}</small></div>
-                      </li>
-                    ))}
-                  </ol>
-                  <p class="nota">{primera.nota}</p>
-                </div>
+                <div class="cuerpo"><RespuestaDemo c={primera} /></div>
               </div>
             </div>
             <div class="entrada">

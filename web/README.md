@@ -7,8 +7,9 @@ Páginas:
 
 - `/`: una sola página. Ilustración animada (`src/components/Escena.astro`, con las próximas
   fechas de cierre), cifras del día, una demo de conversación con respuestas reales y la
-  dirección del MCP para conectarlo. Las conversaciones se calculan al construir con
-  `buscar()` del MCP (`src/lib/portada.ts`); el navegador solo las anima
+  dirección del MCP para conectarlo. La demo tiene una conversación por herramienta del MCP
+  (buscar, ver una convocatoria, próximos cierres y resumen), calculadas al construir con las
+  mismas funciones que usa el servidor (`src/lib/portada.ts`); el navegador solo las anima
   (`src/lib/portada-cliente.ts`) y respeta «reducir movimiento».
 - `/convocatoria/<ref>/`: ficha de cada convocatoria. No se enlaza desde ningún menú, pero el
   MCP y la demo enlazan a ella.

@@ -1,7 +1,7 @@
 // Comportamiento de la portada en el navegador: nombre del asistente que va cambiando, cifras
 // que cuentan, copiar la dirección del MCP y la demo de conversación. Los textos de las
 // convocatorias se insertan siempre con textContent (nunca como HTML).
-import type { Conversacion, Fila } from "./portada";
+import type { Conversacion, Fila, Llamada } from "./portada";
 
 const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -98,7 +98,8 @@ if (datosDemo && hilo && escribe && enviar && temas && nombre && plantillaAvatar
   const intro = (c: Conversacion) => {
     const p = el("p");
     const [antes, despues] = c.intro.split("{n}");
-    p.append(antes, el("b", undefined, fmt.format(c.total)), despues ?? "");
+    p.append(antes);
+    if (despues !== undefined) p.append(el("b", undefined, fmt.format(c.total)), despues);
     return p;
   };
   const fila = (f: Fila) => {
@@ -113,17 +114,56 @@ if (datosDemo && hilo && escribe && enviar && temas && nombre && plantillaAvatar
     return li;
   };
   // Bloque de la herramienta, plegable como en los clientes MCP.
-  const herramienta = (c: Conversacion, hecha: boolean) => {
+  const herramienta = (l: Llamada, hecha: boolean) => {
     const d = el("details", "herramienta");
     const s = el("summary");
     const txt = el("span", "txt");
-    txt.append("OpositAI › ", el("code", undefined, c.herramienta));
+    txt.append("OpositAI › ", el("code", undefined, l.herramienta));
     if (hecha) {
-      txt.append(` · ${fmt.format(c.total)} resultados`);
+      txt.append(` · ${l.resultado}`);
       s.append(el("span", "hecho", "✓"), txt);
     } else s.append(el("i", "gira"), txt);
-    d.append(s, el("code", "params", c.parametros));
+    d.append(s, el("code", "params", l.parametros));
     return d;
+  };
+  // Contenedor de la respuesta según su tipo y cada una de sus filas (para mostrarlas de una en una).
+  const piezas = (c: Conversacion): { caja: HTMLElement; filas: HTMLElement[]; despues: HTMLElement[] } => {
+    const cu = c.cuerpo;
+    if (cu.tipo === "lista") {
+      return { caja: el("ol"), filas: cu.filas.map(fila), despues: [] };
+    }
+    if (cu.tipo === "ficha") {
+      const dl = el("dl", "ficha");
+      const p = el("p", "enlaces");
+      for (const e of cu.enlaces) {
+        const a = el("a", undefined, e.texto + (e.externo ? " ↗" : " →"));
+        a.href = e.externo ? e.href : enlace(e.href);
+        if (e.externo) a.rel = "noopener";
+        p.append(a);
+      }
+      const filas = cu.datos.map((d) => {
+        const div = el("div");
+        div.append(el("dt", undefined, d.clave), el("dd", undefined, d.valor));
+        return div;
+      });
+      return { caja: dl, filas, despues: [p] };
+    }
+    const ul = el("ul", "barras");
+    const max = Math.max(...cu.barras.map((b) => b.valor), 1);
+    return {
+      caja: ul,
+      despues: [],
+      filas: cu.barras.map((b) => {
+        const li = el("li");
+        const pista = el("span", "pista");
+        const relleno = el("span", "relleno");
+        relleno.style.width = `${((b.valor / max) * 100).toFixed(1)}%`;
+        pista.append(relleno);
+        li.append(el("span", "etq", b.etiqueta), pista, el("b", undefined, fmt.format(b.valor)));
+        if (b.detalle) li.append(el("small", undefined, b.detalle));
+        return li;
+      }),
+    };
   };
   const turnoIa = () => {
     const ia = el("div", "msg-ia");
@@ -133,9 +173,9 @@ if (datosDemo && hilo && escribe && enviar && temas && nombre && plantillaAvatar
   };
   const pintarFinal = (c: Conversacion) => {
     const { ia, cuerpo } = turnoIa();
-    const ol = el("ol");
-    c.filas.forEach((f) => ol.append(fila(f)));
-    cuerpo.append(herramienta(c, true), intro(c), ol, el("p", "nota", c.nota));
+    const { caja, filas, despues } = piezas(c);
+    caja.append(...filas);
+    cuerpo.append(...c.llamadas.map((l) => herramienta(l, true)), intro(c), caja, ...despues, el("p", "nota", c.nota));
     hilo.replaceChildren(el("div", "msg-tu", c.pregunta), ia);
   };
 
@@ -223,18 +263,20 @@ if (datosDemo && hilo && escribe && enviar && temas && nombre && plantillaAvatar
     await esperar(1300);
     if (!vivo()) return parar();
 
-    // Llamada a la herramienta del MCP (sigue «pensando» mientras tanto).
-    const h = herramienta(c, false);
-    cuerpo.insertBefore(h, pensando);
-    await esperar(1500);
-    if (!vivo()) return parar();
-    h.replaceWith(herramienta(c, true));
-    await esperar(500);
+    // Llamadas a las herramientas del MCP, una tras otra (sigue «pensando» mientras tanto).
+    for (const l of c.llamadas) {
+      const h = herramienta(l, false);
+      cuerpo.insertBefore(h, pensando);
+      await esperar(1400);
+      if (!vivo()) return parar();
+      h.replaceWith(herramienta(l, true));
+      await esperar(450);
+      if (!vivo()) return parar();
+    }
     parar();
-    if (!vivo()) return;
     pensando.remove();
 
-    // Respuesta a trozos, con cursor, y luego cada convocatoria.
+    // Respuesta a trozos, con cursor, y luego cada fila.
     const p = el("p");
     const cursor = el("i", "cursor");
     cuerpo.append(p);
@@ -248,14 +290,14 @@ if (datosDemo && hilo && escribe && enviar && temas && nombre && plantillaAvatar
       if (!vivo()) return;
     }
     p.replaceWith(final);
-    const ol = el("ol");
-    cuerpo.append(ol);
-    for (const f of c.filas) {
-      ol.append(fila(f));
+    const { caja, filas, despues } = piezas(c);
+    cuerpo.append(caja);
+    for (const f of filas) {
+      caja.append(f);
       await esperar(380);
       if (!vivo()) return;
     }
-    cuerpo.append(el("p", "nota", c.nota));
+    cuerpo.append(...despues, el("p", "nota", c.nota));
     await esperar(6000);
     if (!vivo()) return;
     if (auto) reproducir((k + 1) % charlas.length);

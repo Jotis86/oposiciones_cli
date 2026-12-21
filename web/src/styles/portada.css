@@ -103,6 +103,28 @@ code.s { font: 13.5px var(--mono); background: var(--surface-2); padding: 2px 6p
 .msg-ia li div small { display: block; color: var(--muted); font-size: 14px; }
 .msg-ia .nota { font-size: 13px; color: var(--muted); animation: sube 0.35s var(--ease); }
 
+/* Respuesta con la ficha de una convocatoria (ver_convocatoria). */
+.msg-ia dl.ficha { margin: 6px 0 0; }
+.msg-ia dl.ficha > div { display: grid; grid-template-columns: 88px 1fr; gap: 12px; padding: 7px 0; border-top: 1px dashed var(--line); animation: sube 0.35s var(--ease); }
+.msg-ia dl.ficha dt { color: var(--muted); font-size: 14px; }
+.msg-ia dl.ficha dd { margin: 0; font-weight: 600; }
+.msg-ia .enlaces { display: flex; flex-wrap: wrap; gap: 6px 20px; animation: sube 0.35s var(--ease); }
+.msg-ia .enlaces a { font-weight: 600; color: var(--accent-ink); }
+.msg-ia .enlaces a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* Respuesta con cifras (proximos_cierres, resumen_convocatorias): barras que crecen. */
+.msg-ia ul.barras { list-style: none; margin: 6px 0 0; padding: 0; }
+.msg-ia ul.barras li {
+  display: grid; grid-template-columns: 172px 1fr 36px; align-items: center; column-gap: 12px; row-gap: 2px;
+  padding: 7px 0; border-top: 1px dashed var(--line); animation: sube 0.35s var(--ease);
+}
+.msg-ia ul.barras .etq { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.msg-ia ul.barras .pista { height: 10px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.msg-ia ul.barras .relleno { display: block; height: 100%; border-radius: 999px; background: var(--naranja); transform-origin: left; animation: crece 0.7s var(--ease); }
+@keyframes crece { from { transform: scaleX(0); } }
+.msg-ia ul.barras b { text-align: right; font: 700 15px var(--display); }
+.msg-ia ul.barras small { grid-column: 2 / -1; color: var(--muted); font-size: 13px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 .entrada { display: flex; align-items: center; gap: 10px; margin: 0 20px 20px; padding: 8px 8px 8px 16px; border: 1.5px solid var(--line); border-radius: 999px; min-height: 48px; }
 .entrada #escribe { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .placeholder { color: var(--muted); }
@@ -128,6 +150,7 @@ code.s { font: 13.5px var(--mono); background: var(--surface-2); padding: 2px 6p
 .temas button[aria-selected="true"] { background: var(--naranja); color: #111; }
 
 @media (max-width: 600px) {
+  .estado .largo { display: none; }
   .portada section { padding-top: 72px; }
   .portada h2 { font-size: 28px; }
   .cifras span { font-size: 12.5px; }
@@ -138,6 +161,10 @@ code.s { font: 13.5px var(--mono); background: var(--surface-2); padding: 2px 6p
   .barra { padding: 12px 16px; }
   .temas { grid-template-columns: 1fr 1fr; }
   .msg-ia li { grid-template-columns: 56px 1fr; }
+  .msg-ia ul.barras li { grid-template-columns: 1fr 32px; column-gap: 8px; }
+  .msg-ia ul.barras .etq { grid-column: 1 / -1; }
+  .msg-ia ul.barras small { grid-column: 1 / -1; }
+  .msg-ia dl.ficha > div { grid-template-columns: 72px 1fr; gap: 8px; }
   .msg-ia { grid-template-columns: 24px minmax(0, 1fr); gap: 10px; }
   .msg-ia .avatar { width: 24px; height: 24px; }
   .modo .largo { display: none; }
