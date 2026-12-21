@@ -142,11 +142,26 @@ function porGrupo(lista: Convocatoria[], grupo: Grupo | undefined, incluirSinGru
   };
 }
 
+const esEstatal = (c: Convocatoria) => c.ambito === "NACIONAL" && !c.provincia && !c.comunidad;
+
+/** Al filtrar por lugar, las estatales (sin lugar en el anuncio) no salen: se cuentan y se avisa. */
+function avisoEstatales(n: number, lugar: string | undefined, incluidas = false) {
+  if (!lugar || !n) return undefined;
+  return {
+    total: n,
+    incluidas,
+    nota: incluidas
+      ? "Se incluyen las convocatorias estatales («Toda España»): el destino puede no estar en el lugar pedido; hay que mirarlo en las bases."
+      : "Hay convocatorias estatales («Toda España») que cumplen el resto de filtros y no están en estos resultados. Díselo al usuario; para verlas, repite con «incluir_estatales: true».",
+  };
+}
+
 export interface FiltrosBusqueda {
   texto?: string;
   lugar?: string;
   grupo?: Grupo;
   incluir_sin_grupo?: boolean;
+  incluir_estatales?: boolean;
   administracion?: (typeof AMBITOS_MCP)[number];
   cierra_antes_de?: string;
   plazas_minimas?: number;
@@ -168,15 +183,16 @@ function sugerencia(datos: Datos, f: FiltrosBusqueda, ctx: Contexto): string | u
 export function buscar(datos: Datos, f: FiltrosBusqueda, ctx: Contexto) {
   const texto = consultaTexto(f.texto);
   const sitio = consultaLugar(f.lugar, datos.meta.lugares);
-  const candidatas = vigentes(datos, ctx).filter(
+  const enTodas = vigentes(datos, ctx).filter(
     (c) =>
       texto.coincide(c) &&
-      sitio.coincide(c) &&
       (!f.administracion || c.ambito === AMBITO_CLAVE[f.administracion]) &&
       (!f.cierra_antes_de || (c.cierre != null && c.cierre <= f.cierra_antes_de)) &&
       (f.plazas_minimas == null || (c.plazas ?? 0) >= f.plazas_minimas),
   );
+  const candidatas = enTodas.filter((c) => sitio.coincide(c) || (f.incluir_estatales && esEstatal(c)));
   const filtro = porGrupo(candidatas, f.grupo, f.incluir_sin_grupo);
+  const estatales = porGrupo(enTodas.filter(esEstatal), f.grupo, f.incluir_sin_grupo).lista.length;
   let lista = filtro.lista;
   if (f.orden === "recientes") lista = [...lista].sort((a, b) => (b.fecha_publicacion ?? "").localeCompare(a.fecha_publicacion ?? ""));
   if (f.orden === "plazas") lista = [...lista].sort((a, b) => (b.plazas ?? -1) - (a.plazas ?? -1));
@@ -187,6 +203,7 @@ export function buscar(datos: Datos, f: FiltrosBusqueda, ctx: Contexto) {
     lugar_entendido: sitio.entendido ?? undefined,
     tambien_buscado: texto.tambien.length ? texto.tambien : undefined,
     sin_grupo: filtro.sin_grupo,
+    estatales: avisoEstatales(estatales, f.lugar, f.incluir_estatales),
     sugerencia: lista.length ? undefined : sugerencia(datos, f, ctx),
     convocatorias: lista.slice(0, limite).map((c) => resumenConvocatoria(c, ctx)),
     fuente: fuente(datos.meta),
@@ -241,7 +258,7 @@ function filaCierre(c: Convocatoria, ctx: Contexto) {
 
 export function proximosCierres(
   datos: Datos,
-  f: { por_dia?: number; dias?: number; lugar?: string; grupo?: Grupo; incluir_sin_grupo?: boolean },
+  f: { por_dia?: number; dias?: number; lugar?: string; grupo?: Grupo; incluir_sin_grupo?: boolean; incluir_estatales?: boolean },
   ctx: Contexto,
 ) {
   const dias = Math.min(Math.max(f.dias ?? 7, 1), 60);
@@ -250,11 +267,11 @@ export function proximosCierres(
   const limite = hasta.toISOString().slice(0, 10);
   const maximo = Math.min(Math.max(f.por_dia ?? 5, 1), 50);
   const sitio = consultaLugar(f.lugar, datos.meta.lugares);
-  const candidatas = vigentes(datos, ctx).filter(
-    (c) =>
-      c.cierre != null && c.cierre >= ctx.hoy && c.cierre <= limite &&
-      sitio.coincide(c),
+  const enPlazo = vigentes(datos, ctx).filter(
+    (c) => c.cierre != null && c.cierre >= ctx.hoy && c.cierre <= limite,
   );
+  const candidatas = enPlazo.filter((c) => sitio.coincide(c) || (f.incluir_estatales && esEstatal(c)));
+  const estatales = porGrupo(enPlazo.filter(esEstatal), f.grupo, f.incluir_sin_grupo).lista.length;
   const { lista: todas, sin_grupo } = porGrupo(candidatas, f.grupo, f.incluir_sin_grupo);
   const porDia = new Map<string, ReturnType<typeof filaCierre>[]>();
   for (const c of todas) porDia.set(c.cierre!, [...(porDia.get(c.cierre!) ?? []), filaCierre(c, ctx)]);
@@ -264,6 +281,7 @@ export function proximosCierres(
     total: todas.length,
     lugar_entendido: sitio.entendido ?? undefined,
     sin_grupo,
+    estatales: avisoEstatales(estatales, f.lugar, f.incluir_estatales),
     por_dia: [...porDia.entries()].map(([fecha, lista]) => ({ fecha, total: lista.length, convocatorias: lista.slice(0, maximo) })),
     nota: [...porDia.values()].some((l) => l.length > maximo)
       ? `Se muestran como mucho ${maximo} por día («total» es el número real de cada día). Para verlas todas, filtra por lugar o grupo, sube «por_dia» o usa buscar_convocatorias con «cierra_antes_de».`

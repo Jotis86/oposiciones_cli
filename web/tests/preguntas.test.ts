@@ -87,6 +87,20 @@ describe("puestos", () => {
   });
 });
 
+describe("estatales", () => {
+  it("al filtrar por lugar avisa de las que son para toda España", () => {
+    const r = buscar(datos, { texto: "administrativo", lugar: "Vigo" }, ctx);
+    expect(r.convocatorias.map((c) => c.referencia)).toEqual(["vigo"]);
+    expect(r.estatales).toMatchObject({ total: 1, incluidas: false });
+    expect(refs({ texto: "administrativo", lugar: "Vigo", incluir_estatales: true })).toEqual(["age", "vigo"]);
+    // Solo si cumplen el resto de filtros, y solo cuando se pide un lugar.
+    expect(buscar(datos, { texto: "enfermero", lugar: "Vigo" }, ctx).estatales).toBeUndefined();
+    expect(buscar(datos, { texto: "administrativo" }, ctx).estatales).toBeUndefined();
+    expect(proximosCierres(datos, { dias: 20, lugar: "Vigo" }, ctx).estatales?.total).toBe(1);
+    expect(proximosCierres(datos, { dias: 20, lugar: "Vigo", incluir_estatales: true }, ctx).total).toBe(2);
+  });
+});
+
 describe("respuestas", () => {
   it("cuenta las correcciones del BOE en el listado y en la ficha", () => {
     const corregida = conv({

@@ -69,7 +69,8 @@ DELETE responden 405: en modo sin sesión no hay flujo que abrir ni sesión que 
 Si el BOE corrigió una convocatoria o reabrió su plazo, `aviso_boe` lo cuenta y la ficha enlaza la
 corrección. Un lugar se entiende como provincia o comunidad («León» no es «Castilla y León»;
 «Euskadi» es el País Vasco) y `lugar_entendido` dice cuál. Sin resultados, `sugerencia` indica qué
-filtro sobra. `proximos_cierres` detalla 5 convocatorias por día (`por_dia` para más).
+filtro sobra. Al filtrar por lugar, `estatales` cuenta las que son para toda España
+(`incluir_estatales: true` las añade). `proximos_cierres` detalla 5 convocatorias por día (`por_dia` para más).
 
 Código: `src/lib/mcp/busqueda.ts` (puestos y lugares), `src/lib/mcp/consultas.ts` (consultas puras), `src/lib/mcp/servidor.ts` (herramientas y
 HTTP) y `src/pages/mcp.ts` (la ruta, que Vercel ejecuta como función).
