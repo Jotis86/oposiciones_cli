@@ -1,7 +1,7 @@
 ---
 import "../styles/global.css";
 import { datos, origen } from "../lib/datos";
-import { fecha, url } from "../lib/formato";
+import { url } from "../lib/formato";
 import { REPO } from "../lib/portada";
 
 interface Props {
@@ -71,10 +71,10 @@ const { meta } = datos();
           <p>
             {/* Cita exigida por la licencia tipo de la AEBOE (cláusula cuarta.2), con enlace a boe.es. */}
             {meta.atribucion.map((a, i) => (<>{i > 0 && " · "}<a href={a.url} rel="noopener">{a.cita}</a></>))}
-            {" · "}Datos del {fecha(meta.indice_actualizado)}
+            {" · "}<a href={REPO} rel="noopener">GitHub</a>
+            {" · "}<a href={url("aviso-legal/")}>Aviso legal y privacidad</a>
           </p>
           <p>Web no oficial: prevalecen siempre la convocatoria y las bases publicadas en el diario oficial.</p>
-          <p><a href={REPO} rel="noopener">GitHub</a>{" · "}<a href={url("aviso-legal/")}>Aviso legal y privacidad</a></p>
         </div>
       </div>
     </footer>
