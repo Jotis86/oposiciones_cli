@@ -139,7 +139,8 @@ def solo_boe(
         # remitir a las bases que dar un número equivocado.
         convocadas = (nuevo.get("plazas") or {}).get("convocadas")
         if convocadas is not None and plazas_pag.get(boe_id) not in (None, convocadas):
-            nuevo["plazas"]["convocadas"] = None
+            nuevo["plazas"] = dict.fromkeys(nuevo["plazas"])
+            nuevo["raw"]["turnos"] = {}
             resumen["plazas_ocultas"] += 1
         # Lo mismo con el grupo: si el del anuncio no coincide con los del PAG, sin grupo.
         del_pag = grupos_pag.get(boe_id, set()) - {None}

@@ -1028,7 +1028,8 @@ def _with_plazo_state(row: dict[str, Any], ref: date) -> dict[str, Any]:
 
 def grupo_origen(record: dict[str, Any]) -> str | None:
     """De dónde sale el grupo: ``PAG`` (declarado), ``anuncio`` (lo dice el texto del BOE),
-    ``subescala`` (deducido de la subescala que cita el anuncio) o ``None`` si no se sabe."""
+    ``subescala`` (deducido de la subescala que cita el anuncio), ``promocion`` (deducido del grupo
+    que se exige para la promoción interna) o ``None`` si no se sabe."""
     raw = record.get("raw") or {}
     if raw.get("grupo_origen"):
         return str(raw["grupo_origen"])

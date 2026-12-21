@@ -230,6 +230,16 @@ cambios de tribunal, nombramientos. Cada anuncio se **confirma** porque cita la 
 **Cobertura:** solo lo publicado en el BOE, sobre todo convocatorias estatales. En las
 locales y autonómicas el BOE suele publicar solo el anuncio inicial, y el comando lo avisa.
 
+## Turnos y grupo en los anuncios del BOE
+
+`plazas` es el total. El reparto (libres, promoción interna, discapacidad y, en `exportar`, movilidad y
+reserva militar) solo se da si el anuncio dice el turno de todas las plazas y la suma cuadra; si no,
+queda en `null`. En las estatales, el grupo que se exige para la promoción interna no es el de la
+plaza: se deduce el inmediato superior (`grupo_origen: promocion`).
+
+Si el plazo cuenta desde otro boletín y el anuncio no da su fecha, no se estima el cierre: el estado es
+`desconocido` y `exportar` guarda la frase del anuncio en `plazo_segun_anuncio`.
+
 ## Correcciones del BOE
 
 Si el BOE corrige después una convocatoria, la ficha lo recoge: aplica los cambios literales

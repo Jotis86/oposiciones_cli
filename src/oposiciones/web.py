@@ -125,7 +125,11 @@ def ficha(record: dict[str, Any]) -> dict[str, Any]:
     data = compact(record)
     for key in FICHA_EXTRA:
         data[key] = record.get(key)
-    data["plazas_detalle"] = dict(record.get("plazas") or {})
+    raw = record.get("raw") or {}
+    data["plazas_detalle"] = {**(record.get("plazas") or {}), **(raw.get("turnos") or {})}
+    # Sin fecha de cierre: la frase del anuncio que da el plazo ("…desde la publicación en el
+    # «Diari Oficial de la Generalitat de Catalunya»").
+    data["plazo_segun_anuncio"] = None if record.get("plazos") else raw.get("plazo_texto")
     data["plazos"] = [
         {
             "inicio": plazo.get("inicio"),

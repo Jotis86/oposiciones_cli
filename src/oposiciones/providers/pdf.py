@@ -88,7 +88,10 @@ _NIVEL_IDIOMA = re.compile(
 )
 _GRUPO_ORIGEN = re.compile(
     r"pertenecer|pertenezcan|procedan|de origen|antig[uü]edad|desde (el|los|un) (sub)?grupo|"
-    r"cuerpos? o escalas? (del|de los) (sub)?grupos?",
+    r"cuerpos? o escalas? (del|de los) (sub)?grupos?|"
+    # "De los cuerpos o escalas de la Administración General del Estado del subgrupo A2",
+    # "De los cuerpos o escalas postales y telegráficos, adscritos al subgrupo A2".
+    r"cuerpos o escalas (de la|de las|postales)\b.{0,120}\b(sub)?grupos?\b",
     re.IGNORECASE,
 )
 # Importe en formato español: "15,50", "1.234,56", "1.500", "30". La negación de detrás

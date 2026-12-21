@@ -45,7 +45,7 @@ CASOS = RAIZ / "tests" / "auditoria" / "casos.json"
 CASOS_BOE = RAIZ / "tests" / "auditoria" / "boe_fichas.json"
 CAMPOS_BOE = (
     "organismo", "ambito", "provincia", "comunidad", "plazas", "grupo", "grupos",
-    "grupo_incompleto", "plazo", "plazo_desde",
+    "grupo_incompleto", "plazo", "plazo_desde", "turnos",
 )
 CAMPOS = ("plazas", "grupo", "plazo", "tasa", "temario", "sin_ficha_plazas", "sin_ficha_grupo")
 # Sin ficha, un `null` es aceptable (la herramienta no inventa); un valor distinto es un error.
@@ -148,6 +148,11 @@ def ficha_boe(documento: dict[str, Any]) -> dict[str, Any]:
         "grupo_incompleto": bool(raw.get("grupo_incompleto")) if grupos else None,
         "plazo": raw.get("plazo"),
         "plazo_desde": raw.get("plazo_desde"),
+        "turnos": {
+            turno: cuantas
+            for turno, cuantas in {**r["plazas"], **raw["turnos"]}.items()
+            if cuantas and turno != "convocadas"
+        } or None,
     }
 
 
