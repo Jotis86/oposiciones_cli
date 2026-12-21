@@ -51,7 +51,9 @@
 code.s { font: 13.5px var(--mono); background: var(--surface-2); padding: 2px 6px; border-radius: 6px; overflow-wrap: anywhere; color: var(--ink); }
 
 /* Ventana de chat animada */
-.ventana { border: 1.5px solid var(--ink); border-radius: 18px; overflow: hidden; background: var(--bg); box-shadow: 6px 6px 0 var(--ink); text-align: left; }
+/* overflow-anchor: none: el contenido del chat se mueve solo; si Chrome lo usara de ancla al
+   hacer scroll, movería la página para compensar (tirones al bajar). */
+.ventana { overflow-anchor: none; border: 1.5px solid var(--ink); border-radius: 18px; overflow: hidden; background: var(--bg); box-shadow: 6px 6px 0 var(--ink); text-align: left; }
 .barra { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 20px; border-bottom: 1px solid var(--line); }
 .barra .quien { display: inline-flex; align-items: center; gap: 10px; }
 .barra b { font: 700 16px var(--display); }
