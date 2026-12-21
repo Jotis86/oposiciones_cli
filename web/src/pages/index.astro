@@ -20,6 +20,10 @@ const completa = Astro.site ? new URL(ruta, Astro.site).href : ruta;
 
 const partesIntro = (t: string) => t.split("{n}");
 const asistentes = ["Claude", "ChatGPT", "Cursor", "Claude Code"];
+// La demo va cambiando de asistente en cada conversación: vale para cualquiera, sin imitar a ninguno.
+const ASISTENTES = asistentes;
+// Avatar neutro del asistente: una carita con gafas, como el opositor de la ilustración.
+const AVATAR = `<svg viewBox="0 0 28 28"><circle class="cara" cx="14" cy="14" r="13"/><circle class="gafa" cx="10" cy="14" r="3.6"/><circle class="gafa" cx="18.5" cy="14" r="3.6"/><path class="gafa" d="M13.6 14h1.3"/><circle class="pupila" cx="10.4" cy="14.4" r="1"/><circle class="pupila" cx="18.9" cy="14.4" r="1"/></svg>`;
 ---
 
 <Base
@@ -46,30 +50,44 @@ const asistentes = ["Claude", "ChatGPT", "Cursor", "Claude Code"];
           <h2>Pregúntale lo que quieras</h2>
           <p class="intro">Respuestas reales con los datos de hoy, calculadas con el mismo código que usa el servidor.</p>
           <div class="ventana">
-            <div class="barra"><b>Claude</b><span class="estado"><i />conectado a OpositAI</span></div>
+            <div class="barra">
+              <span class="quien"><span class="avatar" aria-hidden="true"><Fragment set:html={AVATAR} /></span><b id="asistente">{ASISTENTES[0]}</b></span>
+              <span class="estado"><i />conectado a OpositAI</span>
+            </div>
             <div class="hilo" id="hilo">
               {/* Estado inicial (y sin JavaScript): la primera conversación completa. */}
               <div class="msg-tu">{primera.pregunta}</div>
-              <div class="herramienta"><span class="hecho">✓</span><span>{primera.herramienta} → {primera.total} resultados</span></div>
               <div class="msg-ia">
-                <p>{partesIntro(primera.intro)[0]}<b>{numero(primera.total)}</b>{partesIntro(primera.intro)[1]}</p>
-                <ol>
-                  {primera.filas.map((f) => (
-                    <li>
-                      <span class="dia">{f.dia}{f.estimado && <small>aprox.</small>}</span>
-                      <div><a href={url(f.ruta)}>{f.titulo}</a><small>{f.detalle}</small></div>
-                    </li>
-                  ))}
-                </ol>
-                <p class="nota">{primera.nota}</p>
+                <span class="avatar" aria-hidden="true"><Fragment set:html={AVATAR} /></span>
+                <div class="cuerpo">
+                  <details class="herramienta">
+                    <summary><span class="hecho">✓</span><span class="txt">OpositAI › <code>{primera.herramienta}</code> · {numero(primera.total)} resultados</span></summary>
+                    <code class="params">{primera.parametros}</code>
+                  </details>
+                  <p>{partesIntro(primera.intro)[0]}<b>{numero(primera.total)}</b>{partesIntro(primera.intro)[1]}</p>
+                  <ol>
+                    {primera.filas.map((f) => (
+                      <li>
+                        <span class="dia">{f.dia}{f.estimado && <small>aprox.</small>}</span>
+                        <div><a href={url(f.ruta)}>{f.titulo}</a><small>{f.detalle}</small></div>
+                      </li>
+                    ))}
+                  </ol>
+                  <p class="nota">{primera.nota}</p>
+                </div>
               </div>
             </div>
-            <div class="entrada"><span id="escribe" class="placeholder">Pregunta lo que quieras…</span><span class="enviar" id="enviar" aria-hidden="true">↑</span></div>
+            <div class="entrada">
+              <span id="escribe" class="placeholder">Pregunta lo que quieras…</span>
+              <span class="modo" title="Siempre encendido"><i aria-hidden="true"></i><span class="largo">Modo empollón</span><span class="corto">Empollón</span></span>
+              <span class="enviar" id="enviar" aria-hidden="true">↑</span>
+            </div>
+            <template id="avatar"><Fragment set:html={AVATAR} /></template>
           </div>
           <div class="temas" id="temas" role="tablist" aria-label="Preguntas de ejemplo">
             {charlas.map((c, i) => <button type="button" role="tab" aria-selected={String(i === 0)}>{c.corto}</button>)}
           </div>
-          <script type="application/json" id="charlas" set:html={JSON.stringify({ charlas, base: url("/") }).replace(/</g, "\\u003c")} />
+          <script type="application/json" id="charlas" set:html={JSON.stringify({ charlas, asistentes: ASISTENTES, base: url("/") }).replace(/</g, "\\u003c")} />
         </section>
       )
     }

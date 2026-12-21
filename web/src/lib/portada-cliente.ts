@@ -65,15 +65,35 @@ copiar?.addEventListener("click", async () => {
 });
 
 // ---------- Demo de conversación ----------
+// Se comporta como un chat de verdad: escribe la pregunta, «piensa» (con verbos en -ing de
+// opositor), llama a la herramienta del MCP y responde a trozos. El humor solo va en la espera:
+// las fechas y plazas son las reales.
+const VERBOS = [
+  "Empolling", "Opositing", "BOEing", "Tokenmaxing", "Compulsing", "Ventanilling", "Subrayating",
+  "Funcionarying", "Cafeining", "Psicotecnicking", "Temarizing", "Cramming",
+];
+
 const datosDemo = document.getElementById("charlas");
 const hilo = document.getElementById("hilo");
 const escribe = document.getElementById("escribe");
 const enviar = document.getElementById("enviar");
 const temas = document.getElementById("temas");
+const nombre = document.getElementById("asistente");
+const plantillaAvatar = document.getElementById("avatar") as HTMLTemplateElement | null;
 
-if (datosDemo && hilo && escribe && enviar && temas) {
-  const { charlas, base } = JSON.parse(datosDemo.textContent || "{}") as { charlas: Conversacion[]; base: string };
+if (datosDemo && hilo && escribe && enviar && temas && nombre && plantillaAvatar) {
+  const { charlas, asistentes, base } = JSON.parse(datosDemo.textContent || "{}") as {
+    charlas: Conversacion[];
+    asistentes: string[];
+    base: string;
+  };
   const enlace = (ruta: string) => base.replace(/\/?$/, "/") + ruta;
+  const avatar = () => {
+    const a = el("span", "avatar");
+    a.setAttribute("aria-hidden", "true");
+    a.append(plantillaAvatar.content.cloneNode(true));
+    return a;
+  };
 
   const intro = (c: Conversacion) => {
     const p = el("p");
@@ -92,18 +112,31 @@ if (datosDemo && hilo && escribe && enviar && temas) {
     li.append(dia, cuerpo);
     return li;
   };
+  // Bloque de la herramienta, plegable como en los clientes MCP.
   const herramienta = (c: Conversacion, hecha: boolean) => {
-    const h = el("div", "herramienta");
-    if (hecha) h.append(el("span", "hecho", "✓"), el("span", undefined, `${c.herramienta} → ${c.total} resultados`));
-    else h.append(el("i", "gira"), el("span", undefined, c.herramienta));
-    return h;
+    const d = el("details", "herramienta");
+    const s = el("summary");
+    const txt = el("span", "txt");
+    txt.append("OpositAI › ", el("code", undefined, c.herramienta));
+    if (hecha) {
+      txt.append(` · ${fmt.format(c.total)} resultados`);
+      s.append(el("span", "hecho", "✓"), txt);
+    } else s.append(el("i", "gira"), txt);
+    d.append(s, el("code", "params", c.parametros));
+    return d;
+  };
+  const turnoIa = () => {
+    const ia = el("div", "msg-ia");
+    const cuerpo = el("div", "cuerpo");
+    ia.append(avatar(), cuerpo);
+    return { ia, cuerpo };
   };
   const pintarFinal = (c: Conversacion) => {
-    const ia = el("div", "msg-ia");
+    const { ia, cuerpo } = turnoIa();
     const ol = el("ol");
     c.filas.forEach((f) => ol.append(fila(f)));
-    ia.append(intro(c), ol, el("p", "nota", c.nota));
-    hilo.replaceChildren(el("div", "msg-tu", c.pregunta), herramienta(c, true), ia);
+    cuerpo.append(herramienta(c, true), intro(c), ol, el("p", "nota", c.nota));
+    hilo.replaceChildren(el("div", "msg-tu", c.pregunta), ia);
   };
 
   // Altura fija = la de la respuesta más larga a este ancho: la ventana no salta.
@@ -120,10 +153,21 @@ if (datosDemo && hilo && escribe && enviar && temas) {
   };
 
   const botones = [...temas.querySelectorAll("button")];
-  const marcar = (k: number) => botones.forEach((b, j) => b.setAttribute("aria-selected", String(j === k)));
+  const marcar = (k: number) => {
+    botones.forEach((b, j) => b.setAttribute("aria-selected", String(j === k)));
+    nombre.textContent = asistentes[k % asistentes.length];
+  };
   const placeholder = () => {
     escribe.textContent = "Pregunta lo que quieras…";
     escribe.className = "placeholder";
+  };
+  // Verbo de la espera: distinto del anterior.
+  let ultimo = -1;
+  const verbo = () => {
+    let i = Math.floor(Math.random() * VERBOS.length);
+    if (i === ultimo) i = (i + 1) % VERBOS.length;
+    ultimo = i;
+    return `${VERBOS[i]}…`;
   };
 
   let turno = 0;
@@ -132,14 +176,15 @@ if (datosDemo && hilo && escribe && enviar && temas) {
     const yo = ++turno;
     const vivo = () => yo === turno;
     const c = charlas[k];
-    marcar(k);
     if (quieto) {
+      marcar(k);
       pintarFinal(c);
       return;
     }
     hilo!.classList.add("fuera");
     await esperar(350);
     if (!vivo()) return;
+    marcar(k);
     hilo!.replaceChildren();
     hilo!.classList.remove("fuera");
 
@@ -149,7 +194,7 @@ if (datosDemo && hilo && escribe && enviar && temas) {
     enviar!.classList.add("listo");
     for (let n = 1; n <= c.pregunta.length; n++) {
       escribe!.textContent = c.pregunta.slice(0, n);
-      await esperar(24);
+      await esperar(22 + Math.random() * 18);
       if (!vivo()) return;
     }
     await esperar(350);
@@ -158,40 +203,60 @@ if (datosDemo && hilo && escribe && enviar && temas) {
     enviar!.classList.remove("pulsa", "listo");
     placeholder();
     hilo!.append(el("div", "msg-tu", c.pregunta));
-    await esperar(600);
+    await esperar(450);
     if (!vivo()) return;
 
-    // Llamada a la herramienta del MCP.
-    const h = herramienta(c, false);
-    hilo!.append(h);
-    await esperar(1300);
-    if (!vivo()) return;
-    h.replaceWith(herramienta(c, true));
-    await esperar(400);
-    if (!vivo()) return;
-
-    // Respuesta: el texto palabra a palabra y luego cada convocatoria.
-    const ia = el("div", "msg-ia");
-    const p = el("p");
-    ia.append(p);
+    // Piensa: punto que palpita y verbos de opositor que van cambiando.
+    const { ia, cuerpo } = turnoIa();
+    const pensando = el("div", "pensando");
+    const palabra = el("span", undefined, verbo());
+    pensando.append(el("i"), palabra);
+    cuerpo.append(pensando);
     hilo!.append(ia);
+    const cambia = setInterval(() => {
+      palabra.textContent = verbo();
+      palabra.classList.remove("entra");
+      void palabra.offsetWidth;
+      palabra.classList.add("entra");
+    }, 1100);
+    const parar = () => clearInterval(cambia);
+    await esperar(1300);
+    if (!vivo()) return parar();
+
+    // Llamada a la herramienta del MCP (sigue «pensando» mientras tanto).
+    const h = herramienta(c, false);
+    cuerpo.insertBefore(h, pensando);
+    await esperar(1500);
+    if (!vivo()) return parar();
+    h.replaceWith(herramienta(c, true));
+    await esperar(500);
+    parar();
+    if (!vivo()) return;
+    pensando.remove();
+
+    // Respuesta a trozos, con cursor, y luego cada convocatoria.
+    const p = el("p");
+    const cursor = el("i", "cursor");
+    cuerpo.append(p);
     const final = intro(c);
     const palabras = (final.textContent || "").split(" ");
-    for (let n = 1; n <= palabras.length; n++) {
+    for (let n = 0; n < palabras.length; ) {
+      n = Math.min(palabras.length, n + 1 + Math.floor(Math.random() * 3));
       p.textContent = palabras.slice(0, n).join(" ");
-      await esperar(55);
+      p.append(cursor);
+      await esperar(70 + Math.random() * 60);
       if (!vivo()) return;
     }
     p.replaceWith(final);
     const ol = el("ol");
-    ia.append(ol);
+    cuerpo.append(ol);
     for (const f of c.filas) {
       ol.append(fila(f));
-      await esperar(420);
+      await esperar(380);
       if (!vivo()) return;
     }
-    ia.append(el("p", "nota", c.nota));
-    await esperar(5500);
+    cuerpo.append(el("p", "nota", c.nota));
+    await esperar(6000);
     if (!vivo()) return;
     if (auto) reproducir((k + 1) % charlas.length);
   }

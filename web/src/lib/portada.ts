@@ -53,7 +53,9 @@ export interface Fila {
 export interface Conversacion {
   corto: string;
   pregunta: string;
+  /** Herramienta del MCP y sus parámetros, como los muestra un cliente MCP. */
   herramienta: string;
+  parametros: string;
   total: number;
   /** Texto con «{n}» donde va el total en negrita. */
   intro: string;
@@ -114,8 +116,7 @@ function filaDe(c: ReturnType<typeof buscar>["convocatorias"][number]): Fila {
   };
 }
 
-const textoHerramienta = (f: FiltrosBusqueda) =>
-  "buscar_convocatorias · " +
+const textoParametros = (f: FiltrosBusqueda) =>
   Object.entries(f)
     .filter(([k, v]) => k !== "limite" && v != null)
     .map(([k, v]) => `${k}: ${JSON.stringify(v)}`)
@@ -133,7 +134,8 @@ export function conversaciones(datos: Datos, hoy: string): Conversacion[] {
       {
         corto: g.corto,
         pregunta: g.pregunta,
-        herramienta: textoHerramienta(filtros),
+        herramienta: "buscar_convocatorias",
+        parametros: textoParametros(filtros),
         total: r.total,
         intro: g.intro(r.total),
         filas,

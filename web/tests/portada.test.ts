@@ -35,7 +35,8 @@ describe("portada", () => {
     const [adm, pol, c1] = cs;
     expect(adm.total).toBe(2);
     expect(adm.intro).toBe("Hay {n} abiertas. Las que cierran antes:");
-    expect(adm.herramienta).toBe('buscar_convocatorias · texto: "administrativo", lugar: "Andalucía"');
+    expect(adm.herramienta).toBe("buscar_convocatorias");
+    expect(adm.parametros).toBe('texto: "administrativo", lugar: "Andalucía"');
     expect(adm.filas[0]).toEqual({
       dia: "22 dic",
       estimado: true,
@@ -49,7 +50,7 @@ describe("portada", () => {
     expect(pol.filas[0].detalle).toBe("Ayto. de Ciudad Rodrigo (Salamanca) · 1 plaza · presenta antes del 23 dic");
     expect(pol.intro).toBe("Sí, hay {n} convocatoria abierta. Es esta:");
     // «Esta semana» = hasta hoy + 6, por plazas.
-    expect(c1.herramienta).toContain('cierra_antes_de: "2026-12-26"');
+    expect(c1.parametros).toBe('grupo: "C1", cierra_antes_de: "2026-12-26", orden: "plazas"');
     expect(c1.filas.map((f) => f.ruta)).toEqual(["convocatoria/A1/", "convocatoria/P1/"]);
     expect(adm.nota).toContain("presenta un día antes");
   });
