@@ -27,7 +27,9 @@ const { meta } = datos();
     />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f0f0f" media="(prefers-color-scheme: dark)" />
-    <link rel="icon" href={url("favicon.svg")} type="image/svg+xml" />
+    {/* «?v=flexo»: los navegadores guardan el icono por su dirección durante días; al cambiarla,
+         piden el nuevo. Súbelo (v=…) cada vez que cambie el icono. */}
+    <link rel="icon" href={url("favicon.svg?v=flexo")} type="image/svg+xml" />
     <script is:inline>
       // Modo elegido con el flexo (antes de pintar, para que no parpadee). Sin elección, el del sistema.
       try {
