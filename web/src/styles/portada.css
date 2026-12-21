@@ -6,14 +6,13 @@
   font: 700 clamp(38px, 7.4vw, 62px)/1.02 var(--display); letter-spacing: -0.035em;
   margin: 8px 0 16px; text-wrap: balance;
 }
-.sub { font-size: clamp(18px, 2.6vw, 21px); color: var(--muted); margin: 0 0 32px; }
+.sub { font-size: clamp(18px, 2.6vw, 21px); color: var(--muted); margin: 0; }
 .rota { display: inline-block; color: var(--ink); font-weight: 600; }
 .rota.entra { animation: roll 0.5s var(--ease); }
 @keyframes roll { 0% { transform: translateY(0.45em); opacity: 0; } }
 
-.ctas { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
 .cifras {
-  display: grid; grid-template-columns: repeat(3, 1fr); margin: 56px 0 0;
+  display: grid; grid-template-columns: repeat(3, 1fr); margin: 48px 0 0;
   border-top: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink);
 }
 .cifras > div { padding: 20px 0; text-align: center; }
@@ -102,7 +101,6 @@ code.s { font: 13.5px var(--mono); background: var(--surface-2); padding: 2px 6p
   .cifras span { font-size: 12.5px; }
   .conecta { padding: 16px; box-shadow: 4px 4px 0 var(--naranja); }
   .clientes > div { grid-template-columns: 1fr; gap: 4px; }
-  .ctas .btn { flex: 1 1 100%; }
   .hilo { padding: 16px; }
   .entrada { margin: 0 16px 16px; }
   .barra { padding: 12px 16px; }

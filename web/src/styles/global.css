@@ -242,9 +242,7 @@ h1, h2, h3 { font-family: var(--display); letter-spacing: -0.025em; line-height:
 .btn:hover { transform: translateY(-2px); box-shadow: 0 4px 0 var(--ink); }
 .btn:active { transform: translateY(0); box-shadow: none; }
 .btn-primary { background: var(--naranja); color: #111; }
-.btn .flecha { transition: transform .2s var(--ease); }
-.btn:hover .flecha { transform: translateX(3px); }
-@media (prefers-reduced-motion: reduce) { .btn, .btn .flecha { transition: none; } .btn:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .btn { transition: none; } .btn:hover { transform: none; } }
 
 .deadline .rel { padding: 1px 8px; border-radius: 999px; background: var(--surface-2); line-height: 20px; }
 .deadline[data-nivel="cerrado"] .rel { background: none; padding-left: 0; }
