@@ -74,7 +74,6 @@ describe("portada", () => {
       { clave: "Dónde", valor: "Ayto. de Vic · Barcelona · Cataluña" },
       { clave: "Plazo", valor: "Hasta hacia el 21 dic (aprox.): presenta antes del 20 dic" },
       { clave: "Bases", valor: "Butlletí Oficial de la Província de Barcelona" },
-      { clave: "Anuncio", valor: "BOE del 1 dic" },
     ]);
     expect(ficha.cuerpo.tipo === "ficha" && ficha.cuerpo.enlaces.map((e) => e.href)).toEqual(["convocatoria/B0/", "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-1"]);
 
@@ -86,7 +85,7 @@ describe("portada", () => {
     // Cierres en otra provincia: los próximos 14 días, por día.
     expect(cierres.llamadas[0].parametros).toBe('dias: 14, lugar: "Alicante"');
     expect(cierres.intro).toBe("En Alicante cierran {n} en los próximos 14 días. Por día:");
-    expect(cierres.cuerpo.tipo === "barras" && cierres.cuerpo.barras.map((b) => [b.etiqueta, b.valor])).toEqual([["23 dic", 2], ["2 ene", 2]]);
+    expect(cierres.cuerpo.tipo === "barras" && cierres.cuerpo.barras).toEqual([{ etiqueta: "23 dic", valor: 2 }, { etiqueta: "2 ene", valor: 2 }]);
   });
 
 

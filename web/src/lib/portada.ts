@@ -2,7 +2,7 @@
 // cifras del día, fechas de la ilustración y las conversaciones de ejemplo de la demo.
 import type { Convocatoria } from "./datos";
 import { buscar, proximosCierres, verConvocatoria, type Contexto, type Datos, type FiltrosBusqueda } from "./mcp/consultas";
-import { diasEntre, fecha, frase, normalizar, numero, plural } from "./formato";
+import { diasEntre, fecha, normalizar, numero, plural } from "./formato";
 
 export const REPO = "https://github.com/Jotis86/oposiciones_cli";
 
@@ -77,8 +77,8 @@ export interface Conversacion {
 }
 
 const abreviar = (organismo: string) => organismo.replace(/^Ayuntamiento de /i, "Ayto. de ");
-const BOE = "Basado en datos del BOE.";
-const NOTA_ESTIMADAS = "Las fechas aproximadas se calculan desde la publicación: presenta un día antes. " + BOE;
+const BOE = "Datos del BOE.";
+const NOTA_ESTIMADAS = "Fechas aproximadas: presenta un día antes. " + BOE;
 
 type Resumen = ReturnType<typeof buscar>["convocatorias"][number];
 
@@ -123,7 +123,7 @@ function conversacionBusqueda(datos: Datos, ctx: Contexto): Conversacion | null 
     total: r.total,
     intro: `Hay {n} ${r.total === 1 ? "abierta. Es esta:" : "abiertas. Las que cierran antes:"}`,
     cuerpo: { tipo: "lista", filas },
-    nota: filas.some((f) => f.estimado) ? NOTA_ESTIMADAS : `${BOE} Confirma la fecha exacta en las bases.`,
+    nota: filas.some((f) => f.estimado) ? NOTA_ESTIMADAS : `Confirma la fecha en las bases. ${BOE}`,
     referencias,
   };
 }
@@ -162,7 +162,6 @@ function conversacionFicha(datos: Datos, ctx: Contexto): Conversacion | null {
           : `Hasta el ${diaCorto(v.plazo.cierre)}`,
       });
       filas.push({ clave: "Bases", valor: bases });
-      if (v.fecha_publicacion) filas.push({ clave: "Anuncio", valor: `BOE del ${diaCorto(v.fecha_publicacion)}` });
       const enlaces = [{ texto: "Ficha completa", href: rutaFicha(v.referencia), externo: false }];
       if (v.url_oficial) enlaces.push({ texto: "Anuncio en el BOE", href: v.url_oficial, externo: true });
       return {
@@ -175,7 +174,7 @@ function conversacionFicha(datos: Datos, ctx: Contexto): Conversacion | null {
         total: r.total,
         intro: `Hay {n} abiertas. La que cierra antes es «${v.titulo}»:`,
         cuerpo: { tipo: "ficha", datos: filas, enlaces },
-        nota: `Las bases y el temario están en ese boletín; el BOE solo publica el anuncio. ${BOE}`,
+        nota: `El BOE solo publica el anuncio: bases y temario, en ese boletín.`,
         referencias: [v.referencia],
       };
     }
@@ -202,7 +201,7 @@ function conversacionProvincia(datos: Datos, ctx: Contexto, yaMostradas: Set<str
       total: r.total,
       intro: `Hay {n} abiertas en ${lugar}. Las que cierran antes:`,
       cuerpo: { tipo: "lista", filas },
-      nota: filas.some((f) => f.estimado) ? NOTA_ESTIMADAS : `${BOE} Confirma la fecha exacta en las bases.`,
+      nota: filas.some((f) => f.estimado) ? NOTA_ESTIMADAS : `Confirma la fecha en las bases. ${BOE}`,
       referencias: elegidas.map((c) => c.referencia),
     };
   }
@@ -211,7 +210,7 @@ function conversacionProvincia(datos: Datos, ctx: Contexto, yaMostradas: Set<str
 
 /** 4. Próximos cierres en otra provincia: cuántas cierran cada día de las dos próximas semanas. */
 function conversacionCierres(datos: Datos, ctx: Contexto, usada: string | null): Conversacion | null {
-  const MAX_DIAS = 6;
+  const MAX_DIAS = 4;
   for (const lugar of [...PROVINCIAS.slice(2), ...PROVINCIAS.slice(0, 2)]) {
     if (lugar === usada) continue;
     const r = proximosCierres(datos, { dias: 14, lugar }, ctx);
@@ -226,9 +225,9 @@ function conversacionCierres(datos: Datos, ctx: Contexto, usada: string | null):
       intro: `En ${lugar} ${r.total === 1 ? "cierra {n}" : "cierran {n}"} en los próximos 14 días. Por día:`,
       cuerpo: {
         tipo: "barras",
-        barras: dias.map((d) => ({ etiqueta: diaCorto(d.fecha), valor: d.total, detalle: d.convocatorias[0] ? frase(d.convocatorias[0].titulo) : undefined })),
+        barras: dias.map((d) => ({ etiqueta: diaCorto(d.fecha), valor: d.total })),
       },
-      nota: `${resto > 0 ? `Y ${plural(resto, "día", "días")} más con cierres. ` : ""}Muchas fechas son aproximadas: presenta un día antes. ${BOE}`,
+      nota: `${resto > 0 ? `Y ${plural(resto, "día", "días")} más. ` : ""}Fechas aproximadas: presenta un día antes.`,
       referencias: [],
     };
   }

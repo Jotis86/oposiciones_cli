@@ -180,24 +180,25 @@ if (datosDemo && hilo && escribe && enviar && temas && nombre && plantillaAvatar
     hilo.replaceChildren(el("div", "msg-tu", c.pregunta), ia);
   };
 
-  // Altura fija = la de la respuesta más larga a este ancho: la ventana no salta.
-  const ajustar = () => {
-    const guardado = [...hilo.childNodes];
-    hilo.style.height = "auto";
-    let alto = 0;
-    for (const c of charlas) {
-      pintarFinal(c);
-      alto = Math.max(alto, hilo.offsetHeight);
-    }
-    hilo.replaceChildren(...guardado);
-    altoHilo = alto;
-    altoEntrada = entrada.offsetHeight;
-    hilo.style.height = `${alto}px`;
-  };
-  // Como en un chat real, la caja de escribir crece con la pregunta; el hilo encoge lo mismo
-  // para que la ventana no cambie de tamaño.
+  // Altura fija (en el CSS) con scroll dentro, como un chat: lo nuevo aparece abajo y lo de
+  // arriba se va ocultando. Si quien lo mira sube para releer, no se le baja a la fuerza.
+  let pegado = true;
+  hilo.addEventListener("scroll", () => {
+    pegado = hilo.scrollHeight - hilo.scrollTop - hilo.clientHeight < 40;
+  }, { passive: true });
+  new MutationObserver(() => {
+    if (pegado) hilo.scrollTop = hilo.scrollHeight;
+  }).observe(hilo, { childList: true, subtree: true, characterData: true });
+
+  // La caja de escribir crece con la pregunta; el hilo encoge lo mismo para que la ventana no
+  // cambie de tamaño.
   let altoHilo = 0;
   let altoEntrada = 0;
+  const medir = () => {
+    hilo.style.height = "";
+    altoHilo = hilo.offsetHeight;
+    altoEntrada = entrada.offsetHeight;
+  };
   const encajar = () => {
     hilo.style.height = `${Math.max(0, altoHilo - (entrada.offsetHeight - altoEntrada))}px`;
   };
@@ -237,6 +238,7 @@ if (datosDemo && hilo && escribe && enviar && temas && nombre && plantillaAvatar
     if (!vivo()) return;
     marcar(k);
     hilo!.replaceChildren();
+    pegado = true;
     hilo!.classList.remove("fuera");
 
     // La pregunta se escribe en la caja y se envía.
@@ -324,12 +326,12 @@ if (datosDemo && hilo && escribe && enviar && temas && nombre && plantillaAvatar
     }),
   );
 
-  ajustar();
+  medir();
   let anchoPrevio = innerWidth;
   addEventListener("resize", () => {
-    if (innerWidth !== anchoPrevio) {
+    if (innerWidth !== anchoPrevio && escribe.classList.contains("placeholder")) {
       anchoPrevio = innerWidth;
-      ajustar();
+      medir();
     }
   });
   // Empieza cuando la ventana se ve.
