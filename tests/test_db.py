@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import timedelta
 
 from oposiciones.db import Index, UserStore, refresh_states
+from oposiciones.normalize import today
 
 
 def test_rebuild_and_count(built_index: Index):
@@ -88,7 +89,7 @@ def test_audit(built_index: Index):
 
 
 def test_refresh_states():
-    base = date.today()
+    base = today()
     record = {
         "plazos": [
             {

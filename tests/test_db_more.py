@@ -1,9 +1,10 @@
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import timedelta
 from pathlib import Path
 
 from oposiciones.db import Index, UserStore, refresh_states
+from oposiciones.normalize import today
 
 
 def test_empty_index(tmp_path: Path):
@@ -46,7 +47,7 @@ def test_extra_filters(built_index: Index):
     assert total == 0
 
     rows, total = built_index.search(
-        desde=date.today().isoformat(), hasta=date.today().isoformat(), tipo="todas"
+        desde=today().isoformat(), hasta=today().isoformat(), tipo="todas"
     )
     assert total == 4
 
@@ -73,7 +74,7 @@ def test_plazos_filters(built_index: Index):
 
 
 def test_refresh_states_edges():
-    base = date.today()
+    base = today()
     no_plazos = refresh_states({"plazos": []}, base)
     assert no_plazos["estado"] == "desconocido"
     assert no_plazos["cierre"] is None
