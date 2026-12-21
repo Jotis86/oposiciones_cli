@@ -1,7 +1,7 @@
 // Datos de la portada, calculados al construir con el mismo código que usa el servidor MCP:
 // cifras del día, fechas de la ilustración y las conversaciones de ejemplo de la demo.
 import type { Convocatoria } from "./datos";
-import { buscar, proximosCierres, resumen, verConvocatoria, type Contexto, type Datos, type FiltrosBusqueda } from "./mcp/consultas";
+import { buscar, proximosCierres, verConvocatoria, type Contexto, type Datos, type FiltrosBusqueda } from "./mcp/consultas";
 import { diasEntre, fecha, frase, normalizar, numero, plural } from "./formato";
 
 export const REPO = "https://github.com/Jotis86/oposiciones_cli";
@@ -72,6 +72,8 @@ export interface Conversacion {
   intro: string;
   cuerpo: Cuerpo;
   nota: string;
+  /** Convocatorias que enseña (para no repetirlas entre ejemplos). */
+  referencias: string[];
 }
 
 const abreviar = (organismo: string) => organismo.replace(/^Ayuntamiento de /i, "Ayto. de ");
@@ -113,6 +115,7 @@ function conversacionBusqueda(datos: Datos, ctx: Contexto): Conversacion | null 
   const r = buscar(datos, { ...filtros, limite: 3 }, ctx);
   if (r.total === 0) return null;
   const filas = r.convocatorias.map(filaDe);
+  const referencias = r.convocatorias.map((c) => c.referencia);
   return {
     corto: "Administrativo en Andalucía",
     pregunta: "¿Qué oposiciones de administrativo hay abiertas en Andalucía y cuándo cierran?",
@@ -121,6 +124,7 @@ function conversacionBusqueda(datos: Datos, ctx: Contexto): Conversacion | null 
     intro: `Hay {n} ${r.total === 1 ? "abierta. Es esta:" : "abiertas. Las que cierran antes:"}`,
     cuerpo: { tipo: "lista", filas },
     nota: filas.some((f) => f.estimado) ? NOTA_ESTIMADAS : `${BOE} Confirma la fecha exacta en las bases.`,
+    referencias,
   };
 }
 
@@ -172,52 +176,75 @@ function conversacionFicha(datos: Datos, ctx: Contexto): Conversacion | null {
         intro: `Hay {n} abiertas. La que cierra antes es «${v.titulo}»:`,
         cuerpo: { tipo: "ficha", datos: filas, enlaces },
         nota: `Las bases y el temario están en ese boletín; el BOE solo publica el anuncio. ${BOE}`,
+        referencias: [v.referencia],
       };
     }
   }
   return null;
 }
 
-/** 3. Próximos cierres: cuántas cierran cada día de esta semana. */
-function conversacionCierres(datos: Datos, ctx: Contexto): Conversacion | null {
-  const r = proximosCierres(datos, { dias: 7 }, ctx);
-  if (r.total === 0) return null;
-  return {
-    corto: "Lo que cierra esta semana",
-    pregunta: "¿Qué oposiciones cierran esta semana?",
-    llamadas: [{ herramienta: "proximos_cierres", parametros: parametros({ dias: 7 }), resultado: plural(r.total, "cierre", "cierres") }],
-    total: r.total,
-    intro: `${r.total === 1 ? "Cierra {n} convocatoria" : "Cierran {n} convocatorias"} en los próximos 7 días. Por día:`,
-    cuerpo: {
-      tipo: "barras",
-      barras: r.por_dia.map((d) => ({ etiqueta: diaCorto(d.fecha), valor: d.total, detalle: d.convocatorias[0] ? frase(d.convocatorias[0].titulo) : undefined })),
-    },
-    nota: `Muchas fechas son aproximadas: presenta un día antes. ${BOE}`,
-  };
+// Provincias con muchas convocatorias (por orden). Nombres que no estén contenidos en el de su
+// comunidad: «Valencia» también encontraría toda la «Comunitat Valenciana».
+const PROVINCIAS = ["Barcelona", "Madrid", "Alicante", "Sevilla", "Zaragoza", "Málaga"];
+
+/** 3. Qué hay en una provincia: la primera de la lista con al menos 5 abiertas. */
+function conversacionProvincia(datos: Datos, ctx: Contexto, yaMostradas: Set<string>): Conversacion | null {
+  for (const lugar of PROVINCIAS) {
+    const r = buscar(datos, { lugar, limite: 10 }, ctx);
+    if (r.total < 5) continue;
+    // Sin repetir las que ya salen en otro ejemplo de la demo.
+    const elegidas = r.convocatorias.filter((c) => !yaMostradas.has(c.referencia)).slice(0, 3);
+    const filas = elegidas.map(filaDe);
+    return {
+      corto: `Abiertas en ${lugar}`,
+      pregunta: `¿Qué oposiciones hay abiertas en ${lugar}?`,
+      llamadas: [{ herramienta: "buscar_convocatorias", parametros: parametros({ lugar }), resultado: resultados(r.total) }],
+      total: r.total,
+      intro: `Hay {n} abiertas en ${lugar}. Las que cierran antes:`,
+      cuerpo: { tipo: "lista", filas },
+      nota: filas.some((f) => f.estimado) ? NOTA_ESTIMADAS : `${BOE} Confirma la fecha exacta en las bases.`,
+      referencias: elegidas.map((c) => c.referencia),
+    };
+  }
+  return null;
 }
 
-/** 4. Resumen: dónde hay más convocatorias abiertas. */
-function conversacionResumen(datos: Datos, ctx: Contexto): Conversacion | null {
-  const r = resumen(datos, "comunidad", ctx);
-  if (r.abiertas === 0) return null;
-  return {
-    corto: "Dónde hay más",
-    pregunta: "¿En qué comunidades hay más oposiciones abiertas ahora mismo?",
-    llamadas: [{ herramienta: "resumen_convocatorias", parametros: parametros({ por: "comunidad" }), resultado: plural(r.filas.length, "fila", "filas") }],
-    total: r.abiertas,
-    intro: "Hay {n} abiertas. Donde más:",
-    cuerpo: {
-      tipo: "barras",
-      barras: r.filas.slice(0, 5).map((f) => ({ etiqueta: f.nombre, valor: f.convocatorias, detalle: plural(f.plazas, "plaza", "plazas") })),
-    },
-    nota: `Las plazas solo suman donde el anuncio las indica. ${BOE}`,
-  };
+/** 4. Próximos cierres en otra provincia: cuántas cierran cada día de las dos próximas semanas. */
+function conversacionCierres(datos: Datos, ctx: Contexto, usada: string | null): Conversacion | null {
+  const MAX_DIAS = 6;
+  for (const lugar of [...PROVINCIAS.slice(2), ...PROVINCIAS.slice(0, 2)]) {
+    if (lugar === usada) continue;
+    const r = proximosCierres(datos, { dias: 14, lugar }, ctx);
+    if (r.total < 4) continue;
+    const dias = r.por_dia.slice(0, MAX_DIAS);
+    const resto = r.por_dia.length - dias.length;
+    return {
+      corto: `Cierres en ${lugar}`,
+      pregunta: `¿Qué cierra en las próximas dos semanas en ${lugar}?`,
+      llamadas: [{ herramienta: "proximos_cierres", parametros: parametros({ dias: 14, lugar }), resultado: plural(r.total, "cierre", "cierres") }],
+      total: r.total,
+      intro: `En ${lugar} ${r.total === 1 ? "cierra {n}" : "cierran {n}"} en los próximos 14 días. Por día:`,
+      cuerpo: {
+        tipo: "barras",
+        barras: dias.map((d) => ({ etiqueta: diaCorto(d.fecha), valor: d.total, detalle: d.convocatorias[0] ? frase(d.convocatorias[0].titulo) : undefined })),
+      },
+      nota: `${resto > 0 ? `Y ${plural(resto, "día", "días")} más con cierres. ` : ""}Muchas fechas son aproximadas: presenta un día antes. ${BOE}`,
+      referencias: [],
+    };
+  }
+  return null;
 }
 
-/** Conversaciones de ejemplo con los datos del día, una por herramienta del MCP. Se omiten las vacías. */
+/** Conversaciones de ejemplo con los datos del día: preguntas que hace un opositor, con datos
+ *  que el BOE trae casi siempre (puesto, lugar, plazo y boletín de las bases). Se omiten las vacías. */
 export function conversaciones(datos: Datos, hoy: string): Conversacion[] {
   const ctx: Contexto = { hoy, origen: "https://localhost", base: "/" };
-  return [conversacionBusqueda, conversacionFicha, conversacionCierres, conversacionResumen]
-    .map((f) => f(datos, ctx))
-    .filter((c): c is Conversacion => c !== null);
+  const busqueda = conversacionBusqueda(datos, ctx);
+  const ficha = conversacionFicha(datos, ctx);
+  const mostradas = new Set([...(busqueda?.referencias ?? []), ...(ficha?.referencias ?? [])]);
+  const provincia = conversacionProvincia(datos, ctx, mostradas);
+  const usada = provincia ? provincia.corto.replace("Abiertas en ", "") : null;
+  return [busqueda, ficha, provincia, conversacionCierres(datos, ctx, usada)].filter(
+    (c): c is Conversacion => c !== null,
+  );
 }

@@ -149,7 +149,7 @@ if (datosDemo && hilo && escribe && enviar && temas && nombre && plantillaAvatar
       });
       return { caja: dl, filas, despues: [p] };
     }
-    const ul = el("ul", "barras");
+    const ul = el("ul", cu.barras.every((b) => b.etiqueta.length <= 6) ? "barras cortas" : "barras");
     const max = Math.max(...cu.barras.map((b) => b.valor), 1);
     return {
       caja: ul,

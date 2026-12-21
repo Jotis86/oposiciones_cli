@@ -118,6 +118,8 @@ code.s { font: 13.5px var(--mono); background: var(--surface-2); padding: 2px 6p
   display: grid; grid-template-columns: 172px 1fr 36px; align-items: center; column-gap: 12px; row-gap: 2px;
   padding: 7px 0; border-top: 1px dashed var(--line); animation: sube 0.35s var(--ease);
 }
+/* Etiquetas cortas (fechas): columna estrecha, también en móvil. */
+.msg-ia ul.barras.cortas li { grid-template-columns: 64px 1fr 36px; }
 .msg-ia ul.barras .etq { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .msg-ia ul.barras .pista { height: 10px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
 .msg-ia ul.barras .relleno { display: block; height: 100%; border-radius: 999px; background: var(--naranja); transform-origin: left; animation: crece 0.7s var(--ease); }
@@ -166,6 +168,9 @@ code.s { font: 13.5px var(--mono); background: var(--surface-2); padding: 2px 6p
   .msg-ia ul.barras li { grid-template-columns: 1fr 32px; column-gap: 8px; }
   .msg-ia ul.barras .etq { grid-column: 1 / -1; }
   .msg-ia ul.barras small { grid-column: 1 / -1; }
+  .msg-ia ul.barras.cortas li { grid-template-columns: 56px 1fr 32px; }
+  .msg-ia ul.barras.cortas .etq { grid-column: auto; }
+  .msg-ia ul.barras.cortas small { grid-column: 2 / -1; }
   .msg-ia dl.ficha > div { grid-template-columns: 72px 1fr; gap: 8px; }
   .msg-ia { grid-template-columns: 24px minmax(0, 1fr); gap: 10px; }
   .msg-ia .avatar { width: 24px; height: 24px; }

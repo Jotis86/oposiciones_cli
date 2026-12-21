@@ -51,7 +51,7 @@ const max = c.cuerpo.tipo === "barras" ? Math.max(...c.cuerpo.barras.map((b) => 
 }
 {
   c.cuerpo.tipo === "barras" && (
-    <ul class="barras">
+    <ul class={c.cuerpo.barras.every((b) => b.etiqueta.length <= 6) ? "barras cortas" : "barras"}>
       {c.cuerpo.barras.map((b) => (
         <li>
           <span class="etq">{b.etiqueta}</span>
