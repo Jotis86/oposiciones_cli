@@ -7,6 +7,7 @@ import pytest
 
 from oposiciones import config
 from oposiciones.db import Index, UserStore, refresh_states
+from oposiciones.normalize import today
 from oposiciones.providers import pag
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -24,7 +25,7 @@ def sample_records(sample_xml: bytes) -> list[dict]:
 
 @pytest.fixture
 def records_today(sample_records: list[dict]) -> list[dict]:
-    base = date.today()
+    base = today()
 
     def set_plazo(record: dict, start: int, end: int, second: tuple[int, int] | None = None):
         plazos = [

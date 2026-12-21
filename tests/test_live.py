@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import os
-from datetime import date
 
 import pytest
 
 from oposiciones.cache import Cache
 from oposiciones.http import Fetcher
+from oposiciones.normalize import today
 from oposiciones.providers import boe, pag
 
 pytestmark = pytest.mark.live
@@ -34,7 +34,7 @@ def test_pag_export(tmp_path):
 def test_boe_sumario(tmp_path):
     fetcher = Fetcher(Cache(tmp_path), pacing=0)
     try:
-        fetched = boe.fetch_sumario(fetcher, date.today())
+        fetched = boe.fetch_sumario(fetcher, today())
         payload = boe.parse_sumario(fetched.body)
         assert payload["status"]["code"] == "200"
         assert isinstance(boe.items(payload), list)

@@ -1,4 +1,6 @@
-# Web de oposiciones-cli
+# Web y MCP de OpositAI
+
+Pública en <https://opositai-app.vercel.app>.
 
 Web (Astro) que pinta los JSON de `oposiciones exportar` y ofrece un servidor MCP remoto en
 `/mcp`. Aquí no hay parsers ni reglas: plazos, grupos y requisitos los calcula el CLI.
@@ -54,20 +56,25 @@ la función al construir, así que van siempre a la par.
 
 | Herramienta | Qué hace |
 | --- | --- |
-| `buscar_convocatorias` | Busca por texto, lugar (comunidad, provincia o municipio), grupo, administración, fecha de cierre o plazas mínimas |
-| `ver_convocatoria` | Detalle de una convocatoria por su referencia del BOE |
-| `proximos_cierres` | Lo que cierra en los próximos días, agrupado por fecha |
-| `resumen_convocatorias` | Cifras por comunidad, provincia, grupo o administración |
+| `buscar_convocatorias` | Busca por texto, lugar (comunidad, provincia o municipio), grupo, turno, administración, fecha de cierre o de publicación, plazo reabierto o plazas mínimas |
+| `ver_convocatoria` | Detalle de una convocatoria por su referencia del BOE: plazos, plazas por turno, tasa, temario y dónde están las bases |
+| `proximos_cierres` | Lo que cierra en los próximos días, agrupado por fecha; admite lugar, grupo y turno |
+| `resumen_convocatorias` | Convocatorias y plazas (total, turno libre y promoción interna) por comunidad, provincia, grupo o administración |
 
 Cada respuesta lleva la cita «Basado en datos de la Agencia Estatal Boletín Oficial del Estado»
 con su enlace, y las fechas estimadas incluyen `presentar_antes_de` (un día de margen; si ya no
-queda, es `null` y `aviso` lo explica). Al filtrar por `grupo`, `sin_grupo` dice cuántas convocatorias cumplen el resto
-de filtros sin grupo conocido; `incluir_sin_grupo: true` las añade; `sin_grupo.personal_laboral` son las que no tienen grupo por ser laborales.
-`plazo_reabierto: true` da solo las que el BOE reabrió, y con varios grupos la tasa va en `por_grupo`.
-`turno` (libre, interna o discapacidad) filtra por plazas de ese turno y `turno_sin_dato` dice cuáles no lo aclaran;
-`publicada_desde` da las publicadas desde una fecha. GET y
-DELETE responden 405: en modo sin sesión no hay flujo que abrir ni sesión que cerrar. La portada
-(sección «Conéctalo») explica cómo conectarlo.
+queda, es `null` y `aviso` lo explica). GET y DELETE responden 405: en modo sin sesión no hay flujo que
+abrir ni sesión que cerrar.
+
+Los filtros no esconden lo que no se sabe:
+
+- `grupo`: `sin_grupo` dice cuántas cumplen el resto de filtros sin grupo conocido (y cuántas son de
+  personal laboral, que no tiene); `incluir_sin_grupo: true` las añade.
+- `turno` (libre, interna o discapacidad): `turno_sin_dato` dice cuáles no lo aclaran.
+- `publicada_desde`: las publicadas en el BOE desde una fecha.
+- `plazo_reabierto: true`: solo las que el BOE reabrió.
+
+En las convocatorias del Estado con varios grupos, la tasa va en `por_grupo`.
 
 Si el BOE corrigió una convocatoria o reabrió su plazo, `aviso_boe` lo cuenta y la ficha enlaza la
 corrección. Un lugar se entiende como provincia o comunidad («León» no es «Castilla y León»;
