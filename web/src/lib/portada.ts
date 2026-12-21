@@ -157,7 +157,7 @@ function conversacionFicha(datos: Datos, ctx: Contexto): Conversacion | null {
       filas.push({
         clave: "Plazo",
         valor: v.plazo.estimado
-          ? `Hacia el ${diaCorto(v.plazo.cierre)} (aprox.)`
+          ? `${diaCorto(v.plazo.cierre)} aprox. · presenta antes del ${diaCorto(v.plazo.presentar_antes_de ?? v.plazo.cierre)}`
           : `Hasta el ${diaCorto(v.plazo.cierre)}`,
       });
       filas.push({ clave: "Bases", valor: bases });
@@ -214,12 +214,13 @@ function conversacionCierres(datos: Datos, ctx: Contexto, usada: string | null):
     if (r.total < 4) continue;
     const dias = r.por_dia.slice(0, MAX_DIAS);
     const resto = r.por_dia.length - dias.length;
+    const aprox = dias.some((d) => d.convocatorias.some((c) => c.plazo?.estimado));
     return {
       corto: `Cierres en ${lugar}`,
       pregunta: `¿Qué cierra en ${lugar} estas dos semanas?`,
       llamadas: [{ herramienta: "proximos_cierres", parametros: parametros({ dias: 14, lugar }), resultado: plural(r.total, "cierre", "cierres") }],
       total: r.total,
-      intro: `En ${lugar} ${r.total === 1 ? "cierra {n}" : "cierran {n}"} en 14 días. ${resto > 0 ? "Los primeros días:" : "Por día:"}`,
+      intro: `En ${lugar} ${r.total === 1 ? "cierra {n}" : "cierran {n}"} en 14 días${aprox ? " (fechas aprox.)" : ""}. ${resto > 0 ? "Los primeros días:" : "Por día:"}`,
       cuerpo: {
         tipo: "barras",
         barras: dias.map((d) => ({ etiqueta: diaCorto(d.fecha), valor: d.total })),

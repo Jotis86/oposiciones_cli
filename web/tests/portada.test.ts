@@ -72,7 +72,7 @@ describe("portada", () => {
     expect(ficha.intro).toBe("Hay {n} abiertas. La que cierra antes es «Agente de Policía Local»:");
     expect(ficha.cuerpo.tipo === "ficha" && ficha.cuerpo.datos).toEqual([
       { clave: "Qué", valor: "3 plazas · Ayto. de Vic (Barcelona)" },
-      { clave: "Plazo", valor: "Hacia el 21 dic (aprox.)" },
+      { clave: "Plazo", valor: "21 dic aprox. · presenta antes del 20 dic" },
       { clave: "Bases", valor: "Butlletí Oficial de la Província de Barcelona" },
     ]);
     expect(ficha.cuerpo.tipo === "ficha" && ficha.cuerpo.enlaces.map((e) => e.href)).toEqual(["convocatoria/B0/", "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-1"]);
@@ -85,7 +85,7 @@ describe("portada", () => {
     // Cierres en otra provincia: los próximos 14 días, por día.
     expect(cierres.llamadas[0].parametros).toBe('dias: 14, lugar: "Alicante"');
     expect(cierres.pregunta).toBe("¿Qué cierra en Alicante estas dos semanas?");
-    expect(cierres.intro).toBe("En Alicante cierran {n} en 14 días. Por día:");
+    expect(cierres.intro).toBe("En Alicante cierran {n} en 14 días (fechas aprox.). Por día:");
     expect(cierres.cuerpo.tipo === "barras" && cierres.cuerpo.barras).toEqual([{ etiqueta: "23 dic", valor: 2 }, { etiqueta: "2 ene", valor: 2 }]);
   });
 

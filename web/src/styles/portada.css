@@ -22,12 +22,12 @@
 .cifras > div + div { border-left: 1px solid var(--line); }
 .cifras b { display: block; font: 700 clamp(30px, 5vw, 44px)/1 var(--display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .cifras span { font-size: 14px; color: var(--muted); }
-.demo-nota { margin: 12px 0 0; font-size: 13px; color: var(--muted); }
 .p-fecha { text-align: center; font-size: 13px; color: var(--muted); margin: 12px 0 0; }
 
 .portada section { padding-top: 96px; scroll-margin-top: 16px; }
 .portada h2 { font: 700 32px/1.1 var(--display); letter-spacing: -0.025em; margin: 0 0 8px; }
 .portada .intro { color: var(--muted); margin: 0 0 24px; }
+.portada h2 + .ventana { margin-top: 24px; }
 
 /* Conéctalo */
 .conecta { border: 1.5px solid var(--ink); border-radius: 18px; padding: 24px; box-shadow: 6px 6px 0 var(--naranja); }
