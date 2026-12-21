@@ -1,0 +1,66 @@
+---
+// Respuesta de una conversación de la demo, ya completa (estado inicial y sin JavaScript).
+// src/lib/portada-cliente.ts pinta lo mismo en el navegador mientras anima.
+import type { Conversacion } from "../lib/portada";
+import { numero, url } from "../lib/formato";
+
+interface Props {
+  c: Conversacion;
+}
+const { c } = Astro.props;
+const [antes, despues] = c.intro.split("{n}");
+const max = c.cuerpo.tipo === "barras" ? Math.max(...c.cuerpo.barras.map((b) => b.valor), 1) : 1;
+---
+
+{
+  c.llamadas.map((l) => (
+    <details class="herramienta">
+      <summary><span class="hecho">✓</span><span class="txt">OpositAI › <code>{l.herramienta}</code> · {l.resultado}</span></summary>
+      <code class="params">{l.parametros}</code>
+    </details>
+  ))
+}
+<p>{antes}{despues !== undefined && <b>{numero(c.total)}</b>}{despues}</p>
+{
+  c.cuerpo.tipo === "lista" && (
+    <ol>
+      {c.cuerpo.filas.map((f) => (
+        <li>
+          <span class="dia">{f.dia}{f.estimado && <small>aprox.</small>}</span>
+          <div><a href={url(f.ruta)}>{f.titulo}</a><small>{f.detalle}</small></div>
+        </li>
+      ))}
+    </ol>
+  )
+}
+{
+  c.cuerpo.tipo === "ficha" && (
+    <>
+      <dl class="ficha">
+        {c.cuerpo.datos.map((d) => (
+          <div><dt>{d.clave}</dt><dd>{d.valor}</dd></div>
+        ))}
+      </dl>
+      <p class="enlaces">
+        {c.cuerpo.enlaces.map((e) => (
+          <a href={e.externo ? e.href : url(e.href)} rel={e.externo ? "noopener" : undefined}>{e.texto}{e.externo ? " ↗" : " →"}</a>
+        ))}
+      </p>
+    </>
+  )
+}
+{
+  c.cuerpo.tipo === "barras" && (
+    <ul class={c.cuerpo.barras.every((b) => b.etiqueta.length <= 6) ? "barras cortas" : "barras"}>
+      {c.cuerpo.barras.map((b) => (
+        <li>
+          <span class="etq">{b.etiqueta}</span>
+          <span class="pista"><span class="relleno" style={`width:${((b.valor / max) * 100).toFixed(1)}%`} /></span>
+          <b>{numero(b.valor)}</b>
+          {b.detalle && <small>{b.detalle}</small>}
+        </li>
+      ))}
+    </ul>
+  )
+}
+<p class="nota">{c.nota}</p>

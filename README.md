@@ -340,10 +340,10 @@ oposiciones exportar --out web-data --requisitos  # + lo que extrae `analizar` e
 oposiciones exportar --out web-data --solo-boe     # solo datos del BOE (lo que publica la web)
 ```
 
-La web está en [`web/`](web/README.md) (Astro, desplegada en Vercel): portada con buscador y
-mapa por comunidades, listado con filtros, una ficha por convocatoria, calendario mensual de
-cierres (con exportación a `.ics`), panel de datos, guardadas en el navegador y un servidor MCP
-remoto en `/mcp`. Se actualiza cada mañana con `.github/workflows/web.yml`.
+La web está en [`web/`](web/README.md) (Astro, desplegada en Vercel): una sola página que
+explica el proyecto, enseña respuestas reales del servidor MCP y da su dirección para
+conectarlo, más una ficha por convocatoria (a la que enlaza el MCP) y el servidor MCP remoto en
+`/mcp`. Se actualiza cada mañana con `.github/workflows/web.yml`.
 
 `--solo-boe` publica solo datos del BOE, que tiene licencia de reutilización clara (el PAG no
 concede licencia expresa). Las fichas del PAG con anuncio en el BOE se rehacen desde ese anuncio
@@ -359,7 +359,7 @@ entonces la ficha dice dónde están las bases, pero no trae la lista de requisi
 | --- | --- |
 | `meta.json` | `schema_version`, `indice_actualizado` (cuándo se descargaron las fuentes), `estados_a_fecha`, totales, `cobertura_boe`, `publicadas_por_semana` (semanas completas, sobre todo el índice), `festivos_nacionales`, aviso y atribución |
 | `convocatorias.json` | Una ficha por convocatoria: campos de `ver` más `plazos`, `plazas_detalle`, `disposiciones`, enlaces oficiales y, con `--requisitos`, `analisis` |
-| `indice.json` | Filas ligeras (`campos` + `filas`) para buscar y filtrar en el navegador |
+| `indice.json` | Filas ligeras (`campos` + `filas`) para buscar y filtrar en el navegador (la web actual no lo usa) |
 
 - `estado`, `cierre` y `dias_restantes` valen para `estados_a_fecha`. La web debe
   recalcularlos con `plazos` y la fecha del visitante si se construye menos de una vez al día.

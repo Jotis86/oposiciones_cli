@@ -1,108 +1,109 @@
 ---
 import Base from "../layouts/Base.astro";
-import Fila from "../components/Fila.astro";
-import Icono from "../components/Icono.astro";
-import Mapa from "../components/Mapa.astro";
-import { datos, vigentes, conPag } from "../lib/datos";
-import { AMBITOS, BUSQUEDAS, diasEntre, fecha, normalizar, numero, tokens, url } from "../lib/formato";
+import Escena from "../components/Escena.astro";
+import RespuestaDemo from "../components/RespuestaDemo.astro";
+import "../styles/portada.css";
+import { datos } from "../lib/datos";
+import { fecha, numero, url } from "../lib/formato";
+import { cifras, conversaciones, proximasFechas } from "../lib/portada";
 
-const { meta } = datos();
-const hoy = meta.estados_a_fecha;
-const lista = vigentes();
-const abiertas = lista.filter((c) => c.estado === "abierto");
-const plazas = abiertas.reduce((t, c) => t + (c.plazas ?? 0), 0);
+const d = datos();
+const hoy = d.meta.estados_a_fecha;
+const n = cifras(d.convocatorias, hoy);
+const fechasEscena = proximasFechas(d.convocatorias, hoy);
+const charlas = conversaciones(d, hoy);
+const primera = charlas[0];
 
-const cierranPronto = abiertas.filter((c) => c.cierre && diasEntre(hoy, c.cierre) >= 0).slice(0, 6);
-const haceSemana = (() => { const d = new Date(`${hoy}T00:00:00Z`); d.setUTCDate(d.getUTCDate() - 6); return d.toISOString().slice(0, 10); })();
-const nuevasSemana = lista.filter((c) => (c.fecha_publicacion ?? "") >= haceSemana).length;
-// "En 7 días" = de hoy a hoy + 6 (igual que en Datos).
-const nCierranSemana = abiertas.filter((c) => c.cierre && diasEntre(hoy, c.cierre) >= 0 && diasEntre(hoy, c.cierre) <= 6).length;
-const recientes = [...lista]
-  .sort((a, b) => (b.fecha_publicacion ?? "").localeCompare(a.fecha_publicacion ?? "") || (b.plazas ?? 0) - (a.plazas ?? 0))
-  .slice(0, 6);
+// Dirección del servidor MCP. Con SITE_URL (en el despliegue) sale completa al construir; si no,
+// el script de abajo la completa con el dominio desde el que se visita la página.
+const ruta = url("mcp");
+const completa = Astro.site ? new URL(ruta, Astro.site).href : ruta;
 
-const textos = lista.map((c) => normalizar([c.titulo, c.organismo, c.cuerpo, c.descripcion].filter(Boolean).join(" ")));
-const sugerencias = BUSQUEDAS.map((s) => ({
-  ...s,
-  n: textos.filter((t) => tokens(s.q).every((tk) => t.includes(tk))).length,
-}))
-  .filter((s) => s.n > 0)
-  .sort((a, b) => b.n - a.n)
-  .slice(0, 10);
-
-
-// Del nivel más bajo al más alto; cada enlace filtra por el grupo de esa titulación.
-const ESTUDIOS = [
-  { g: "SIN", texto: "Sin estudios" },
-  { g: "C2", texto: "ESO" },
-  { g: "C1", texto: "Bachillerato o FP" },
-  { g: "A2", texto: "Diplomatura o grado" },
-  { g: "A1", texto: "Licenciatura o grado" },
-].filter((e) => lista.some((c) => c.grupo_codigo === e.g));
+const asistentes = ["Claude", "ChatGPT", "Cursor", "Claude Code"];
+// La demo va cambiando de asistente en cada conversación: vale para cualquiera, sin imitar a ninguno.
+const ASISTENTES = asistentes;
+// Avatar neutro del asistente: una carita con gafas, como el opositor de la ilustración.
+const AVATAR = `<svg viewBox="0 0 28 28"><circle class="cara" cx="14" cy="14" r="13"/><circle class="gafa" cx="10" cy="14" r="3.6"/><circle class="gafa" cx="18.5" cy="14" r="3.6"/><path class="gafa" d="M13.6 14h1.3"/><circle class="pupila" cx="10.4" cy="14.4" r="1"/><circle class="pupila" cx="18.9" cy="14.4" r="1"/></svg>`;
 ---
 
-<Base title="OpositAI" seccion="inicio">
-  <div class="hero-bg">
-    <section class="hero wrap">
-      <div class="eyebrow"><span class="pulse"></span>Actualizado el {fecha(meta.indice_actualizado)}</div>
-      <h1>Encuentra tu oposición</h1>
-      <p class="lead">Las convocatorias abiertas {conPag() ? "del BOE y del PAG" : "del BOE"}, aquí y en tu asistente de IA con nuestro <a href={url("usar-con-ia/")}>MCP</a>.</p>
-      <form class="search" action={url("convocatorias/")} method="get" role="search">
-        <Icono nombre="buscar" />
-        <label class="sr-only" for="q">Qué plaza buscas</label>
-        <input id="q" name="q" type="search" placeholder="Administrativo, enfermería, Sevilla…" autocomplete="off" />
-        <button class="btn btn-primary" type="submit">Buscar</button>
-      </form>
-      <div class="hero-group">
-        <div class="hero-label">Búsquedas frecuentes</div>
-        <div class="hero-grid cols-5">
-          {sugerencias.map((s) => (
-            <a class="chip" href={url(`convocatorias/?q=${encodeURIComponent(s.q)}`)}><Icono nombre={s.icono as any} size={15} />{s.q} <span class="n">{s.n}</span></a>
-          ))}
-        </div>
+<Base
+  title="OpositAI"
+  portada
+  description="Las oposiciones abiertas del BOE, dentro de tu asistente de IA (Claude, ChatGPT, Cursor…) por MCP. Gratis, sin cuenta y de solo lectura."
+>
+  <div class="wrap portada">
+    <div class="p-hero">
+      <Escena fechas={fechasEscena} />
+      <h1>Que tu IA <span class="naranja">se empolle el BOE</span> por ti</h1>
+      <p class="sub">Pregúntale a <span class="rota" id="rota" data-nombres={JSON.stringify(asistentes)}>{asistentes[0]}</span> qué oposiciones hay abiertas. <b class="naranja">Gratis.</b></p>
+      <p class="resumen">
+        <b>OpositAI</b> lee <b class="naranja">cada mañana</b> el Boletín Oficial del Estado y saca las
+        oposiciones con el plazo abierto: puesto, plazas, lugar, fecha de cierre y <b>dónde están las
+        bases</b>. Conéctalo a tu asistente de IA y pregúntale con tus palabras: te responde con
+        el <b>enlace oficial</b>.
+      </p>
+
+      <div class="cifras">
+        <div><b data-n={n.abiertas}>{numero(n.abiertas)}</b><span>abiertas</span></div>
+        <div><b data-n={n.plazas}>{numero(n.plazas)}</b><span>plazas</span></div>
+        <div><b data-n={n.cierranSemana}>{numero(n.cierranSemana)}</b><span>cierran en 7 días</span></div>
       </div>
-      <div class="hero-group">
-        <div class="hero-label">Por estudios</div>
-        <div class="hero-grid cols-5 estudios">
-          {ESTUDIOS.map((e) => <a href={url(`convocatorias/?grupo=${e.g}`)}>{e.texto}</a>)}
-        </div>
-      </div>
-      <div class="hero-grid cols-4 kpis-4">
-        <div class="kpi-card"><span class="ico ok"><Icono nombre="maletin" /></span><div><b>{numero(abiertas.length)}</b><span>abiertas</span></div></div>
-        <div class="kpi-card"><span class="ico"><Icono nombre="personas" /></span><div><b>{numero(plazas)}</b><span>plazas</span></div></div>
-        <div class="kpi-card"><span class="ico urg"><Icono nombre="reloj" /></span><div><b>{numero(nCierranSemana)}</b><span>cierran en 7 días</span></div></div>
-        <div class="kpi-card"><span class="ico"><Icono nombre="calendario" /></span><div><b>{numero(nuevasSemana)}</b><span>publicadas en 7 días</span></div></div>
+      <p class="p-fecha">Datos del BOE del {fecha(d.meta.indice_actualizado)} · se actualizan cada mañana</p>
+    </div>
+
+    {
+      primera && (
+        <section id="demo">
+          <h2>Pregúntale lo que quieras</h2>
+          <p class="intro">Respuestas reales con los datos de hoy, calculadas con el mismo código que usa el servidor.</p>
+          <div class="ventana">
+            <div class="barra">
+              <span class="quien"><span class="avatar" aria-hidden="true"><Fragment set:html={AVATAR} /></span><b id="asistente">{ASISTENTES[0]}</b></span>
+              <span class="estado"><i /><span><span class="largo">conectado a </span>OpositAI</span></span>
+            </div>
+            <div class="hilo" id="hilo">
+              {/* Estado inicial (y sin JavaScript): la primera conversación completa. */}
+              <div class="msg-tu">{primera.pregunta}</div>
+              <div class="msg-ia">
+                <span class="avatar" aria-hidden="true"><Fragment set:html={AVATAR} /></span>
+                <div class="cuerpo"><RespuestaDemo c={primera} /></div>
+              </div>
+            </div>
+            <div class="entrada">
+              <span id="escribe" class="placeholder">Pregunta lo que quieras…</span>
+              <span class="modo" title="Siempre encendido"><i aria-hidden="true"></i><span class="largo">Modo empollón</span><span class="corto">Empollón</span></span>
+              <span class="enviar" id="enviar" aria-hidden="true">↑</span>
+            </div>
+            <template id="avatar"><Fragment set:html={AVATAR} /></template>
+          </div>
+          <div class="temas" id="temas" role="tablist" aria-label="Preguntas de ejemplo">
+            {charlas.map((c, i) => <button type="button" role="tab" aria-selected={String(i === 0)}>{c.corto}</button>)}
+          </div>
+          <script type="application/json" id="charlas" set:html={JSON.stringify({ charlas, asistentes: ASISTENTES, base: url("/") }).replace(/</g, "\\u003c")} />
+        </section>
+      )
+    }
+
+    <section id="conectar">
+      <h2>Conéctalo</h2>
+      <p class="intro">Un minuto, con el asistente que ya usas. Sin cuenta ni claves.</p>
+      <div class="conecta">
+        <div class="url"><code id="mcp-url" data-ruta={ruta}>{completa}</code><button type="button" id="copiar">Copiar</button></div>
+        <p>Añádelo como «conector» o «servidor MCP». Funciona con Claude, ChatGPT, Cursor, Claude Code, VS Code y cualquier cliente MCP.</p>
+        <details>
+          <summary>Cómo se añade en cada uno</summary>
+          <dl class="clientes">
+            <div><dt>Claude</dt><dd>Ajustes → Conectores → Añadir conector personalizado.</dd></div>
+            <div><dt>ChatGPT</dt><dd>Ajustes → Aplicaciones y conectores → Crear (puede pedir el modo desarrollador).</dd></div>
+            <div><dt>Claude Code</dt><dd><code class="s">claude mcp add --transport http oposiciones <span data-url-mcp>{completa}</span></code></dd></div>
+            <div><dt>Cursor · VS Code</dt><dd>En <code class="s">mcp.json</code>, un servidor <code class="s">http</code> con esa dirección.</dd></div>
+          </dl>
+        </details>
       </div>
     </section>
   </div>
 
-  <div class="wrap">
-    <div class="grid-2 filas">
-      <section class="section">
-        <div class="section-head">
-          <h2>Cierran pronto</h2>
-          <a href={url("calendario/")}>Calendario →</a>
-        </div>
-        <ul class="list">{cierranPronto.map((c) => <Fila c={c} etiquetas={false} />)}</ul>
-      </section>
-      <section class="section">
-        <div class="section-head">
-          <h2>Recién publicadas</h2>
-          <a href={url("convocatorias/?orden=recientes")}>Ver todas →</a>
-        </div>
-        <ul class="list">{recientes.map((c) => <Fila c={c} etiquetas={false} />)}</ul>
-      </section>
-    </div>
-    <div class="legend-inline" aria-label="Qué significa cada icono">
-      {Object.values(AMBITOS).map((a) => (
-        <span class={`legend-item ${a.clase}`}><span class="row-icon" style="width:22px;height:22px;border-radius:6px"><Icono nombre={a.icono as any} size={13} /></span>{a.corto}</span>
-      ))}
-    </div>
-
-    <section class="section">
-      <div class="section-head" id="donde"><h2>¿Dónde?</h2></div>
-      <p class="section-sub">Pasa el ratón por una comunidad para ver sus convocatorias; pulsa para ir al listado.</p>
-      <Mapa lista={abiertas} hoy={hoy} />
-    </section>
-  </div>
+  <script>
+    import "../lib/portada-cliente";
+  </script>
 </Base>

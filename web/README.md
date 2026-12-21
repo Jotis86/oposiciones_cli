@@ -3,11 +3,26 @@
 Web (Astro) que pinta los JSON de `oposiciones exportar` y ofrece un servidor MCP remoto en
 `/mcp`. Aquí no hay parsers ni reglas: plazos, grupos y requisitos los calcula el CLI.
 
+Páginas:
+
+- `/`: una sola página. Ilustración animada (`src/components/Escena.astro`, con las próximas
+  fechas de cierre), cifras del día, una demo de conversación con respuestas reales y la
+  dirección del MCP para conectarlo. La demo hace preguntas típicas de opositor (puesto y zona,
+  policía local y dónde están sus bases, qué hay en una provincia y qué cierra en otra) con datos
+  que el BOE trae casi siempre: no enseña tasa ni temario, que casi ningún anuncio incluye. Se
+  calculan al construir con las mismas funciones que usa el servidor (`src/lib/portada.ts`); el
+  navegador solo las anima (`src/lib/portada-cliente.ts`) y respeta «reducir movimiento».
+- `/convocatoria/<ref>/`: ficha de cada convocatoria. No se enlaza desde ningún menú, pero el
+  MCP y la demo enlazan a ella.
+- `/aviso-legal/`.
+- Las secciones antiguas (`/convocatorias/`, `/calendario/`, `/estadisticas/`, `/guardadas/`,
+  `/fuentes/`, `/usar-con-ia/`) son páginas de redirección a la portada (`src/pages/[antigua].astro`).
+
 ```bash
 npm install
 npm run datos        # oposiciones exportar --out web/data --requisitos --solo-boe
 npm run dev          # http://localhost:4321 (páginas y /mcp)
-npm test             # tests del MCP (vitest, sin red)
+npm test             # tests del MCP y de la portada (vitest, sin red)
 npm run build        # salida para Vercel en .vercel/output/
 ```
 
@@ -46,8 +61,8 @@ la función al construir, así que van siempre a la par.
 
 Cada respuesta lleva la cita «Basado en datos de la Agencia Estatal Boletín Oficial del Estado»
 con su enlace, y las fechas estimadas incluyen `presentar_antes_de` (un día de margen). GET y
-DELETE responden 405: en modo sin sesión no hay flujo que abrir ni sesión que cerrar. La página
-`/usar-con-ia/` explica cómo conectarlo.
+DELETE responden 405: en modo sin sesión no hay flujo que abrir ni sesión que cerrar. La portada
+(sección «Conéctalo») explica cómo conectarlo.
 
 Código: `src/lib/mcp/consultas.ts` (consultas puras), `src/lib/mcp/servidor.ts` (herramientas y
 HTTP) y `src/pages/mcp.ts` (la ruta, que Vercel ejecuta como función).
