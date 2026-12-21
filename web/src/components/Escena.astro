@@ -117,8 +117,8 @@ const hojas = fechas.slice(0, 3).map((f, i) => ({
   .rayado { opacity: 0.6; }
   .lomo { font: 600 7.5px var(--font); letter-spacing: 0.06em; fill: currentColor; }
   .fecha-hoja { font: 700 13px var(--display); fill: var(--accent-ink); }
-  .luz { fill: var(--naranja); opacity: 0.16; animation: luz 4s ease-in-out infinite; }
-  @keyframes luz { 50% { opacity: 0.24; } 52% { opacity: 0.1; } 54% { opacity: 0.22; } }
+  .luz { fill: var(--naranja); opacity: var(--luz); animation: luz 4s ease-in-out infinite; }
+  @keyframes luz { 50% { opacity: calc(var(--luz) * 1.5); } 52% { opacity: calc(var(--luz) * 0.6); } 54% { opacity: calc(var(--luz) * 1.4); } }
   .cabeza { transform-box: fill-box; transform-origin: 50% 90%; animation: cabeza 4s ease-in-out infinite; }
   @keyframes cabeza { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(4deg); } }
   .ojos { transform-box: fill-box; transform-origin: center; animation: parpado 5s infinite; }

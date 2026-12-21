@@ -28,16 +28,36 @@ const { meta } = datos();
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f0f0f" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href={url("favicon.svg")} type="image/svg+xml" />
+    <script is:inline>
+      // Modo elegido con el flexo (antes de pintar, para que no parpadee). Sin elección, el del sistema.
+      try {
+        const t = localStorage.getItem("tema");
+        if (t === "claro" || t === "oscuro") document.documentElement.dataset.theme = t === "oscuro" ? "dark" : "light";
+      } catch {}
+    </script>
   </head>
   <body>
     <header class="topbar">
       <div class="wrap">
         <a class="logo" href={url("/")}><span class="logo-punto" aria-hidden="true"></span>OpositAI</a>
-        <nav class="nav" aria-label="Secciones">
-          <a class="solo-ancho" href={portada ? "#demo" : url("/#demo")}>Ejemplos</a>
-          <a href={portada ? "#conectar" : url("/#conectar")}>Conectar</a>
-          <a href={REPO} rel="noopener">GitHub</a>
-        </nav>
+        <button class="flexo" type="button" id="tema" aria-pressed="false" aria-label="Modo oscuro" title="Modo oscuro">
+          <svg viewBox="0 0 40 40" aria-hidden="true">
+            <defs>
+              <linearGradient id="haz" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#ff5a00" stop-opacity="0.95" />
+                <stop offset="1" stop-color="#ff5a00" stop-opacity="0" />
+              </linearGradient>
+            </defs>
+            <path class="luz" d="M33 13 L40 38 L20 38 L26 19 Z" fill="url(#haz)" />
+            <ellipse class="trazo pantalla" cx="10" cy="36" rx="7" ry="2" />
+            <g class="brazo">
+              <path class="trazo" d="M10 34 L8 21 L20 11" />
+              <circle class="trazo pantalla" cx="8" cy="21" r="1.8" />
+              <path class="trazo pantalla" d="M18 6 L34 12 L26 20 Z" />
+              <circle class="bombilla" cx="29.5" cy="16.5" r="2.2" />
+            </g>
+          </svg>
+        </button>
       </div>
     </header>
 
@@ -59,6 +79,28 @@ const { meta } = datos();
       </div>
     </footer>
 
+    <script>
+      // Flexo: encendido = modo oscuro. La elección se guarda solo en este navegador.
+      const raiz = document.documentElement;
+      const flexo = document.getElementById("tema") as HTMLButtonElement;
+      const oscuroSistema = matchMedia("(prefers-color-scheme: dark)");
+      const esOscuro = () => raiz.dataset.theme ? raiz.dataset.theme === "dark" : oscuroSistema.matches;
+      const pintar = () => {
+        const oscuro = esOscuro();
+        flexo.setAttribute("aria-pressed", String(oscuro));
+        const texto = oscuro ? "Modo claro" : "Modo oscuro";
+        flexo.setAttribute("aria-label", texto);
+        flexo.title = texto;
+      };
+      flexo.addEventListener("click", () => {
+        const oscuro = !esOscuro();
+        raiz.dataset.theme = oscuro ? "dark" : "light";
+        try { localStorage.setItem("tema", oscuro ? "oscuro" : "claro"); } catch { /* sin almacenamiento */ }
+        pintar();
+      });
+      oscuroSistema.addEventListener("change", pintar);
+      pintar();
+    </script>
     <script>
       // Los plazos se recalculan con la fecha del visitante: la web se construye una vez al día.
       const hoy = new Date();
