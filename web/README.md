@@ -62,7 +62,8 @@ la función al construir, así que van siempre a la par.
 Cada respuesta lleva la cita «Basado en datos de la Agencia Estatal Boletín Oficial del Estado»
 con su enlace, y las fechas estimadas incluyen `presentar_antes_de` (un día de margen; si ya no
 queda, es `null` y `aviso` lo explica). Al filtrar por `grupo`, `sin_grupo` dice cuántas convocatorias cumplen el resto
-de filtros sin grupo conocido; `incluir_sin_grupo: true` las añade; `sin_grupo.personal_laboral` son las que no tienen grupo por ser laborales. GET y
+de filtros sin grupo conocido; `incluir_sin_grupo: true` las añade; `sin_grupo.personal_laboral` son las que no tienen grupo por ser laborales.
+`plazo_reabierto: true` da solo las que el BOE reabrió, y con varios grupos la tasa va en `por_grupo`. GET y
 DELETE responden 405: en modo sin sesión no hay flujo que abrir ni sesión que cerrar. La portada
 (sección «Conéctalo») explica cómo conectarlo.
 

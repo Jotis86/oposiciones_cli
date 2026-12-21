@@ -120,8 +120,9 @@ export function resumenConvocatoria(c: Convocatoria, ctx: Contexto) {
     administracion: ambito(c.ambito),
     grupo: grupoDe(c),
     personal_laboral: c.laboral
-      ? "No tiene grupo A1-C2 (es de los funcionarios): lo clasifica su convenio. La titulación está en las bases."
+      ? "Todas las plazas de esta convocatoria son de personal laboral; ninguna es de funcionario. No tienen grupo A1-C2: las clasifica su convenio. La titulación está en las bases."
       : undefined,
+    servicio: c.servicios?.length ? c.servicios : undefined,
     plazas: c.plazas,
     plazas_por_turno: porTurno(c),
     acceso: c.via ?? undefined,
@@ -223,6 +224,7 @@ export interface FiltrosBusqueda {
   grupo?: Grupo;
   incluir_sin_grupo?: boolean;
   incluir_estatales?: boolean;
+  plazo_reabierto?: boolean;
   administracion?: (typeof AMBITOS_MCP)[number];
   cierra_antes_de?: string;
   plazas_minimas?: number;
@@ -232,7 +234,7 @@ export interface FiltrosBusqueda {
 
 /** Sin resultados: qué filtro sobra, para no concluir que no hay nada. */
 function sugerencia(datos: Datos, f: FiltrosBusqueda, ctx: Contexto): string | undefined {
-  const filtros = (["lugar", "grupo", "administracion", "cierra_antes_de", "plazas_minimas"] as const).filter((k) => f[k] != null);
+  const filtros = (["lugar", "grupo", "administracion", "cierra_antes_de", "plazas_minimas", "plazo_reabierto"] as const).filter((k) => f[k] != null);
   const pistas = filtros.flatMap((k) => {
     const n = buscar(datos, { ...f, [k]: undefined }, ctx).total;
     return n ? [`sin «${k}» hay ${n}`] : [];
@@ -246,6 +248,7 @@ export function buscar(datos: Datos, f: FiltrosBusqueda, ctx: Contexto) {
   const sitio = consultaLugar(f.lugar, datos.meta.lugares);
   const cumple = (c: Convocatoria) =>
     texto.coincide(c) &&
+    (!f.plazo_reabierto || c.plazo_reabierto === true) &&
     (!f.administracion || c.ambito === AMBITO_CLAVE[f.administracion]) &&
     (f.plazas_minimas == null || (c.plazas ?? 0) >= f.plazas_minimas);
   const enTodas = vigentes(datos, ctx).filter(
@@ -299,7 +302,9 @@ export function verConvocatoria(datos: Datos, referencia: string, ctx: Contexto)
       aviso_titulacion: (c.grupos?.length ?? 0) > 1
         ? `Convoca plazas de varios grupos (${c.grupos!.join(", ")}): esa titulación puede ser solo la de uno de ellos.`
         : undefined,
-      tasa_examen_euros: conValor(a?.tasa),
+      tasa_examen_euros: a?.tasa?.por_grupo
+        ? { valor: null, por_grupo: a.tasa.por_grupo, nota: "Depende del grupo de la plaza: da la del grupo que interese al usuario." }
+        : conValor(a?.tasa),
       temario: a?.temario && (a.temario.temas || a.temario.rango)
         ? { temas: a.temario.temas, rango: a.temario.rango, bloques: a.temario.bloques }
         : null,
@@ -375,13 +380,14 @@ export function resumen(datos: Datos, por: (typeof AGRUPACIONES_MCP)[number], ct
     const g = grupoDe(c);
     return g?.codigo ? `${g.codigo} (${g.titulacion_minima})` : g?.varios ? "Varios grupos o solo se conoce el de algunas plazas" : c.laboral ? "Personal laboral (sin grupo de funcionario)" : "Sin dato";
   };
-  const filas = new Map<string, { convocatorias: number; plazas: number; plazas_turno_libre: number }>();
+  const filas = new Map<string, { convocatorias: number; plazas: number; plazas_turno_libre: number; plazas_promocion_interna: number }>();
   for (const c of lista) {
     const k = clave(c);
-    const f = filas.get(k) ?? { convocatorias: 0, plazas: 0, plazas_turno_libre: 0 };
+    const f = filas.get(k) ?? { convocatorias: 0, plazas: 0, plazas_turno_libre: 0, plazas_promocion_interna: 0 };
     f.convocatorias += 1;
     f.plazas += c.plazas ?? 0;
     f.plazas_turno_libre += c.plazas_detalle?.libres ?? 0;
+    f.plazas_promocion_interna += c.plazas_detalle?.internas ?? 0;
     filas.set(k, f);
   }
   return {
@@ -391,11 +397,12 @@ export function resumen(datos: Datos, por: (typeof AGRUPACIONES_MCP)[number], ct
     sin_fecha_de_cierre: dudosas || undefined,
     plazas: lista.reduce((t, c) => t + (c.plazas ?? 0), 0),
     plazas_turno_libre: lista.reduce((t, c) => t + (c.plazas_detalle?.libres ?? 0), 0),
+    plazas_promocion_interna: lista.reduce((t, c) => t + (c.plazas_detalle?.internas ?? 0), 0),
     por,
     filas: [...filas.entries()]
       .map(([nombre, v]) => ({ nombre, ...v }))
       .sort((a, b) => b.convocatorias - a.convocatorias || b.plazas - a.plazas),
-    nota: "«total» y las filas incluyen las que abren pronto. Las plazas solo suman donde el anuncio las indica, y «plazas_turno_libre», donde además dice el turno (las reservadas a discapacidad van aparte).",
+    nota: "«total» y las filas incluyen las que abren pronto, pero no las de «sin_fecha_de_cierre», que van aparte. Las plazas solo suman donde el anuncio las indica, y «plazas_turno_libre» y «plazas_promocion_interna», donde además dice el turno (las reservadas a discapacidad van aparte).",
     fuente: fuente(datos.meta),
   };
 }

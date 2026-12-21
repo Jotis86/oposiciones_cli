@@ -164,7 +164,8 @@ Cada convocatoria lleva `grupo_origen`: `PAG` (lo declara el PAG), `anuncio` (lo
 del BOE), `subescala` (deducido de la subescala, ver abajo), `ley` (lo fija la ley autonómica: Policía Local y
 bomberos), `tasa` (deducido de la tasa de examen del Estado), `promocion` (del grupo que se exige para
 la promoción interna) o `null` (no se sabe). `laboral: true` indica que todas las plazas son de personal
-laboral: no tienen grupo A1-C2, las clasifica su convenio.
+laboral: no tienen grupo A1-C2, las clasifica su convenio. `servicios` dice si es de Policía Local o de
+bomberos (hay anuncios que solo ponen «Cabo») y `plazo_reabierto: true`, que el BOE abrió un plazo nuevo.
 
 ## Ejemplos de JSON
 

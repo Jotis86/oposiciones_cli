@@ -43,9 +43,16 @@ const extras = (
 ).filter(([, v]) => v && v !== oficial) as [string, string][];
 const disposiciones = c.disposiciones.filter((d) => d.mas_informacion);
 
-const tasa =
-  typeof a?.tasa?.valor === "number"
-    ? `${(a.tasa.valor as number).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`
+const euros = (n: number) => `${n.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+const tasa = a?.tasa?.por_grupo
+  ? a.tasa.por_grupo
+      .map((t) => {
+        const importes = [t.libre != null && euros(t.libre), t.interna != null && `${euros(t.interna)} en promoción interna`];
+        return `${GRUPOS[t.grupo]?.corto ?? t.grupo}: ${importes.filter(Boolean).join(", ")}`;
+      })
+      .join(" · ")
+  : typeof a?.tasa?.valor === "number"
+    ? euros(a.tasa.valor)
     : null;
 // Quita la puntuación suelta del final que a veces trae la fuente ("equivalente,").
 const limpio = (t: string | null | undefined) => (t ? t.trim().replace(/[\s,;:]+$/, "") : null);

@@ -34,6 +34,10 @@ export interface Convocatoria {
   grupo_incompleto?: boolean;
   /** Personal laboral: no tiene grupo A1-C2, lo clasifica su convenio. */
   laboral?: boolean;
+  /** Policía Local o bomberos: el título a veces solo dice «Cabo». */
+  servicios?: string[];
+  /** El BOE abrió un plazo nuevo después de la convocatoria original. */
+  plazo_reabierto?: boolean;
   grupo: string | null;
   cuerpo: string | null;
   seleccion: string | null;
@@ -76,7 +80,8 @@ export interface Dato {
 
 export interface Analisis {
   titulacion: Dato | null;
-  tasa: Dato | null;
+  /** Con plazas de varios grupos, `valor` es null y `por_grupo` da la de cada uno. */
+  tasa: (Dato & { por_grupo?: { grupo: string; libre: number | null; interna: number | null }[] }) | null;
   requisitos: string[];
   pruebas: string[];
   plazas: Dato | null;

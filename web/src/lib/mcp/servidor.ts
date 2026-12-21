@@ -59,6 +59,7 @@ export function crearServidor(datos: Datos, ctx: Contexto): McpServer {
         grupo: z.enum(GRUPOS_MCP).optional().describe("Grupo de titulación: SIN (sin titulación), C2 (ESO), C1 (Bachillerato o FP), B (Técnico Superior), A2 y A1 (grado universitario)"),
         incluir_estatales: z.boolean().optional().describe("Con «lugar»: añade las convocatorias estatales, para toda España (por defecto no; «estatales.total» dice cuántas son)"),
         incluir_sin_grupo: z.boolean().optional().describe("Con «grupo»: añade las convocatorias cuyo grupo no se conoce (por defecto no; «sin_grupo.total» dice cuántas son)"),
+        plazo_reabierto: z.boolean().optional().describe("true: solo las que el BOE reabrió después, por una corrección o una rectificación de las bases («aviso_boe» lo explica)"),
         administracion: z.enum(AMBITOS_MCP).optional().describe("Tipo de administración que convoca"),
         cierra_antes_de: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("Solo las que cierran en esta fecha o antes (AAAA-MM-DD)"),
         plazas_minimas: z.number().int().min(1).optional().describe("Mínimo de plazas convocadas"),
@@ -116,7 +117,7 @@ export function crearServidor(datos: Datos, ctx: Contexto): McpServer {
     "resumen_convocatorias",
     {
       title: "Resumen de convocatorias abiertas",
-      description: "Cuántas convocatorias abiertas (o que abren pronto) y plazas hay, en total y de turno libre, agrupadas por comunidad, provincia, grupo de titulación o tipo de administración.",
+      description: "Cuántas convocatorias abiertas (o que abren pronto) y plazas hay, en total, de turno libre y de promoción interna, agrupadas por comunidad, provincia, grupo de titulación o tipo de administración.",
       inputSchema: {
         por: z.enum(AGRUPACIONES_MCP).optional().describe("Cómo agrupar (por defecto, comunidad)"),
       },

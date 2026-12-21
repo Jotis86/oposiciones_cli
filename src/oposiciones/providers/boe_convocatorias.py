@@ -246,6 +246,19 @@ def grupo_por_subescala(
     }
 
 
+def _servicios(texto: str, puesto: str = "") -> list[str]:
+    """Policía Local o bomberos, si alguna plaza lo es: el título puede decir solo "Cabo"."""
+    plazas = [
+        (clean_text(m.group(2)), p) for p in texto.split("\n\n") if (m := _CATEGORIA.match(p))
+    ] or [(puesto, texto)]
+    encontrados = [
+        grupos.servicio(nombre, clase)
+        for nombre, plaza in plazas
+        for clase in ([m.group(3) for m in _SUBESCALA.finditer(plaza)] or [None])
+    ]
+    return list(dict.fromkeys(s for s in encontrados if s))
+
+
 def solo_laboral(texto: str, titulo: str) -> bool:
     """Todas las plazas son de personal laboral: no tienen grupo A1-C2, que es de los
     funcionarios (EBEP, arts. 76 y 77); las clasifica su convenio."""
@@ -1075,6 +1088,7 @@ def registro(item: dict[str, Any], documento: dict[str, Any], publicado: date) -
                 ),
                 # Turnos que el PAG no distingue.
                 "turnos": {t: turnos[t] for t in ("movilidad", "reserva_militar") if t in turnos},
+                "servicios": _servicios(texto, _titulo(item, categorias, texto)),
                 "reapertura": bool(_REAPERTURA.search(texto)), **raw_grupo},
     }
     data["search_text"] = search_text(data)
@@ -1122,6 +1136,7 @@ def anotar(
                 texto, analyze_text(texto)["extraido"], publicada, correccion["boe_id"]
             )
         if plazos:
+            registro_["raw"]["plazo_reabierto"] = True
             nuevo = plazos[0]
             previos = registro_.get("plazos") or []
             if sustituir:
@@ -1189,6 +1204,9 @@ def completar_reapertura(
     if not categorias or norm(organismo) != norm(registro_["organismo"]):
         return
     puestos = _titulo({}, categorias)
+    registro_["raw"]["servicios"] = (
+        _servicios(original.get("texto") or "") or registro_["raw"].get("servicios") or []
+    )
     if len(categorias) == 1:
         registro_["titulo"] = puestos
         total = registro_["plazas"].get("convocadas")

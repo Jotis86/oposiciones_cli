@@ -153,3 +153,29 @@ describe("respuestas", () => {
     expect(proximosCierres({ meta, convocatorias: muchas }, { dias: 7, por_dia: 50 }, ctx).por_dia[0].convocatorias).toHaveLength(20);
   });
 });
+
+describe("tasa por grupo, servicio, reaperturas y personal laboral", () => {
+  const cabo = conv({ referencia: "cabo", titulo: "Cabo", organismo: "Ayuntamiento de Palencia", descripcion: "Una plaza.", servicios: ["Bomberos y extinción de incendios"], plazo_reabierto: true, plazas: 1, plazas_detalle: { convocadas: 1, libres: 0, internas: 1 } });
+  const electricidad = conv({ referencia: "elec", titulo: "Oficial/a de Electricidad", laboral: true, grupo_codigo: null, grupo: null });
+  const analisis = { titulacion: null, tasa: { valor: null, confianza: 0.8, evidencia: null, por_grupo: [{ grupo: "C2", libre: 11.66, interna: 5.83 }, { grupo: "C1", libre: 15.57, interna: 7.79 }] }, requisitos: [], pruebas: [], plazas: null, temario: null, avisos: [], fuente: { tipo: null, url: null } };
+  const estado = conv({ referencia: "age", titulo: "Cuerpos", grupo_codigo: null, grupos: ["C2", "C1"], analisis });
+  const d = { meta, convocatorias: [cabo, electricidad, estado] };
+  const de = (f: object) => buscar(d, f, ctx).convocatorias.map((c) => c.referencia);
+
+  it("encuentra a los bomberos cuyo título solo dice «Cabo»", () => {
+    expect(de({ texto: "bombero" })).toEqual(["cabo"]);
+    expect(de({ texto: "extinción de incendios" })).toEqual(["cabo"]);
+  });
+  it("electricista también es «Oficial de Electricidad»", () => expect(de({ texto: "electricista" })).toEqual(["elec"]));
+  it("filtra las que el BOE reabrió", () => {
+    expect(de({ plazo_reabierto: true })).toEqual(["cabo"]);
+    expect(buscar(d, { texto: "electricista", plazo_reabierto: true }, ctx).sugerencia).toContain("sin «plazo_reabierto» hay 1");
+  });
+  it("da la tasa de cada grupo, no la primera", () => {
+    expect(verConvocatoria(d, "age", ctx)?.requisitos.tasa_examen_euros).toMatchObject({ valor: null, por_grupo: [{ grupo: "C2" }, { grupo: "C1", libre: 15.57 }] });
+  });
+  it("dice que todas las plazas son laborales y suma la promoción interna", () => {
+    expect(verConvocatoria(d, "elec", ctx)?.personal_laboral).toContain("Todas las plazas");
+    expect(resumen(d, "comunidad", ctx).plazas_promocion_interna).toBe(1);
+  });
+});

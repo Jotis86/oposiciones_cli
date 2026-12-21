@@ -274,6 +274,10 @@ def compact(record: dict[str, Any]) -> dict[str, Any]:
         data["grupo_incompleto"] = True
     if raw.get("laboral"):
         data["laboral"] = True
+    if raw.get("servicios"):
+        data["servicios"] = raw["servicios"]
+    if raw.get("reapertura") or raw.get("plazo_reabierto"):
+        data["plazo_reabierto"] = True
     data["cierre_estimado"] = any(
         p.get("plazo_id") == PLAZO_ESTIMADO and p.get("fin") == record.get("cierre")
         for p in record.get("plazos") or []

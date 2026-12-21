@@ -8,6 +8,8 @@ import pytest
 
 from oposiciones.providers import boe_convocatorias as bc
 from oposiciones.providers import grupos
+from oposiciones.providers.pdf import analyze_text
+from oposiciones.web import analisis_publico, ficha
 
 POLICIA = "Policía Local y sus auxiliares"
 
@@ -131,3 +133,62 @@ def test_registro_estatal_por_tasa():
               "selectivo para ingreso, por el sistema general de acceso libre, en el Cuerpo de Astrónomos.")
     r = _registro(titulo, "El importe de la tasa será de 31,10 euros.", "MINISTERIO DE TRANSPORTES")
     assert (r["grupo_codigo"], r["raw"]["grupo_origen"]) == ("A1", "tasa")
+
+
+@pytest.mark.parametrize(
+    ("puesto", "clase", "esperado"),
+    [
+        ("Cabo", "Servicio de extinción de incendios", grupos.BOMBEROS),
+        ("Subinspector o Subinspectora", POLICIA, grupos.POLICIA_LOCAL),
+        ("Jefe/a de Grupo del Servicio de Extinción de Incendios", None, grupos.BOMBEROS),
+        ("Policía Local", None, grupos.POLICIA_LOCAL),
+        ("Agente cívico", POLICIA, None),
+        ("Auxiliar de movilidad", POLICIA, None),
+        ("Cabo", None, None),
+    ],
+)
+def test_servicio(puesto, clase, esperado):
+    assert grupos.servicio(puesto, clase) == esperado
+
+
+def test_registro_dice_el_servicio_y_se_puede_buscar():
+    r = _registro(LOCAL, _plaza(
+        "Cabo", "perteneciente a la escala de Administración Especial, "
+        "subescala Servicios especiales y clase Servicio de extinción de incendios"))
+    assert r["raw"]["servicios"] == [grupos.BOMBEROS]
+    assert "bomberos" in r["search_text"]
+    r["raw"]["plazo_reabierto"] = True
+    publica = ficha(r)
+    assert publica["servicios"] == [grupos.BOMBEROS] and publica["plazo_reabierto"] is True
+
+
+VARIOS_GRUPOS = (
+    "La tasa será de 11,66 euros para el sistema general de acceso libre y de 5,83 euros para el "
+    "sistema de promoción interna; familias numerosas, 5,83 euros.\n"
+    "La tasa será de 15,57 euros para el sistema general de acceso libre; familias numerosas, "
+    "7,79 euros."
+)
+
+
+@pytest.mark.parametrize(
+    ("texto", "esperado"),
+    [
+        # 7,79 es la reducida del C1, no la de promoción interna.
+        (VARIOS_GRUPOS, [("C2", 11.66, 5.83), ("C1", 15.57, None)]),
+        ("La tasa del subgrupo C2 será de 5,83 euros; familias numerosas, 2,93 euros.\n"
+         "La tasa del grupo E será de 4,66 euros.", [("SIN", None, 4.66), ("C2", None, 5.83)]),
+        ("La tasa será de 31,10 euros; familias numerosas, 15,55 euros.", []),
+    ],
+)
+def test_tasas_por_grupo(texto, esperado):
+    assert [(t["grupo"], t["libre"], t["interna"]) for t in grupos.tasas_por_grupo(texto)] == esperado
+
+
+def test_analizar_no_da_la_tasa_de_un_grupo_como_si_fuera_la_de_todos():
+    tasa = analyze_text(VARIOS_GRUPOS, {"ambito": "NACIONAL"})["extraido"]["tasa"]
+    assert tasa["valor"] is None and len(tasa["por_grupo"]) == 2
+    assert analisis_publico({"extraido": {"tasa": tasa}})["tasa"]["por_grupo"][1]["libre"] == 15.57
+    otra = "La tasa será de 12,00 euros para unas plazas y de 16,00 euros para otras."
+    estatal = {"ambito": "NACIONAL", "raw": {"grupos": ["C1", "C2"]}}
+    assert analyze_text(otra, estatal)["extraido"]["tasa"] is None
+    assert analyze_text(otra, {"ambito": "LOCAL"})["extraido"]["tasa"]["valor"] == 12.0

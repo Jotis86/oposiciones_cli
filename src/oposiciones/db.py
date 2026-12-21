@@ -1050,6 +1050,10 @@ def _marcar_origen(record: dict[str, Any]) -> dict[str, Any]:
         record["grupo_incompleto"] = True
     if raw.get("laboral"):
         record["laboral"] = True
+    if raw.get("servicios"):
+        record["servicios"] = raw["servicios"]
+    if raw.get("reapertura") or raw.get("plazo_reabierto"):
+        record["plazo_reabierto"] = True
     record["cierre_estimado"] = any(
         plazo.get("plazo_id") == PLAZO_ESTIMADO and plazo.get("fin") == record.get("cierre")
         for plazo in record.get("plazos") or []

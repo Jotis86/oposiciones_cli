@@ -8,6 +8,7 @@ Solo reglas con respaldo: la ley autonómica (Policía Local y bomberos), la ley
 from __future__ import annotations
 
 import re
+from typing import Any
 
 from ..normalize import norm
 
@@ -124,24 +125,42 @@ def _categoria(puesto: str) -> str | None:
     return next((nombre for raiz, nombre in _RAICES if primera.startswith(raiz)), None)
 
 
+POLICIA_LOCAL = "Policía Local"
+BOMBEROS = "Bomberos y extinción de incendios"
+
+
+def servicio(puesto: str, clase: str | None = None) -> str | None:
+    """Cuerpo de una plaza: hay anuncios que solo dicen "Cabo" y el resto lo da la clase."""
+    puesto, clase = norm(puesto), norm(clase)
+    if _ES_BOMBERO.search(puesto):  # también "Jefe de Grupo del Servicio de Extinción de Incendios"
+        return BOMBEROS
+    categoria = _categoria(puesto)
+    if not categoria:
+        return None
+    if "extincion de incendios" in clase:
+        return BOMBEROS
+    if _ES_POLICIA.search(puesto) or (categoria != "base" and "policia local" in clase):
+        return POLICIA_LOCAL
+    return None
+
+
 def por_ley(puesto: str, comunidad: str | None, clase: str | None = None) -> tuple[str, str] | None:
     """(grupo, norma) de una plaza de Policía Local o de bomberos.
 
     ``clase`` es la del anuncio ("Policía Local y sus auxiliares"): sirve para "Subinspector" a
     secas, pero no para un "Agente cívico" o un auxiliar, que no son del cuerpo."""
-    puesto, clase = norm(puesto), norm(clase)
+    cuerpo = servicio(puesto, clase)
+    puesto = norm(puesto)
     categoria = _categoria(puesto)
-    if not categoria or not comunidad:
+    if not cuerpo or not categoria or not comunidad:
         return None
-    if _ES_BOMBERO.search(puesto) or "extincion de incendios" in clase:
+    if cuerpo == BOMBEROS:
         norma, tabla = _BOMBEROS.get(comunidad, ("", {}))
         dos_palabras = " ".join(re.sub(r"\b[ao]\b ?", "", puesto).split()[:2])
         grupo = tabla.get(dos_palabras) or tabla.get(categoria)
-    elif _ES_POLICIA.search(puesto) or (categoria != "base" and "policia local" in clase):
+    else:
         norma, tabla = _POLICIA.get(comunidad, ("", {}))
         grupo = tabla.get(categoria)
-    else:
-        return None
     return (grupo, norma) if grupo else None
 
 
@@ -203,3 +222,30 @@ def por_tasa(texto: str, interna: bool = False) -> list[str]:
         alta = max(importes, key=lambda i: float(i.replace(",", ".")))
         return [_TASA_INTERNA[alta]] if alta in _TASA_INTERNA else []
     return list(dict.fromkeys(_TASA[i] for i in importes if i in _TASA))
+
+
+_TASA_PROMOCION = re.compile(r"\b(\d+,\d\d) euros para el sistema (?:general )?de promoción interna")
+
+
+def tasas_por_grupo(texto: str) -> list[dict[str, Any]]:
+    """Tasa de cada grupo en una convocatoria del Estado con plazas de varios; vacío si es una sola.
+
+    ``libre`` e ``interna`` son ``None`` si el anuncio no da ese importe."""
+    frases = " ".join(_FRASE_TASA.findall(texto))
+    importes = re.findall(r"\b(\d+,\d\d) euros", frases, re.IGNORECASE)
+    libres = {_TASA[i]: i for i in importes if i in _TASA}
+    # La interna de un grupo coincide con la reducida (familia numerosa) de la libre: con importes
+    # de turno libre, solo cuenta si la frase dice que es la de promoción interna.
+    de_interna = _TASA_PROMOCION.findall(frases) if libres else importes
+    internas = {_TASA_INTERNA[i]: i for i in de_interna if i in _TASA_INTERNA}
+    codigos = [g for g in ("SIN", "C2", "C1", "A2", "A1") if g in libres or g in internas]
+    if len(codigos) < 2:
+        return []
+
+    def euros(importe: str | None) -> float | None:
+        return float(importe.replace(",", ".")) if importe else None
+
+    return [
+        {"grupo": g, "libre": euros(libres.get(g)), "interna": euros(internas.get(g))}
+        for g in codigos
+    ]

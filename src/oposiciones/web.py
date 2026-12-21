@@ -171,6 +171,14 @@ def _dato(campo: Any) -> dict[str, Any] | None:
     }
 
 
+def _tasa(campo: Any) -> dict[str, Any] | None:
+    """Con plazas de varios grupos no hay un importe único: ``valor`` es ``null`` y va por grupo."""
+    if isinstance(campo, dict) and campo.get("por_grupo"):
+        return {"valor": None, "confianza": campo.get("confianza"), "evidencia": None,
+                "por_grupo": campo["por_grupo"]}
+    return _dato(campo)
+
+
 def analisis_publico(payload: dict[str, Any] | None) -> dict[str, Any] | None:
     """Lo que la web muestra de ``analizar``: datos con su evidencia y los avisos.
 
@@ -183,7 +191,7 @@ def analisis_publico(payload: dict[str, Any] | None) -> dict[str, Any] | None:
     fuente = payload.get("fuente") or {}
     return _limpiar({
         "titulacion": _dato(extraido.get("titulacion")),
-        "tasa": _dato(extraido.get("tasa")),
+        "tasa": _tasa(extraido.get("tasa")),
         "plazas": _dato(extraido.get("plazas")),
         "requisitos": list(extraido.get("requisitos") or []),
         "pruebas": list(extraido.get("pruebas") or []),
