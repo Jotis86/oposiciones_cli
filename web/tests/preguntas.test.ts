@@ -20,7 +20,7 @@ const datos: Datos = {
     en("bizkaia", "Técnico/a de Administración General", "Ayuntamiento de Getxo", "BIZKAIA", "PAÍS VASCO"),
     en("vasca", "Cuerpos de Maestras y Maestros", "Comunidad Autónoma del País Vasco", null, "PAÍS VASCO", { ambito: "AUTONÓMICO" }),
     en("girona", "Cabo en la Guardia Urbana", "Ayuntamiento de Girona", "GIRONA", "CATALUÑA"),
-    en("murcia", "Encargado/a de Montaje de Escenarios", "Ayuntamiento de Murcia", "MURCIA", "MURCIA, REGIÓN DE"),
+    en("murcia", "Arquitecto/a", "Ayuntamiento de Cartagena", "MURCIA", "MURCIA, REGIÓN DE"),
     en("palma", "Enfermero/a", "Ayuntamiento de Palma", "BALEARS (ILLES)", "BALEARS, ILLES"),
     en("age", "Cuerpos de la Administración General del Estado", "Ministerio de Función Pública", null, null, {
       ambito: "NACIONAL", cuerpo: "Cuerpo General Auxiliar de la Administración del Estado; Cuerpo General Administrativo de la Administración del Estado",
@@ -69,7 +69,7 @@ describe("puestos", () => {
     ["guardia urbana", ["girona", "leon"]],
     ["abogado", ["alicante"]],
     ["asesora jurídica", ["alicante"]],
-    ["TAG", ["bizkaia"]], // y no «Montaje», que contiene esas letras
+    ["TAG", ["bizkaia"]], // y no «Cartagena», que contiene esas letras
     ["enfermera", ["palma"]],
     ["enfermería", ["palma"]],
     ["bomberos", ["coruna"]],
