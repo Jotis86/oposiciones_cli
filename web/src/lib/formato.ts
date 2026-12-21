@@ -101,6 +101,9 @@ export const ORIGEN_GRUPO: Record<string, string> = {
   PAG: "según el PAG",
   anuncio: "según el anuncio",
   subescala: "deducido de la subescala",
+  promocion: "deducido de la promoción interna",
+  ley: "fijado por la ley autonómica",
+  tasa: "deducido de la tasa de examen",
   BOE: "según el BOE",
 };
 

@@ -75,6 +75,10 @@ o `seguir`.
   anuncio (regla fija por ley en la Administración local): dilo así, no como dato declarado.
   Si hay `grupos` (varias plazas de grupos distintos), menciónalos todos; si además
   `grupo_incompleto` es `true`, di que hay otras plazas cuyo grupo no se conoce.
+- `grupo_origen: "ley"` o `"tasa"`: el anuncio no dice el grupo, lo fija la ley autonómica (Policía Local
+  y bomberos) o se deduce de la tasa de examen. Con `laboral: true` no falta el dato: el personal
+  laboral no tiene grupo A1-C2; la titulación está en las bases.
+- En `analizar`, si `tasa.valor` es `null` y hay `tasa.por_grupo`, da la del grupo que interese al usuario.
 - Si `estado` trae `calidad_boe.alertas` o `descartes_dudosos`, díselo al usuario: puede haber
   convocatorias del BOE que no están en el índice o fichas con datos que faltan.
 - La primera vez el índice solo cubre la última semana del BOE; `estado` dice desde qué día

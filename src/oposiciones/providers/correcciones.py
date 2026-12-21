@@ -106,6 +106,27 @@ def interpretar(documento: dict[str, Any], publicado: date | None = None) -> dic
     }
 
 
+def cambios(correccion: dict[str, Any], maximo: int = 3) -> list[tuple[str, str]]:
+    """Qué cambia cada "donde dice / debe decir", sin repetir la frase entera: solo las palabras
+    distintas, con las dos anteriores para que se entienda ("del Ayuntamiento de Armilla")."""
+    salida: list[tuple[str, str]] = []
+    for dice, debe in correccion["sustituciones"]:
+        antes, ahora = dice.split(), debe.split()
+        i = 0
+        while i < min(len(antes), len(ahora)) and antes[i] == ahora[i]:
+            i += 1
+        j = 0
+        while j < min(len(antes), len(ahora)) - i and antes[-1 - j] == ahora[-1 - j]:
+            j += 1
+        i = max(i - 2, 0)
+        par = tuple(
+            " ".join(p[i : len(p) - j]).strip(" ,.;")[:160] for p in (antes, ahora)
+        )
+        if par[0] != par[1] and not any(par[0] in a and par[1] in b for a, b in salida):
+            salida.append((par[0], par[1]))
+    return salida[:maximo]
+
+
 def anulada(correcciones: list[dict[str, Any]]) -> bool:
     """El BOE dejó sin efecto la convocatoria (y no hay duda de a cuál se refiere)."""
     return any(c["sin_efecto"] and not c["dudosa"] for c in correcciones)

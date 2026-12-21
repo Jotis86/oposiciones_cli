@@ -181,7 +181,8 @@ def search_text(record: dict[str, Any]) -> str:
         "via",
         "seleccion",
     )
-    return norm(" ".join(str(record.get(field) or "") for field in fields))
+    servicios = (record.get("raw") or {}).get("servicios") or []
+    return norm(" ".join([*(str(record.get(field) or "") for field in fields), *servicios]))
 
 
 def paginate(items: list[Any], page: int, limit: int | None) -> list[Any]:

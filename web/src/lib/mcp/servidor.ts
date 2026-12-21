@@ -8,7 +8,7 @@ import {
   AGRUPACIONES_MCP,
   AMBITOS_MCP,
   GRUPOS_MCP,
-  ORDENES_MCP,
+  ORDENES_MCP, TURNOS_MCP,
   buscar,
   hoyEnEspana,
   proximosCierres,
@@ -25,10 +25,12 @@ const INSTRUCCIONES = [
   "Convocatorias de empleo público en España con el plazo de solicitud abierto, a partir de los anuncios del Boletín Oficial del Estado (BOE).",
   "Usa buscar_convocatorias para encontrar convocatorias (por puesto, lugar, titulación o administración), ver_convocatoria para el detalle de una, proximos_cierres para lo que termina pronto y resumen_convocatorias para cifras agregadas.",
   "Las fechas de cierre con «estimado: true» se calculan desde la publicación y pueden variar un día: recomienda presentar antes de «presentar_antes_de» y confirmar en las bases. Si «presentar_antes_de» es null ya no queda margen: transmite el «aviso» del plazo.",
-  "Más de la mitad de los anuncios no dicen el grupo de titulación. Si filtras por «grupo», «sin_grupo.total» indica cuántas convocatorias cumplen el resto de filtros sin grupo conocido: díselo siempre al usuario y ofrécele verlas con «incluir_sin_grupo: true».",
+  "Muchos anuncios no dicen el grupo, y el personal laboral no tiene (el grupo A1-C2 es de los funcionarios). Si filtras por «grupo», «sin_grupo.total» indica cuántas convocatorias cumplen el resto de filtros sin grupo conocido: díselo siempre al usuario y ofrécele verlas con «incluir_sin_grupo: true».",
   "No es una fuente oficial: cita siempre «Basado en datos de la Agencia Estatal Boletín Oficial del Estado» y remite a la convocatoria oficial (url_oficial) antes de que el usuario presente una solicitud.",
   "Al filtrar por «lugar» no salen las convocatorias estatales. Si la respuesta trae «estatales», dilo siempre y ofrece verlas con «incluir_estatales: true».",
   "Si una convocatoria trae «aviso_boe», el BOE la corrigió o reabrió su plazo: cuéntalo siempre, porque puede afectar solo a algunas plazas. Si no hay resultados, sigue la «sugerencia» antes de decir que no hay nada.",
+  "«plazas» es el total e incluye turnos a los que no todos pueden presentarse. Da siempre las de «plazas_por_turno.libre»; si son 0, avisa de que solo es para promoción interna, movilidad u otro turno reservado. Si no consta, dilo. Si el usuario busca a qué puede presentarse y no trabaja ya en la Administración, filtra con «turno: libre».",
+  "Si la respuesta trae «sin_fecha_de_cierre», menciona esas convocatorias: no se sabe si siguen abiertas.",
   "No incluye convocatorias que solo se publican en boletines autonómicos o provinciales.",
 ].join(" ");
 
@@ -50,13 +52,16 @@ export function crearServidor(datos: Datos, ctx: Contexto): McpServer {
       title: "Buscar convocatorias abiertas",
       description:
         "Busca convocatorias de empleo público con el plazo abierto. Todos los filtros son opcionales y se combinan. " +
-        "Devuelve, para cada una, título, organismo, lugar, plazas, plazo (con margen si la fecha es estimada) y enlaces.",
+        "Devuelve, para cada una, título, organismo, lugar, plazas (total y por turno), plazo (con margen si la fecha es estimada) y enlaces.",
       inputSchema: {
         texto: z.string().max(200).optional().describe("Puesto u organismo, p. ej. «administrativo», «policía local», «enfermería»"),
         lugar: z.string().max(100).optional().describe("Comunidad autónoma, provincia o municipio, p. ej. «Euskadi», «Sevilla», «Vigo». «León» o «Valencia» son la provincia; para la comunidad, «Castilla y León» o «Comunitat Valenciana»"),
         grupo: z.enum(GRUPOS_MCP).optional().describe("Grupo de titulación: SIN (sin titulación), C2 (ESO), C1 (Bachillerato o FP), B (Técnico Superior), A2 y A1 (grado universitario)"),
         incluir_estatales: z.boolean().optional().describe("Con «lugar»: añade las convocatorias estatales, para toda España (por defecto no; «estatales.total» dice cuántas son)"),
         incluir_sin_grupo: z.boolean().optional().describe("Con «grupo»: añade las convocatorias cuyo grupo no se conoce (por defecto no; «sin_grupo.total» dice cuántas son)"),
+        plazo_reabierto: z.boolean().optional().describe("true: solo las que el BOE reabrió después, por una corrección o una rectificación de las bases («aviso_boe» lo explica)"),
+        turno: z.enum(TURNOS_MCP).optional().describe("Solo con plazas de ese turno: libre (cualquiera que cumpla los requisitos), interna (promoción interna: ya funcionarios o laborales) o discapacidad. «turno_sin_dato» dice cuáles no lo aclaran"),
+        publicada_desde: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("Solo las publicadas en el BOE en esta fecha o después (AAAA-MM-DD), p. ej. para lo que ha salido esta semana"),
         administracion: z.enum(AMBITOS_MCP).optional().describe("Tipo de administración que convoca"),
         cierra_antes_de: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("Solo las que cierran en esta fecha o antes (AAAA-MM-DD)"),
         plazas_minimas: z.number().int().min(1).optional().describe("Mínimo de plazas convocadas"),
@@ -99,6 +104,7 @@ export function crearServidor(datos: Datos, ctx: Contexto): McpServer {
       description: "Convocatorias cuyo plazo de solicitud termina en los próximos días, agrupadas por fecha de cierre.",
       inputSchema: {
         por_dia: z.number().int().min(1).max(50).optional().describe("Máximo de convocatorias que se detallan cada día (por defecto 5, máximo 50)"),
+        turno: z.enum(TURNOS_MCP).optional().describe("Solo con plazas de ese turno: libre (cualquiera que cumpla los requisitos), interna (promoción interna: ya funcionarios o laborales) o discapacidad. «turno_sin_dato» dice cuáles no lo aclaran"),
         dias: z.number().int().min(1).max(60).optional().describe("Cuántos días mirar desde hoy (por defecto 7, máximo 60)"),
         lugar: z.string().max(100).optional().describe("Comunidad autónoma, provincia o municipio"),
         grupo: z.enum(GRUPOS_MCP).optional().describe("Grupo de titulación"),
@@ -114,7 +120,7 @@ export function crearServidor(datos: Datos, ctx: Contexto): McpServer {
     "resumen_convocatorias",
     {
       title: "Resumen de convocatorias abiertas",
-      description: "Cuántas convocatorias abiertas y plazas hay, agrupadas por comunidad, provincia, grupo de titulación o tipo de administración.",
+      description: "Cuántas convocatorias abiertas (o que abren pronto) y plazas hay, en total, de turno libre y de promoción interna, agrupadas por comunidad, provincia, grupo de titulación o tipo de administración.",
       inputSchema: {
         por: z.enum(AGRUPACIONES_MCP).optional().describe("Cómo agrupar (por defecto, comunidad)"),
       },

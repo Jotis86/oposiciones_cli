@@ -80,11 +80,12 @@ provincia, del paréntesis o, si no lo hay, del nombre del organismo («Ayuntami
 Palencia»). En las universidades autonómicas, la comunidad sale del nombre («Universidad de
 Granada» → Andalucía) y la provincia queda vacía, como en las fichas no locales del PAG; la UNED
 y la UIMP son estatales. Si el anuncio no dice plazas, grupo o provincia, el campo queda vacío: no se
-deduce por parecido. La única excepción es el grupo cuando el anuncio cita la escala y
+deduce por parecido. La excepción es el grupo, cuando lo fija una norma (`providers/grupos.py`: ley
+autonómica de Policía Local o bomberos, título de la profesión, tasa de examen del Estado) o cuando el anuncio cita la escala y
 subescala de la plaza («perteneciente a la escala de Administración General, subescala
 Auxiliar»): la ley fija su grupo y se guarda con `grupo_origen: "subescala"` y la frase como
 evidencia (`providers/boe_convocatorias.grupo_por_subescala`). Se deduce plaza por plaza: una
-plaza laboral o de Servicios Especiales no se lleva el grupo de las demás (`grupo_incompleto`).
+plaza laboral o de oficios no se lleva el grupo de las demás (`grupo_incompleto`).
 
 Un día que falla no impide leer los demás; un cambio de formato o un bloqueo sí cortan la
 lectura.

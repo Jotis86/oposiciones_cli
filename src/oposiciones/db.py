@@ -1028,7 +1028,9 @@ def _with_plazo_state(row: dict[str, Any], ref: date) -> dict[str, Any]:
 
 def grupo_origen(record: dict[str, Any]) -> str | None:
     """De dónde sale el grupo: ``PAG`` (declarado), ``anuncio`` (lo dice el texto del BOE),
-    ``subescala`` (deducido de la subescala que cita el anuncio) o ``None`` si no se sabe."""
+    ``subescala`` (deducido de la subescala que cita el anuncio), ``promocion`` (deducido del grupo
+    que se exige para la promoción interna), ``ley`` (lo fija la ley autonómica: Policía Local y
+    bomberos), ``tasa`` (deducido de la tasa de examen del Estado) o ``None`` si no se sabe."""
     raw = record.get("raw") or {}
     if raw.get("grupo_origen"):
         return str(raw["grupo_origen"])
@@ -1046,6 +1048,12 @@ def _marcar_origen(record: dict[str, Any]) -> dict[str, Any]:
         record["grupos"] = raw["grupos"]
     if raw.get("grupo_incompleto"):
         record["grupo_incompleto"] = True
+    if raw.get("laboral"):
+        record["laboral"] = True
+    if raw.get("servicios"):
+        record["servicios"] = raw["servicios"]
+    if raw.get("reapertura") or raw.get("plazo_reabierto"):
+        record["plazo_reabierto"] = True
     record["cierre_estimado"] = any(
         plazo.get("plazo_id") == PLAZO_ESTIMADO and plazo.get("fin") == record.get("cierre")
         for plazo in record.get("plazos") or []

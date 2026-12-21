@@ -28,7 +28,7 @@ from ..errors import ApiChangedError, BlockedError, OfflineError, OposicionesErr
 from ..http import Fetcher
 from ..normalize import clean_text, norm, parse_date, search_text
 from ..plazos import PLAZO_ESTIMADO, cierre_estimado, cierre_estimado_meses
-from . import boe
+from . import boe, grupos
 from . import correcciones as corr
 from .pdf import analyze_text
 
@@ -124,15 +124,16 @@ _PUESTO_EN_TEXTO = re.compile(
 # exige en la promoción interna.
 _SUBESCALA = re.compile(
     r"pertenecientes?\s+a\s+la\s+escala:?\s+(?:de\s+)?Administraci[oó]n\s+"
-    r"(General|Especial)[,;]?\s+subescala:?\s+([A-Za-zÁÉÍÓÚáéíóúñÑ ]+?)"
-    r"(?:(?:[,;]|,?\s+y)\s+clase:?\s+([A-Za-zÁÉÍÓÚáéíóúñÑ ]+?))?"
+    r"(General(?:/Especial)?|Especial)[,;]?\s+subescala:?\s+([A-Za-zÁÉÍÓÚáéíóúñÑ/ ]+?)"
+    r"(?:(?:[,;]|,?\s+y)\s+clase:?\s+"
+    r"(Servicios? de Extinci[oó]n de Incendios|[A-Za-zÁÉÍÓÚáéíóúñÑ ]+?))?"
     r"(?=\s*[,;.(]|\s+por\s|\s+y\s|\s+mediante|\s+del?\s|\s+en\s|$)",
     re.IGNORECASE,
 )
 # Grupo de cada subescala de la Administración local (TRRL, RDLeg. 781/1986, arts. 169-172,
 # y EBEP, disp. trans. 3.ª). La subescala Subalterna son agrupaciones profesionales (SIN).
-# Servicios Especiales (Policía Local, cometidos especiales, oficios) no tiene un grupo fijo,
-# y la clase Auxiliar de la subescala Técnica puede ser B o C1: no se deducen.
+# Servicios Especiales (cometidos especiales, oficios) no tiene un grupo fijo (el de Policía
+# Local y bomberos lo da la ley autonómica: ``grupos.por_ley``) y la clase Auxiliar de la subescala Técnica puede ser B o C1: no se deducen.
 _GRUPO_GENERAL = {
     "tecnica": "A1",
     "gestion": "A2",
@@ -155,50 +156,116 @@ _CLASE_COHERENTE = {
 
 def _grupo_de_subescala(escala: str, subescala: str, clase: str | None) -> str | None:
     escala, subescala, clase = norm(escala), norm(subescala), norm(clase)
+    # "Gestión" y "Media" dicen lo mismo, aunque la subescala de Gestión sea de la General.
+    if subescala == "gestion" and clase == "media":
+        return "A2"
+    if escala != "general" and subescala == "tecnica" and clase in _GRUPO_ESPECIAL_TECNICA:
+        return _GRUPO_ESPECIAL_TECNICA[clase]
     if escala == "general":
         if clase and clase not in _CLASE_COHERENTE.get(subescala, set()):
             return None
         return _GRUPO_GENERAL.get(subescala)
-    if escala == "especial" and subescala == "tecnica":
-        return _GRUPO_ESPECIAL_TECNICA.get(clase)
     return None
 
 
-def grupo_por_subescala(texto: str) -> dict[str, Any] | None:
-    """Grupo deducido de la escala y subescala de cada plaza que cita el anuncio.
+_DEDUCIDO = {"subescala": "Deducido de la subescala", "ley": "Fijado por la ley"}
+
+
+def _es_laboral(plaza: str) -> bool:
+    return bool(re.search(r"\bpersonal laboral\b|\blaboral fij[oa]", plaza, re.IGNORECASE))
+
+
+def _grupo_de_plaza(
+    puesto: str, plaza: str, comunidad: str | None
+) -> list[tuple[str, str, str]]:
+    """(grupo, origen, evidencia) de cada subescala que cita una plaza; vacío si no se sabe."""
+    encontrados: list[tuple[str, str, str]] = []
+    coincidencias = list(_SUBESCALA.finditer(plaza))
+    for match in coincidencias:
+        escala, subescala, clase = (norm(match.group(n)) for n in (1, 2, 3))
+        evidencia = clean_text(match.group(0))
+        ley = grupos.por_ley(puesto, comunidad, clase)
+        if ley:
+            encontrados.append((ley[0], "ley", f"{puesto}: {ley[1]}"))
+            continue
+        grupo = _grupo_de_subescala(escala, subescala, clase)
+        if grupo is None and escala.startswith("general"):
+            grupo = grupos.por_nombre(puesto, subescala, clase)
+        if grupo is None and escala == "especial" and subescala == "tecnica" and not clase:
+            grupo = grupos.por_titulo(puesto)
+        if grupo is None:
+            return []
+        encontrados.append((grupo, "subescala", evidencia))
+    if not coincidencias and not _es_laboral(plaza):
+        ley = grupos.por_ley(puesto, comunidad)
+        if ley:
+            encontrados.append((ley[0], "ley", f"{puesto}: {ley[1]}"))
+    return encontrados
+
+
+def grupo_por_subescala(
+    texto: str, comunidad: str | None = None, puesto: str = ""
+) -> dict[str, Any] | None:
+    """Grupo deducido de la escala, subescala y puesto de cada plaza que cita el anuncio.
 
     Se mira plaza por plaza (un párrafo "Dos plazas de…" cada una). Una plaza sin subescala
-    (personal laboral) o con una sin grupo fijo por ley (Servicios Especiales, clase que
-    contradice la subescala) tiene grupo desconocido: no se adivina.
+    (personal laboral) o sin grupo fijado por ley (cometidos especiales, oficios, clase que
+    contradice la subescala) tiene grupo desconocido: no se adivina. ``puesto`` es el del título,
+    para los anuncios sin esos párrafos.
 
     Devuelve ``None`` si no se conoce el grupo de ninguna plaza. Si no, ``grupos`` son los
     conocidos e ``incompleto`` dice si alguna plaza quedó sin grupo; ``grupo`` solo se da
-    cuando todas las plazas son de un único grupo conocido.
+    cuando todas las plazas son de un único grupo conocido. ``origen`` es ``ley`` si alguno lo
+    fija una ley autonómica (Policía Local, bomberos).
     """
-    plazas = [p for p in texto.split("\n\n") if _CATEGORIA.match(p)] or [texto]
-    grupos: list[str] = []
+    plazas = [
+        (clean_text(m.group(2)), p) for p in texto.split("\n\n") if (m := _CATEGORIA.match(p))
+    ] or [(puesto, texto)]
+    conocidos: list[str] = []
     evidencias: list[str] = []
+    origen = "subescala"
     incompleto = False
-    for plaza in plazas:
-        coincidencias = list(_SUBESCALA.finditer(plaza))
-        if not coincidencias:
+    for nombre, plaza in plazas:
+        encontrados = _grupo_de_plaza(nombre, plaza, comunidad)
+        if not encontrados:
             incompleto = True
-        for match in coincidencias:
-            grupo = _grupo_de_subescala(match.group(1), match.group(2), match.group(3))
-            if grupo is None:
-                incompleto = True
-                continue
-            if grupo not in grupos:
-                grupos.append(grupo)
-            evidencias.append(clean_text(match.group(0)))
-    if not grupos:
+        for grupo, de_donde, evidencia in encontrados:
+            if grupo not in conocidos:
+                conocidos.append(grupo)
+            if de_donde == "ley":
+                origen = "ley"
+            evidencias.append(evidencia)
+    if not conocidos:
         return None
     return {
-        "grupo": grupos[0] if len(grupos) == 1 and not incompleto else None,
-        "grupos": grupos,
+        "grupo": conocidos[0] if len(conocidos) == 1 and not incompleto else None,
+        "grupos": conocidos,
         "incompleto": incompleto,
+        "origen": origen,
         "evidencia": "; ".join(dict.fromkeys(evidencias))[:300],
     }
+
+
+def _servicios(texto: str, puesto: str = "") -> list[str]:
+    """Policía Local o bomberos, si alguna plaza lo es: el título puede decir solo "Cabo"."""
+    plazas = [
+        (clean_text(m.group(2)), p) for p in texto.split("\n\n") if (m := _CATEGORIA.match(p))
+    ] or [(puesto, texto)]
+    encontrados = [
+        grupos.servicio(nombre, clase)
+        for nombre, plaza in plazas
+        for clase in ([m.group(3) for m in _SUBESCALA.finditer(plaza)] or [None])
+    ]
+    return list(dict.fromkeys(s for s in encontrados if s))
+
+
+def solo_laboral(texto: str, titulo: str) -> bool:
+    """Todas las plazas son de personal laboral: no tienen grupo A1-C2, que es de los
+    funcionarios (EBEP, arts. 76 y 77); las clasifica su convenio."""
+    plazas = [p for p in texto.split("\n\n") if _CATEGORIA.match(p)]
+    if plazas:
+        return all(_es_laboral(p) and not _SUBESCALA.search(p) for p in plazas)
+    return _es_laboral(titulo) and "funcionari" not in norm(titulo)
 
 
 def es_convocatoria_nueva(item: dict[str, Any]) -> bool:
@@ -461,7 +528,8 @@ _PLAZAS_TURNO = re.compile(
 # "El plazo de presentación de solicitudes es del 28 de octubre al 16 de noviembre de 2026".
 _PLAZO_FECHAS = re.compile(
     r"plazo (?:de|para la) presentaci[oó]n de (?:las )?(?:solicitudes|instancias)[^.]*?"
-    rf"\b(?:del? |(?:comprendido )?entre (?:los d[ií]as |el )?){_FECHA} (?:al|y el|y) {_FECHA}",
+    rf"\b(?:del? (?:d[ií]a )?|(?:comprendido )?entre (?:los d[ií]as |el )?){_FECHA} "
+    rf"(?:al|hasta el|y el|y) (?:d[ií]a )?{_FECHA}",
     re.IGNORECASE,
 )
 _BOLETIN = re.compile(r"«([^»]+)»")
@@ -493,7 +561,69 @@ def _plazas_por_turno(texto: str) -> int | None:
     return sum(t for t in tramos if t is not None)
 
 
+# Turno de cada plaza: "…, en turno libre", "turno de movilidad", "turno reservado a personas
+# con discapacidad". El orden importa: "promoción interna" puede ir con "turno libre" cerca.
+_TURNO = re.compile(
+    r"\bturno (?:de |reservado a |de reserva (?:por|para) )?(?:las )?"
+    r"(?P<turno>(?:acceso )?libre|promoci[oó]n interna|movilidad|"
+    r"(?:personas con )?discapacidad(?: intelectual)?)",
+    re.IGNORECASE,
+)
+TURNOS = (
+    "libres", "internas", "discapacidad_general", "discapacidad_intelectual", "movilidad",
+    "reserva_militar",
+)
+
+
+def _clave_turno(texto: str) -> str:
+    clave = norm(texto)
+    if "libre" in clave:
+        return "libres"
+    if "interna" in clave:
+        return "internas"
+    if "movilidad" in clave:
+        return "movilidad"
+    return "discapacidad_intelectual" if "intelectual" in clave else "discapacidad_general"
+
+
+def _turnos_de_parrafos(texto: str) -> dict[str, int] | None:
+    """"Seis plazas de…, en turno libre." / "Una plaza de…, en turno reservado a personas con
+    discapacidad.": un párrafo por turno. Si a alguno le falta el turno o tiene dos, ``None``."""
+    turnos: dict[str, int] = {}
+    for parrafo in texto.split("\n\n"):
+        match = _CATEGORIA.match(parrafo)
+        if not match:
+            continue
+        cuantas = _numero(match.group(1))
+        claves = {_clave_turno(m.group("turno")) for m in _TURNO.finditer(parrafo)}
+        if "internas" in claves:  # las reservadas dentro de la promoción interna van con ella
+            claves = {"internas"}
+        if cuantas is None or len(claves) != 1:
+            return None
+        clave = claves.pop()
+        turnos[clave] = turnos.get(clave, 0) + cuantas
+    return turnos or None
+
+
+def _turnos_de_frase(texto: str) -> dict[str, int] | None:
+    """"quince plazas para el ingreso por el turno de acceso libre, trece plazas por el turno de
+    promoción interna…" (al menos dos tramos, como ``_plazas_por_turno``)."""
+    turnos: dict[str, int] = {}
+    tramos = list(_PLAZAS_TURNO.finditer(texto))
+    if len(tramos) < 2:
+        return None
+    for tramo in tramos:
+        cuantas = _numero(tramo.group(1))
+        turno = _TURNO.match(texto, tramo.end() - len("turno"))
+        if cuantas is None or turno is None:
+            return None
+        clave = _clave_turno(turno.group("turno"))
+        turnos[clave] = turnos.get(clave, 0) + cuantas
+    return turnos
+
+
 _TABLA_PLAZAS = re.compile(r"n[uú]mero de plazas|plazas convocadas", re.IGNORECASE)
+_TABLA_TURNO = re.compile(r"turno libre|promoci[oó]n interna", re.IGNORECASE)
 # Tablas que repiten las mismas plazas desglosadas por año de oferta o por territorio.
 _TABLA_DESGLOSE = re.compile(
     r"real(?:es)? decretos? de oferta|distribuci[oó]n territorial|por secci[oó]n|por provincia",
@@ -506,15 +636,13 @@ def _entero(valor: str) -> int | None:
     return int(limpio) if limpio.isdigit() else None
 
 
-def plazas_de_tablas(tablas: list[dict[str, Any]]) -> int | None:
-    """Total de plazas de las tablas "Número de plazas convocadas" (columna "Total").
-
-    Las resoluciones con varios cuerpos dan las plazas solo en tablas, una por cuerpo y turno.
-    Se suman las que hablan de plazas y tienen columna "Total"; se descartan las que repiten
-    las mismas plazas por año de oferta o por territorio. ``None`` si no hay ninguna.
-    """
-    total = 0
-    usadas = 0
+def _tablas_de_plazas(
+    tablas: list[dict[str, Any]],
+) -> list[tuple[dict[str, Any], list[str], list[list[str]]]] | None:
+    """Tablas "Número de plazas convocadas" con columna "Total": (tabla, cabecera, filas que
+    suman). Se descartan las que repiten las mismas plazas por año de oferta o por territorio.
+    ``None`` si alguna no se entiende: mejor no dar total que darlo mal."""
+    usadas = []
     for tabla in tablas:
         cabecera = [norm(c) for c in tabla.get("cabecera") or []]
         if "total" not in cabecera:
@@ -532,12 +660,127 @@ def plazas_de_tablas(tablas: list[dict[str, Any]]) -> int | None:
         col = cabecera.index("total")
         filas = [f for f in tabla.get("filas") or [] if len(f) > col]
         fila_total = next((f for f in filas if norm(f[0]).startswith("total")), None)
-        valores = [_entero(f[col]) for f in ([fila_total] if fila_total else filas)]
-        if not valores or any(v is None for v in valores):
-            return None  # una tabla que no se entiende: mejor no dar total que darlo mal
-        total += sum(v for v in valores if v is not None)
-        usadas += 1
-    return total if usadas else None
+        sumandos = [fila_total] if fila_total else filas
+        if not sumandos or any(_entero(f[col]) is None for f in sumandos):
+            return None
+        usadas.append((tabla, cabecera, sumandos))
+    return usadas
+
+
+def _filas_docentes(tablas: list[dict[str, Any]]) -> list[list[int]]:
+    """Fila "Total." de las tablas de especialidades docentes: [libres, reservas…, total]. Solo
+    si la cabecera (o la nota al pie) dice que son libres y de reserva y la suma cuadra."""
+    totales = []
+    for tabla in tablas:
+        cabecera = [norm(c) for c in tabla.get("cabecera") or []]
+        filas = tabla.get("filas") or []
+        pie = norm(" ".join(" ".join(f) for f in filas[-1:]))
+        if "especialidad" not in cabecera or not any("plazas" in c for c in cabecera):
+            continue
+        if not (
+            ("libres" in cabecera and any("discapacidad" in c for c in cabecera))
+            or ("a turno libre" in pie and "b turno de reserva por discapacidad" in pie)
+        ):
+            continue
+        fila = next((f for f in filas if re.match(r"(?:n )?total\b", norm(f[0]))), None)
+        numeros = [_entero(c) for c in fila[1:]] if fila else []
+        limpios = [n for n in numeros if n is not None]
+        if len(limpios) < 3 or len(limpios) != len(numeros) or sum(limpios[:-1]) != limpios[-1]:
+            return []
+        totales.append(limpios)
+    return totales
+
+
+# Columnas de las tablas del turno libre. "RM": reserva para militares de tropa y marinería.
+_COLUMNA_TURNO = {
+    "acceso general": "libres", "discapacidad": "discapacidad_general",
+    "discapacidad general": "discapacidad_general",
+    "discapacidad intelectual": "discapacidad_intelectual",
+    "rm 10 anos": "reserva_militar", "rm resto": "reserva_militar",
+}
+
+
+def _turnos_de_tablas(tablas: list[dict[str, Any]]) -> dict[str, int] | None:
+    """Plazas por turno de las tablas. Las de promoción interna van juntas en ``internas``
+    (también las reservadas); las del turno libre, por columna."""
+    turnos: dict[str, int] = {}
+
+    def suma(clave: str, cuantas: int) -> None:
+        turnos[clave] = turnos.get(clave, 0) + cuantas
+
+    for libres, *reservas, _ in _filas_docentes(tablas):
+        suma("libres", libres)
+        suma("discapacidad_general", sum(reservas))
+    if turnos:
+        return turnos
+    for tabla, cabecera, filas in _tablas_de_plazas(tablas) or []:
+        marcas = _TABLA_TURNO.findall(f"{tabla.get('contexto') or ''} {tabla.get('titulo') or ''}")
+        if not marcas:
+            return None
+        interna = "interna" in norm(marcas[-1])
+        for fila in filas:
+            total = _entero(fila[cabecera.index("total")]) or 0
+            if interna:
+                suma("internas", total)
+                continue
+            partes = [
+                (_COLUMNA_TURNO[c], _entero(v) or 0)
+                for c, v in zip(cabecera, fila, strict=False) if c in _COLUMNA_TURNO
+            ]
+            if sum(n for _, n in partes) != total:
+                return None
+            for clave, cuantas in partes:
+                suma(clave, cuantas)
+    return turnos or None
+
+
+_POR_LIBRE = re.compile(r"sistema (?:general )?de acceso libre|turno libre", re.IGNORECASE)
+_POR_INTERNA = re.compile(r"promoci[oó]n interna", re.IGNORECASE)
+
+
+def _via(titulo: str, turnos: dict[str, int]) -> str:
+    """Vía de acceso que dice el título, o la única que hay en el desglose."""
+    libre, interna = bool(_POR_LIBRE.search(titulo)), bool(_POR_INTERNA.search(titulo))
+    if not (libre or interna) and turnos:
+        interna = bool(turnos.get("internas"))
+        libre = any(n for t, n in turnos.items() if t not in ("internas", "movilidad"))
+    if libre and interna:
+        return "Acceso libre y promoción interna"
+    return "Acceso libre" if libre else "Promoción interna" if interna else ""
+
+
+def plazas_por_turno(
+    texto: str, tablas: list[dict[str, Any]], titulo: str, total: int | None
+) -> dict[str, int]:
+    """Cuántas plazas hay de cada turno, solo si el anuncio lo dice de todas y la suma es el
+    total. Vacío si no: no se reparte a ojo."""
+    if not total:
+        return {}
+    for turnos in (_turnos_de_tablas(tablas), _turnos_de_parrafos(texto), _turnos_de_frase(texto)):
+        if turnos and sum(turnos.values()) == total:
+            return {t: n for t, n in turnos.items() if n}
+    if _POR_INTERNA.search(titulo) and not _POR_LIBRE.search(titulo):
+        return {"internas": total}
+    return {}
+
+
+def plazas_de_tablas(tablas: list[dict[str, Any]]) -> int | None:
+    """Total de plazas de las tablas "Número de plazas convocadas" (columna "Total").
+
+    Las resoluciones con varios cuerpos dan las plazas solo en tablas, una por cuerpo y turno.
+    Se suman las que hablan de plazas y tienen columna "Total"; se descartan las que repiten
+    las mismas plazas por año de oferta o por territorio. ``None`` si no hay ninguna.
+    """
+    docentes = _filas_docentes(tablas)
+    if docentes:
+        return sum(fila[-1] for fila in docentes)
+    usadas = _tablas_de_plazas(tablas)
+    if not usadas:
+        return None
+    return sum(
+        _entero(fila[cabecera.index("total")]) or 0
+        for _, cabecera, filas in usadas for fila in filas
+    )
 
 
 def _total_plazas(texto: str) -> int | None:
@@ -609,6 +852,29 @@ def _grupos_del_anuncio(extraido: dict[str, Any]) -> list[str]:
     return grupos
 
 
+# Promoción interna: "De los cuerpos o escalas de la Administración General del Estado del
+# subgrupo A2". Es el grupo de quien se presenta, no el de la plaza, que es el inmediato superior
+# (EBEP, art. 18 y RD 364/1995, art. 73). Desde C1 (y B) se asciende a A2.
+_ORIGEN_PROMOCION = re.compile(
+    r"cuerpos o escalas de la Administraci[oó]n General del Estado del? "
+    r"(?:grupo B (?:y|o) del )?subgrupo (A2|C1|C2)\b(?! (?:y|o) )",
+    re.IGNORECASE,
+)
+_ASCENSO = {"C2": "C1", "C1": "A2", "A2": "A1"}
+_PROMOCION_HORIZONTAL = re.compile(r"promoci[oó]n (?:interna )?horizontal", re.IGNORECASE)
+
+
+def grupo_por_promocion(texto: str) -> tuple[str, str] | None:
+    """Grupo de la plaza deducido del que se exige para promocionar: (grupo, evidencia)."""
+    if _PROMOCION_HORIZONTAL.search(texto):
+        return None
+    origenes = {m.group(1).upper(): m.group(0) for m in _ORIGEN_PROMOCION.finditer(texto)}
+    if len(origenes) != 1:
+        return None
+    origen, evidencia = origenes.popitem()
+    return _ASCENSO[origen], clean_text(evidencia)
+
+
 _CODIGO_GRUPO = re.compile(r"^(A1|A2|B|C1|C2)$")
 
 
@@ -676,6 +942,14 @@ def _plazos(
     return plazos, plazo_raw, plazo_desde
 
 
+def _plazas(total: int | None, turnos: dict[str, int]) -> dict[str, Any]:
+    """Con desglose, los turnos sin plazas son 0; sin él, ``None`` (no se sabe)."""
+    return {"convocadas": total} | {
+        t: turnos.get(t, 0) if turnos else None
+        for t in ("libres", "internas", "discapacidad_general", "discapacidad_intelectual")
+    }
+
+
 def registro(item: dict[str, Any], documento: dict[str, Any], publicado: date) -> dict[str, Any]:
     """Ficha con la forma de las del PAG a partir de un anuncio del BOE y su texto."""
     texto = documento.get("texto") or ""
@@ -717,16 +991,42 @@ def registro(item: dict[str, Any], documento: dict[str, Any], publicado: date) -
     grupo: str | None = None
     grupo_texto = ""
     raw_grupo: dict[str, Any] = {}
-    if del_anuncio:
+    promocion = grupo_por_promocion(texto) if not del_anuncio else None
+    if promocion:
+        grupo = promocion[0]
+        raw_grupo = {
+            "grupo_origen": "promocion", "grupos": [grupo], "grupo_evidencia": promocion[1],
+        }
+        grupo_texto = f"Deducido de la promoción interna: {promocion[1]}"[:300]
+    elif del_anuncio:
+        # La tasa completa los grupos ("para el subgrupo A2… y para el C2…") y los confirma.
+        de_tasa = grupos.por_tasa(texto) if ambito == "NACIONAL" else []
+        if set(de_tasa) >= set(del_anuncio):
+            confirmado = {"grupo_confirmado": True}
+            del_anuncio += [g for g in de_tasa if g not in del_anuncio]
+        else:
+            confirmado = {}
         grupo = del_anuncio[0] if len(del_anuncio) == 1 else None
-        raw_grupo = {"grupo_origen": "anuncio", "grupos": del_anuncio}
+        raw_grupo = {"grupo_origen": "anuncio", "grupos": del_anuncio, **confirmado}
         grupo_texto = ", ".join(del_anuncio)
     else:
-        deducido = grupo_por_subescala(texto)
-        if deducido:
+        deducido = grupo_por_subescala(texto, comunidad, _titulo(item, categorias, texto))
+        laboral = solo_laboral(texto, titulo_boe)
+        de_tasa = (
+            grupos.por_tasa(texto, "promoción interna" in titulo_boe.lower())
+            if ambito == "NACIONAL" and not deducido and not laboral else []
+        )
+        if laboral:
+            raw_grupo = {"laboral": True}
+            grupo_texto = "Personal laboral: sin grupo de funcionario; lo clasifica su convenio"
+        elif de_tasa:
+            grupo = de_tasa[0] if len(de_tasa) == 1 else None
+            raw_grupo = {"grupo_origen": "tasa", "grupos": de_tasa}
+            grupo_texto = f"Deducido de la tasa de examen: {', '.join(de_tasa)}"
+        elif deducido:
             grupo = deducido["grupo"]
             raw_grupo = {
-                "grupo_origen": "subescala",
+                "grupo_origen": deducido["origen"],
                 "grupos": deducido["grupos"],
                 "grupo_evidencia": deducido["evidencia"],
             }
@@ -735,11 +1035,12 @@ def registro(item: dict[str, Any], documento: dict[str, Any], publicado: date) -
                 raw_grupo["grupo_incompleto"] = True
                 resto = "; otras plazas sin grupo conocido"
             grupo_texto = (
-                f"Deducido de la subescala ({', '.join(deducido['grupos'])}{resto}): "
+                f"{_DEDUCIDO[deducido['origen']]} ({', '.join(deducido['grupos'])}{resto}): "
                 f"{deducido['evidencia']}"
             )[:300]
     titulacion = (extraido.get("titulacion") or {}).get("valor")
     boe_id = item["boe_id"]
+    turnos = plazas_por_turno(texto, documento.get("tablas") or [], titulo_boe, plazas)
     data: dict[str, Any] = {
         "referencia": boe_id,
         "titulo": _titulo(item, categorias, texto),
@@ -753,11 +1054,10 @@ def registro(item: dict[str, Any], documento: dict[str, Any], publicado: date) -
         "nivel_titulacion": None,
         "cuerpo": "; ".join(cuerpos_de_tablas(documento.get("tablas") or [])),
         "seleccion": "",
-        "via": "",
+        "via": _via(titulo_boe, turnos),
         "viagrupo": "",
         "tipo": "CONVOCATORIA",
-        "plazas": {"convocadas": plazas, "libres": None, "internas": None,
-                   "discapacidad_general": None, "discapacidad_intelectual": None},
+        "plazas": _plazas(plazas, turnos),
         "plazos": plazos,
         "fecha_publicacion": publicado.isoformat(),
         "fecha_disposicion": documento.get("fecha_disposicion"),
@@ -781,20 +1081,36 @@ def registro(item: dict[str, Any], documento: dict[str, Any], publicado: date) -
         },
         "raw": {"fuente": "BOE", "epigrafe": item.get("epigrafe"), "departamento": departamento,
                 "plazo": plazo_raw, "plazo_desde": plazo_desde,
+                # Sin fecha de cierre: lo que dice el anuncio, para no dejarla sin explicar.
+                "plazo_texto": None if plazos else (
+                    clean_text(str((extraido.get("plazo") or {}).get("evidencia") or ""))[:400]
+                    or None
+                ),
+                # Turnos que el PAG no distingue.
+                "turnos": {t: turnos[t] for t in ("movilidad", "reserva_militar") if t in turnos},
+                "servicios": _servicios(texto, _titulo(item, categorias, texto)),
                 "reapertura": bool(_REAPERTURA.search(texto)), **raw_grupo},
     }
     data["search_text"] = search_text(data)
     return data
 
 
-def _nota_correccion(correccion: dict[str, Any], plazo: bool, dudosa: bool) -> str:
+def _nota_correccion(
+    correccion: dict[str, Any], plazo: bool, dudosa: bool, completa: bool = False
+) -> str:
     fecha = "/".join(reversed((correccion["fecha"] or "").split("-")))
     nota = f"El BOE publicó una corrección el {fecha} ({correccion['boe_id']})"
     if dudosa:
         return f"{nota}, pero no está claro a qué anuncio se refiere: compruébalo."
+    cambios = corr.cambios(correccion)
+    if cambios:
+        nota += " que cambia " + "; ".join(f"«{antes}» por «{ahora}»" for antes, ahora in cambios)
     if plazo:
         detalle = clean_text(correccion["nuevo_plazo"])
-        return f"{nota} que abre un nuevo plazo: «{detalle[:300]}»"
+        nota += f"{' y' if cambios else ' que'} abre un nuevo plazo: «{detalle[:300]}»"
+        if completa:
+            nota += " Afecta a la convocatoria entera, así que vale para todas sus plazas."
+        return nota if nota.endswith((".", "»")) else f"{nota}."
     if correccion["amplia"]:
         return f"{nota} que amplía el plazo; la fecha nueva hay que mirarla en esa corrección."
     return f"{nota}."
@@ -820,13 +1136,14 @@ def anotar(
                 texto, analyze_text(texto)["extraido"], publicada, correccion["boe_id"]
             )
         if plazos:
+            registro_["raw"]["plazo_reabierto"] = True
             nuevo = plazos[0]
             previos = registro_.get("plazos") or []
             if sustituir:
                 registro_["plazos"] = [nuevo]
             elif all((p.get("fin") or "") < nuevo["fin"] for p in previos):
                 registro_["plazos"] = [*previos, nuevo]
-        notas.append(_nota_correccion(correccion, bool(plazos), correccion["dudosa"]))
+        notas.append(_nota_correccion(correccion, bool(plazos), correccion["dudosa"], sustituir))
         disposiciones.append({
             "id": correccion["boe_id"],
             "descripcion": correccion["titulo"],
@@ -887,14 +1204,29 @@ def completar_reapertura(
     if not categorias or norm(organismo) != norm(registro_["organismo"]):
         return
     puestos = _titulo({}, categorias)
+    registro_["raw"]["servicios"] = (
+        _servicios(original.get("texto") or "") or registro_["raw"].get("servicios") or []
+    )
     if len(categorias) == 1:
         registro_["titulo"] = puestos
-        deducido = grupo_por_subescala(original.get("texto") or "")
+        total = registro_["plazas"].get("convocadas")
+        turnos = _turnos_de_parrafos(original.get("texto") or "") or {}
+        if total and sum(turnos.values()) == total:
+            registro_["plazas"] = _plazas(total, turnos)
+            registro_["via"] = registro_["via"] or _via("", turnos)
+            registro_["raw"]["turnos"] = {
+                t: turnos[t] for t in ("movilidad", "reserva_militar") if t in turnos
+            }
+        if solo_laboral(original.get("texto") or "", ""):
+            registro_["raw"]["laboral"] = True
+        deducido = grupo_por_subescala(original.get("texto") or "", registro_["comunidad"] or None)
         if not registro_["grupo_codigo"] and deducido and deducido["grupo"]:
             registro_["grupo_codigo"] = deducido["grupo"]
-            registro_["grupo"] = f"Deducido de la subescala: {deducido['evidencia']}"[:300]
+            registro_["grupo"] = (
+                f"{_DEDUCIDO[deducido['origen']]}: {deducido['evidencia']}"
+            )[:300]
             registro_["raw"].update(
-                grupo_origen="subescala", grupos=deducido["grupos"],
+                grupo_origen=deducido["origen"], grupos=deducido["grupos"],
                 grupo_evidencia=deducido["evidencia"],
             )
     else:

@@ -112,7 +112,10 @@ def test_casos_boe_bien_formados(casos_boe, auditar):
     assert {c["muestra"] for c in casos} == {"ajuste", "control", "revision"}
     for caso in casos:
         assert caso["boe_id"].startswith("BOE-A-")
-        assert set(caso["verificado"]) == set(auditar.CAMPOS_BOE), caso["boe_id"]
+        campos = set(caso["verificado"])
+        assert campos and campos <= set(auditar.CAMPOS_BOE), caso["boe_id"]
+        # ``turnos`` se añadió después; los casos ``parcial`` solo traen lo que se leyó.
+        assert caso.get("parcial") or set(auditar.CAMPOS_BOE) - campos <= {"turnos"}, caso["boe_id"]
     for conocido in casos_boe["conocidos"]:
         assert conocido["boe_id"] in ids and conocido["motivo"]
 
@@ -162,4 +165,5 @@ def test_ficha_boe_sin_red(auditar):
         "grupo_incompleto": False,
         "plazo": {"dias": 20, "tipo": "hábiles"},
         "plazo_desde": "BOE",
+        "turnos": None,
     }

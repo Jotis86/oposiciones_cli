@@ -1,7 +1,7 @@
 // Preguntas reales de opositor. Si una deja de encontrar lo que debe (o vuelve a mezclar lugares),
 // el MCP está respondiendo mal: antes «Euskadi» daba 0 y «León» daba toda Castilla y León.
 import { describe, expect, it } from "vitest";
-import { buscar, proximosCierres, verConvocatoria, type Datos } from "../src/lib/mcp/consultas";
+import { buscar, proximosCierres, resumen, verConvocatoria, type Datos } from "../src/lib/mcp/consultas";
 import { HOY, conv, meta } from "./datos-prueba";
 
 const ctx = { hoy: HOY, origen: "https://ejemplo.test", base: "/" };
@@ -101,6 +101,36 @@ describe("estatales", () => {
   });
 });
 
+describe("turnos, plazos desconocidos y recuentos", () => {
+  const bombero = conv({ referencia: "bombero", titulo: "Bombero/a", plazas: 140, plazas_detalle: { convocadas: 140, libres: 93, internas: 0, movilidad: 47 } });
+  const interna = conv({ referencia: "interna", titulo: "Administrativo/a", plazas: 4, plazas_detalle: { convocadas: 4, libres: 0, internas: 4 }, estado: "proximo" });
+  const dogc = conv({ referencia: "dogc", titulo: "Bombero/a", cierre: null, cierre_estimado: false, estado: "desconocido", plazos: [], plazo_segun_anuncio: "Veinte días desde la publicación en el «Diari Oficial de la Generalitat de Catalunya»." });
+  const d = { meta, convocatorias: [bombero, interna, dogc] };
+
+  it("dice cuántas plazas son de turno libre, también si no hay ninguna o no consta", () => {
+    const r = buscar(d, {}, ctx).convocatorias;
+    expect(r.find((c) => c.referencia === "bombero")?.plazas_por_turno).toEqual({ libre: 93, movilidad: 47 });
+    expect(r.find((c) => c.referencia === "interna")?.plazas_por_turno).toMatchObject({ libre: 0, promocion_interna: 4 });
+    expect(buscar({ meta, convocatorias: [conv({})] }, {}, ctx).convocatorias[0].plazas_por_turno).toContain("no consta");
+    expect(buscar({ meta, convocatorias: [conv({ via: "Acceso libre" })] }, {}, ctx).convocatorias[0].plazas_por_turno).toContain("acceso libre");
+  });
+
+  it("no esconde las que no dicen cuándo cierran, ni las cuenta como abiertas", () => {
+    const r = buscar(d, { texto: "bombero" }, ctx);
+    expect(r.total).toBe(1);
+    expect(r.sin_fecha_de_cierre).toMatchObject({ total: 1, convocatorias: [{ referencia: "dogc" }] });
+    expect(r.sin_fecha_de_cierre?.convocatorias[0].plazo_segun_anuncio).toContain("Diari Oficial");
+    expect(buscar(d, { texto: "administrativo" }, ctx).sin_fecha_de_cierre).toBeUndefined();
+    expect(verConvocatoria(d, "dogc", ctx)?.plazo_segun_anuncio).toContain("Diari Oficial");
+  });
+
+  it("el resumen cuenta lo mismo que el buscador", () => {
+    const r = resumen(d, "comunidad", ctx);
+    expect(r.total).toBe(buscar(d, {}, ctx).total);
+    expect(r).toMatchObject({ total: 2, abiertas: 1, abren_pronto: 1, sin_fecha_de_cierre: 1, plazas: 144, plazas_turno_libre: 93 });
+  });
+});
+
 describe("respuestas", () => {
   it("cuenta las correcciones del BOE en el listado y en la ficha", () => {
     const corregida = conv({
@@ -121,5 +151,67 @@ describe("respuestas", () => {
     expect(r.nota).toContain("5 por día");
     expect(JSON.stringify(r).length).toBeLessThan(15_000);
     expect(proximosCierres({ meta, convocatorias: muchas }, { dias: 7, por_dia: 50 }, ctx).por_dia[0].convocatorias).toHaveLength(20);
+  });
+});
+
+describe("tasa por grupo, servicio, reaperturas y personal laboral", () => {
+  const cabo = conv({ referencia: "cabo", titulo: "Cabo", organismo: "Ayuntamiento de Palencia", descripcion: "Una plaza.", servicios: ["Bomberos y extinción de incendios"], plazo_reabierto: true, plazas: 1, plazas_detalle: { convocadas: 1, libres: 0, internas: 1 } });
+  const electricidad = conv({ referencia: "elec", titulo: "Oficial/a de Electricidad", laboral: true, grupo_codigo: null, grupo: null });
+  const analisis = { titulacion: null, tasa: { valor: null, confianza: 0.8, evidencia: null, por_grupo: [{ grupo: "C2", libre: 11.66, interna: 5.83 }, { grupo: "C1", libre: 15.57, interna: 7.79 }] }, requisitos: [], pruebas: [], plazas: null, temario: null, avisos: [], fuente: { tipo: null, url: null } };
+  const estado = conv({ referencia: "age", titulo: "Cuerpos", grupo_codigo: null, grupos: ["C2", "C1"], analisis });
+  const d = { meta, convocatorias: [cabo, electricidad, estado] };
+  const de = (f: object) => buscar(d, f, ctx).convocatorias.map((c) => c.referencia);
+
+  it("encuentra a los bomberos cuyo título solo dice «Cabo»", () => {
+    expect(de({ texto: "bombero" })).toEqual(["cabo"]);
+    expect(de({ texto: "extinción de incendios" })).toEqual(["cabo"]);
+  });
+  it("electricista también es «Oficial de Electricidad»", () => expect(de({ texto: "electricista" })).toEqual(["elec"]));
+  it("filtra las que el BOE reabrió", () => {
+    expect(de({ plazo_reabierto: true })).toEqual(["cabo"]);
+    expect(buscar(d, { texto: "electricista", plazo_reabierto: true }, ctx).sugerencia).toContain("sin «plazo_reabierto» hay 1");
+  });
+  it("da la tasa de cada grupo, no la primera", () => {
+    expect(verConvocatoria(d, "age", ctx)?.requisitos.tasa_examen_euros).toMatchObject({ valor: null, por_grupo: [{ grupo: "C2" }, { grupo: "C1", libre: 15.57 }] });
+  });
+  it("dice que todas las plazas son laborales y suma la promoción interna", () => {
+    expect(verConvocatoria(d, "elec", ctx)?.personal_laboral).toContain("Todas las plazas");
+    expect(resumen(d, "comunidad", ctx).plazas_promocion_interna).toBe(1);
+  });
+});
+
+describe("filtros de turno y de fecha de publicación", () => {
+  const det = (libres: number | null, internas: number | null, discapacidad_general: number | null) => ({ plazas_detalle: { convocadas: 5, libres, internas, discapacidad_general } });
+  const d = {
+    meta,
+    convocatorias: [
+      conv({ referencia: "libre", ...det(5, 0, 0) }),
+      conv({ referencia: "interna", ...det(0, 5, 0), fecha_publicacion: "2026-12-18" }),
+      conv({ referencia: "mixta", ...det(3, 1, 1) }),
+      conv({ referencia: "solo-titulo", via: "Acceso libre", ...det(null, null, null) }),
+      conv({ referencia: "nada", ...det(null, null, null), grupo_codigo: "A1" }),
+    ],
+  };
+  const de = (f: object) => buscar(d, f, ctx).convocatorias.map((c) => c.referencia).sort();
+
+  it.each([
+    ["libre", ["libre", "mixta", "solo-titulo"], ["nada"]],
+    ["interna", ["interna", "mixta"], ["nada"]],
+    ["discapacidad", ["mixta"], ["nada", "solo-titulo"]],
+  ] as const)("turno %s, sin esconder las que no lo dicen", (turno, esperado, dudosas) => {
+    const r = buscar(d, { turno }, ctx);
+    expect(r.convocatorias.map((c) => c.referencia).sort()).toEqual(esperado);
+    expect(r.turno_sin_dato?.convocatorias.map((c) => c.referencia).sort()).toEqual(dudosas);
+    const cierres = proximosCierres(d, { dias: 20, turno }, ctx);
+    expect(cierres.total).toBe(esperado.length);
+    expect(cierres.turno_sin_dato?.total).toBe(dudosas.length);
+  });
+  it("el aviso de turno respeta el grupo pedido y sin turno no aparece", () => {
+    expect(buscar(d, { turno: "libre", grupo: "C1" }, ctx).turno_sin_dato).toBeUndefined();
+    expect(buscar(d, {}, ctx).turno_sin_dato).toBeUndefined();
+  });
+  it("publicadas desde una fecha", () => {
+    expect(de({ publicada_desde: "2026-12-18" })).toEqual(["interna"]);
+    expect(buscar(d, { publicada_desde: "2026-12-19" }, ctx).sugerencia).toContain("sin «publicada_desde» hay 5");
   });
 });

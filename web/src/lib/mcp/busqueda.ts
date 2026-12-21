@@ -32,6 +32,7 @@ const EQUIVALENTES: string[][] = [
   ["enfermeria", "enfermero"],
   ["barrendero", "barrendera", "limpieza viaria"],
   ["socorrista", "salvamento"],
+  ["electricista", "electricidad"],
   ["tcae", "auxiliar enfermeria", "cuidados auxiliares enfermeria"],
 ];
 
@@ -41,7 +42,7 @@ const contiene = (texto: string, palabra: string) =>
 
 const conBordes = (partes: (string | null | undefined)[]) => ` ${partes.filter(Boolean).map((p) => clave(p!)).join(" ")} `;
 
-const textoDe = (c: Convocatoria) => conBordes([c.titulo, c.cuerpo, c.organismo, c.descripcion, c.titulacion, c.referencia]);
+const textoDe = (c: Convocatoria) => conBordes([c.titulo, c.cuerpo, c.organismo, c.descripcion, c.titulacion, c.referencia, ...(c.servicios ?? [])]);
 
 export interface Consulta {
   coincide: (c: Convocatoria) => boolean;

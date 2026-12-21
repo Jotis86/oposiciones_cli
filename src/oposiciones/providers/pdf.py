@@ -16,6 +16,7 @@ from typing import Any
 from .. import config
 from ..errors import UsageError
 from ..normalize import clean_text, group_from_titulacion, norm
+from . import grupos
 from .temario import extraer_temario, tokens_titulo
 
 _SENTENCE_SPLIT = re.compile(r"(?<=[.;:])\s+|\n+")
@@ -88,7 +89,10 @@ _NIVEL_IDIOMA = re.compile(
 )
 _GRUPO_ORIGEN = re.compile(
     r"pertenecer|pertenezcan|procedan|de origen|antig[uü]edad|desde (el|los|un) (sub)?grupo|"
-    r"cuerpos? o escalas? (del|de los) (sub)?grupos?",
+    r"cuerpos? o escalas? (del|de los) (sub)?grupos?|"
+    # "De los cuerpos o escalas de la Administración General del Estado del subgrupo A2",
+    # "De los cuerpos o escalas postales y telegráficos, adscritos al subgrupo A2".
+    r"cuerpos o escalas (de la|de las|postales)\b.{0,120}\b(sub)?grupos?\b",
     re.IGNORECASE,
 )
 # Importe en formato español: "15,50", "1.234,56", "1.500", "30". La negación de detrás
@@ -550,8 +554,18 @@ def _sentence_around(text: str, start: int, end: int) -> str:
     return text[left : right.start() if right else len(text)].strip()
 
 
-def _extract_tasa(sentences: list[str], text: str) -> dict[str, Any] | None:
-    """Tasa de examen como número (euros), con la frase completa como evidencia."""
+def _extract_tasa(
+    sentences: list[str], text: str, por_grupo: list[dict[str, Any]] | None = None,
+    varios_grupos: bool = False,
+) -> dict[str, Any] | None:
+    """Tasa de examen como número (euros), con la frase completa como evidencia.
+
+    Con ``por_grupo`` (plazas de varios grupos) no hay un importe único: ``valor`` es ``None``.
+    Si son varios grupos y no se sabe la de cada uno, no se da la primera como si fuera la de todos."""
+    if por_grupo:
+        return {**_field(None, 0.8), "por_grupo": por_grupo}
+    if varios_grupos:
+        return None
     match = _TASA.search(text)
     if match:
         return _field(
@@ -591,13 +605,18 @@ def analyze_text(text: str, record: dict[str, Any] | None = None) -> dict[str, A
         sentences, titulacion["valor"] if titulacion else None, record
     )
 
+    estatal = (record or {}).get("ambito") == "NACIONAL"
     extraido: dict[str, Any] = {
         "organismo": _extract_organismo(sentences, record),
         "plazas": _extract_plazas(sentences, record),
         "plazo": _extract_plazo(sentences, cleaned, record),
         "grupo": grupo,
         "titulacion": titulacion,
-        "tasa": _extract_tasa(sentences, cleaned),
+        "tasa": _extract_tasa(
+            sentences, cleaned,
+            grupos.tasas_por_grupo(text) if estatal else None,
+            varios_grupos=estatal and len(((record or {}).get("raw") or {}).get("grupos") or []) > 1,
+        ),
         "requisitos": _extract_list(sentences, _REQUISITO, 8),
         "pruebas": _extract_list(sentences, _PRUEBA, 6),
         "observaciones": _extract_list(sentences, _OBSERVACION, 3),

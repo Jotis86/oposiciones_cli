@@ -77,7 +77,10 @@ def test_corrige_el_ayuntamiento_y_reabre_el_plazo():
     ficha = _ficha([_correccion(CITA, CAMBIO, NUEVO_PLAZO)])
     assert (ficha["organismo"], ficha["cierre"]) == ("Ayuntamiento de Atarfe", "2026-12-24")
     assert len(ficha["plazos"]) == 1  # cambia toda la convocatoria: el plazo antiguo no vale
-    assert "25/11/2026 (BOE-A-2026-24766) que abre un nuevo plazo" in ficha["observaciones"]
+    nota = ficha["observaciones"]
+    assert "25/11/2026 (BOE-A-2026-24766) que cambia «Ayuntamiento de Armilla" in nota
+    assert "por «Ayuntamiento de Atarfe" in nota and "y abre un nuevo plazo" in nota
+    assert "vale para todas sus plazas" in nota  # un opositor no duda de si le afecta
     assert ficha["disposiciones"][0]["mas_informacion"].endswith("BOE-A-2026-24766")
 
 

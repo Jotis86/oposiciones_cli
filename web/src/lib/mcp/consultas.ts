@@ -26,6 +26,7 @@ const AMBITO_CLAVE: Record<(typeof AMBITOS_MCP)[number], string> = {
   internacional: "INTERNACIONAL",
 };
 export const GRUPOS_MCP = ["SIN", "C2", "C1", "B", "A2", "A1"] as const;
+export const TURNOS_MCP = ["libre", "interna", "discapacidad"] as const;
 export const ORDENES_MCP = ["cierre", "recientes", "plazas"] as const;
 export const AGRUPACIONES_MCP = ["comunidad", "provincia", "grupo", "administracion"] as const;
 
@@ -54,7 +55,13 @@ function grupoDe(c: Convocatoria) {
   if (c.grupo_codigo && GRUPOS[c.grupo_codigo]) {
     return { codigo: c.grupo_codigo, titulacion_minima: GRUPOS[c.grupo_codigo].estudios, varios: null };
   }
-  if ((c.grupos?.length ?? 0) > 1) return { codigo: null, titulacion_minima: null, varios: c.grupos };
+  if (c.grupos?.length)
+    return {
+      codigo: null,
+      titulacion_minima: null,
+      varios: c.grupos,
+      nota: c.grupo_incompleto ? "Hay otras plazas cuyo grupo no se conoce." : undefined,
+    };
   return null;
 }
 
@@ -84,6 +91,24 @@ function corto(titulo: string, maximo = 160): string {
   return `${titulo.slice(0, corte > 0 ? corte : maximo - 1).replace(/[ ,;]+$/, "")}…`;
 }
 
+/** Plazas de cada turno. Sin desglose no se reparte a ojo: se dice que no consta. */
+function porTurno(c: Convocatoria) {
+  const d = c.plazas_detalle ?? {};
+  if (c.plazas == null) return undefined;
+  if (d.libres == null)
+    return c.via === "Acceso libre"
+      ? "acceso libre; no consta cuántas se reservan a personas con discapacidad"
+      : "no consta: «plazas» puede incluir turnos reservados";
+  return {
+    libre: d.libres,
+    promocion_interna: d.internas || undefined,
+    discapacidad: d.discapacidad_general || undefined,
+    discapacidad_intelectual: d.discapacidad_intelectual || undefined,
+    movilidad: d.movilidad || undefined,
+    reserva_militar: d.reserva_militar || undefined,
+  };
+}
+
 /** Lo esencial de una convocatoria, para listados. */
 export function resumenConvocatoria(c: Convocatoria, ctx: Contexto) {
   return {
@@ -95,8 +120,15 @@ export function resumenConvocatoria(c: Convocatoria, ctx: Contexto) {
     lugar: lugar(c),
     administracion: ambito(c.ambito),
     grupo: grupoDe(c),
+    personal_laboral: c.laboral
+      ? "Todas las plazas de esta convocatoria son de personal laboral; ninguna es de funcionario. No tienen grupo A1-C2: las clasifica su convenio. La titulación está en las bases."
+      : undefined,
+    servicio: c.servicios?.length ? c.servicios : undefined,
     plazas: c.plazas,
+    plazas_por_turno: porTurno(c),
+    acceso: c.via ?? undefined,
     plazo: plazo(c, ctx),
+    plazo_segun_anuncio: c.cierre ? undefined : (c.plazo_segun_anuncio ?? undefined),
     // Correcciones y reaperturas del BOE: cambian el plazo o las plazas a las que se aplica.
     aviso_boe: c.observaciones ?? undefined,
     url_ficha: urlFicha(c, ctx),
@@ -115,6 +147,32 @@ function vigentes(datos: Datos, ctx: Contexto): Convocatoria[] {
     );
 }
 
+/** Convocatorias cuyo anuncio no permite saber cuándo cierran: el plazo cuenta desde otro boletín
+ *  y no dice su fecha. Pueden haber cerrado, así que no van con las abiertas, pero se avisa. */
+const sinFecha = (datos: Datos) => datos.convocatorias.filter((c) => c.estado === "desconocido");
+
+function avisoSinFecha(lista: Convocatoria[], ctx: Contexto) {
+  if (!lista.length) return undefined;
+  return {
+    total: lista.length,
+    nota: "Cumplen los filtros, pero no se sabe cuándo cierran y pueden haber terminado ya: no cuentan en «total». Menciónalas y remite al boletín que cita «plazo_segun_anuncio».",
+    convocatorias: [...lista]
+      .sort((a, b) => (b.fecha_publicacion ?? "").localeCompare(a.fecha_publicacion ?? ""))
+      .slice(0, 5)
+      .map((c) => ({
+        referencia: c.referencia,
+        titulo: corto(frase(c.titulo) || c.referencia, 90),
+        organismo: c.organismo,
+        lugar: lugar(c),
+        plazas: c.plazas,
+        plazas_por_turno: porTurno(c),
+        fecha_publicacion: c.fecha_publicacion,
+        plazo_segun_anuncio: c.plazo_segun_anuncio ?? undefined,
+        url_oficial: c.enlaces?.info ?? c.enlaces?.pdf ?? null,
+      })),
+  };
+}
+
 type Grupo = (typeof GRUPOS_MCP)[number];
 
 const sinGrupo = (c: Convocatoria) => !c.grupo_codigo && !c.grupos?.length;
@@ -124,21 +182,63 @@ const sinGrupo = (c: Convocatoria) => !c.grupo_codigo && !c.grupos?.length;
 function porGrupo(lista: Convocatoria[], grupo: Grupo | undefined, incluirSinGrupo = false) {
   if (!grupo) return { lista, sin_grupo: undefined };
   const n = lista.filter(sinGrupo).length;
+  const laborales = lista.filter((c) => sinGrupo(c) && c.laboral).length;
   const una = n === 1;
+  const deEllas = laborales
+    ? ` ${laborales === n ? (una ? "Es" : "Son") : `De ellas, ${laborales} ${laborales === 1 ? "es" : "son"}`} de personal laboral, que no tiene grupo de funcionario.`
+    : "";
   return {
     lista: lista.filter(
       (c) => c.grupo_codigo === grupo || (c.grupos ?? []).includes(grupo) || (incluirSinGrupo && sinGrupo(c)),
     ),
     sin_grupo: {
       total: n,
+      personal_laboral: laborales || undefined,
       incluidas: incluirSinGrupo,
       nota:
         n === 0
           ? undefined
           : incluirSinGrupo
-            ? `${una ? "Se incluye 1 convocatoria" : `Se incluyen ${n} convocatorias`} sin grupo conocido («grupo: null»): ${una ? "puede" : "pueden"} no ser ${grupo}; hay que mirarlo en las bases.`
-            : `${una ? "Otra convocatoria cumple" : `Otras ${n} convocatorias cumplen`} el resto de filtros, pero no se conoce su grupo y no ${una ? "está" : "están"} en estos resultados. Díselo al usuario; para verlas, repite con «incluir_sin_grupo: true».`,
+            ? `${una ? "Se incluye 1 convocatoria" : `Se incluyen ${n} convocatorias`} sin grupo conocido («grupo: null»): ${una ? "puede" : "pueden"} no ser ${grupo}; hay que mirarlo en las bases.${deEllas}`
+            : `${una ? "Otra convocatoria cumple" : `Otras ${n} convocatorias cumplen`} el resto de filtros, pero no se conoce su grupo y no ${una ? "está" : "están"} en estos resultados. Díselo al usuario; para verlas, repite con «incluir_sin_grupo: true».${deEllas}`,
     },
+  };
+}
+
+type Turno = (typeof TURNOS_MCP)[number];
+
+/** ¿Tiene plazas de ese turno? `null` si el anuncio no permite saberlo. */
+function tieneTurno(c: Convocatoria, turno: Turno): boolean | null {
+  const d = c.plazas_detalle ?? {};
+  if (d.libres != null) {
+    if (turno === "libre") return d.libres > 0;
+    if (turno === "interna") return (d.internas ?? 0) > 0;
+    return (d.discapacidad_general ?? 0) + (d.discapacidad_intelectual ?? 0) > 0;
+  }
+  // Sin desglose, el título puede decir el turno («por el sistema general de acceso libre»), pero
+  // no si se reservan plazas a personas con discapacidad.
+  if (!c.via || turno === "discapacidad") return null;
+  return c.via.toLowerCase().includes(turno);
+}
+
+/** Filtro por turno que no esconde lo que no sabe: las que no dicen el turno van aparte. */
+function filtrarTurno(lista: Convocatoria[], turno: Turno | undefined) {
+  if (!turno) return { lista, turno_sin_dato: undefined };
+  const dudosas = lista.filter((c) => tieneTurno(c, turno) === null);
+  return {
+    lista: lista.filter((c) => tieneTurno(c, turno)),
+    turno_sin_dato: dudosas.length
+      ? {
+          total: dudosas.length,
+          nota: `Cumplen el resto de filtros, pero no consta si tienen plazas de turno ${turno}: no cuentan en «total». Díselo al usuario; hay que mirarlo en las bases.`,
+          convocatorias: dudosas.slice(0, 5).map((c) => ({
+            referencia: c.referencia,
+            titulo: corto(frase(c.titulo) || c.referencia, 90),
+            organismo: c.organismo,
+            url_oficial: c.enlaces?.info ?? c.enlaces?.pdf ?? null,
+          })),
+        }
+      : undefined,
   };
 }
 
@@ -162,6 +262,9 @@ export interface FiltrosBusqueda {
   grupo?: Grupo;
   incluir_sin_grupo?: boolean;
   incluir_estatales?: boolean;
+  plazo_reabierto?: boolean;
+  turno?: Turno;
+  publicada_desde?: string;
   administracion?: (typeof AMBITOS_MCP)[number];
   cierra_antes_de?: string;
   plazas_minimas?: number;
@@ -171,7 +274,7 @@ export interface FiltrosBusqueda {
 
 /** Sin resultados: qué filtro sobra, para no concluir que no hay nada. */
 function sugerencia(datos: Datos, f: FiltrosBusqueda, ctx: Contexto): string | undefined {
-  const filtros = (["lugar", "grupo", "administracion", "cierra_antes_de", "plazas_minimas"] as const).filter((k) => f[k] != null);
+  const filtros = (["lugar", "grupo", "administracion", "cierra_antes_de", "plazas_minimas", "plazo_reabierto", "turno", "publicada_desde"] as const).filter((k) => f[k] != null);
   const pistas = filtros.flatMap((k) => {
     const n = buscar(datos, { ...f, [k]: undefined }, ctx).total;
     return n ? [`sin «${k}» hay ${n}`] : [];
@@ -183,16 +286,25 @@ function sugerencia(datos: Datos, f: FiltrosBusqueda, ctx: Contexto): string | u
 export function buscar(datos: Datos, f: FiltrosBusqueda, ctx: Contexto) {
   const texto = consultaTexto(f.texto);
   const sitio = consultaLugar(f.lugar, datos.meta.lugares);
+  const cumple = (c: Convocatoria) =>
+    texto.coincide(c) &&
+    (!f.publicada_desde || (c.fecha_publicacion ?? "") >= f.publicada_desde) &&
+    (!f.plazo_reabierto || c.plazo_reabierto === true) &&
+    (!f.administracion || c.ambito === AMBITO_CLAVE[f.administracion]) &&
+    (f.plazas_minimas == null || (c.plazas ?? 0) >= f.plazas_minimas);
   const enTodas = vigentes(datos, ctx).filter(
-    (c) =>
-      texto.coincide(c) &&
-      (!f.administracion || c.ambito === AMBITO_CLAVE[f.administracion]) &&
-      (!f.cierra_antes_de || (c.cierre != null && c.cierre <= f.cierra_antes_de)) &&
-      (f.plazas_minimas == null || (c.plazas ?? 0) >= f.plazas_minimas),
+    (c) => cumple(c) && (!f.cierra_antes_de || (c.cierre != null && c.cierre <= f.cierra_antes_de)),
+  );
+  // Con grupo, también las que no lo dicen: aquí solo se avisa de que existen.
+  const dudosas = porGrupo(sinFecha(datos).filter((c) => cumple(c) && sitio.coincide(c)), f.grupo, true).lista.filter(
+    (c) => !f.turno || tieneTurno(c, f.turno) !== false,
   );
   const candidatas = enTodas.filter((c) => sitio.coincide(c) || (f.incluir_estatales && esEstatal(c)));
-  const filtro = porGrupo(candidatas, f.grupo, f.incluir_sin_grupo);
-  const estatales = porGrupo(enTodas.filter(esEstatal), f.grupo, f.incluir_sin_grupo).lista.length;
+  const turno = filtrarTurno(candidatas, f.turno);
+  const filtro = porGrupo(turno.lista, f.grupo, f.incluir_sin_grupo);
+  // El aviso de turno, solo con las que además son (o pueden ser) del grupo pedido.
+  const { turno_sin_dato } = filtrarTurno(porGrupo(candidatas, f.grupo, true).lista, f.turno);
+  const estatales = porGrupo(filtrarTurno(enTodas.filter(esEstatal), f.turno).lista, f.grupo, f.incluir_sin_grupo).lista.length;
   let lista = filtro.lista;
   if (f.orden === "recientes") lista = [...lista].sort((a, b) => (b.fecha_publicacion ?? "").localeCompare(a.fecha_publicacion ?? ""));
   if (f.orden === "plazas") lista = [...lista].sort((a, b) => (b.plazas ?? -1) - (a.plazas ?? -1));
@@ -203,7 +315,9 @@ export function buscar(datos: Datos, f: FiltrosBusqueda, ctx: Contexto) {
     lugar_entendido: sitio.entendido ?? undefined,
     tambien_buscado: texto.tambien.length ? texto.tambien : undefined,
     sin_grupo: filtro.sin_grupo,
+    turno_sin_dato,
     estatales: avisoEstatales(estatales, f.lugar, f.incluir_estatales),
+    sin_fecha_de_cierre: avisoSinFecha(dudosas, ctx),
     sugerencia: lista.length ? undefined : sugerencia(datos, f, ctx),
     convocatorias: lista.slice(0, limite).map((c) => resumenConvocatoria(c, ctx)),
     fuente: fuente(datos.meta),
@@ -231,7 +345,13 @@ export function verConvocatoria(datos: Datos, referencia: string, ctx: Contexto)
     grupo_origen: c.grupo_origen,
     requisitos: {
       titulacion: c.titulacion ?? conValor(a?.titulacion),
-      tasa_examen_euros: conValor(a?.tasa),
+      // Con varios grupos, el texto da la titulación de cada uno y aquí solo va la primera.
+      aviso_titulacion: (c.grupos?.length ?? 0) > 1
+        ? `Convoca plazas de varios grupos (${c.grupos!.join(", ")}): esa titulación puede ser solo la de uno de ellos.`
+        : undefined,
+      tasa_examen_euros: a?.tasa?.por_grupo
+        ? { valor: null, por_grupo: a.tasa.por_grupo, nota: "Depende del grupo de la plaza: da la del grupo que interese al usuario." }
+        : conValor(a?.tasa),
       temario: a?.temario && (a.temario.temas || a.temario.rango)
         ? { temas: a.temario.temas, rango: a.temario.rango, bloques: a.temario.bloques }
         : null,
@@ -252,13 +372,14 @@ function filaCierre(c: Convocatoria, ctx: Contexto) {
     lugar: r.lugar,
     grupo: r.grupo?.codigo ?? r.grupo?.varios ?? null,
     plazas: r.plazas,
+    libres: c.plazas == null ? undefined : (c.plazas_detalle?.libres ?? null),
     plazo: { estimado: c.cierre_estimado, presentar_antes_de: r.plazo?.presentar_antes_de ?? null },
   };
 }
 
 export function proximosCierres(
   datos: Datos,
-  f: { por_dia?: number; dias?: number; lugar?: string; grupo?: Grupo; incluir_sin_grupo?: boolean; incluir_estatales?: boolean },
+  f: { por_dia?: number; dias?: number; lugar?: string; grupo?: Grupo; incluir_sin_grupo?: boolean; incluir_estatales?: boolean; turno?: Turno },
   ctx: Contexto,
 ) {
   const dias = Math.min(Math.max(f.dias ?? 7, 1), 60);
@@ -271,8 +392,9 @@ export function proximosCierres(
     (c) => c.cierre != null && c.cierre >= ctx.hoy && c.cierre <= limite,
   );
   const candidatas = enPlazo.filter((c) => sitio.coincide(c) || (f.incluir_estatales && esEstatal(c)));
-  const estatales = porGrupo(enPlazo.filter(esEstatal), f.grupo, f.incluir_sin_grupo).lista.length;
-  const { lista: todas, sin_grupo } = porGrupo(candidatas, f.grupo, f.incluir_sin_grupo);
+  const estatales = porGrupo(filtrarTurno(enPlazo.filter(esEstatal), f.turno).lista, f.grupo, f.incluir_sin_grupo).lista.length;
+  const { turno_sin_dato } = filtrarTurno(porGrupo(candidatas, f.grupo, true).lista, f.turno);
+  const { lista: todas, sin_grupo } = porGrupo(filtrarTurno(candidatas, f.turno).lista, f.grupo, f.incluir_sin_grupo);
   const porDia = new Map<string, ReturnType<typeof filaCierre>[]>();
   for (const c of todas) porDia.set(c.cierre!, [...(porDia.get(c.cierre!) ?? []), filaCierre(c, ctx)]);
   return {
@@ -281,7 +403,9 @@ export function proximosCierres(
     total: todas.length,
     lugar_entendido: sitio.entendido ?? undefined,
     sin_grupo,
+    turno_sin_dato,
     estatales: avisoEstatales(estatales, f.lugar, f.incluir_estatales),
+    sin_fecha_de_cierre: avisoSinFecha(porGrupo(sinFecha(datos).filter((c) => sitio.coincide(c) && (!f.turno || tieneTurno(c, f.turno) !== false)), f.grupo, true).lista, ctx),
     por_dia: [...porDia.entries()].map(([fecha, lista]) => ({ fecha, total: lista.length, convocatorias: lista.slice(0, maximo) })),
     nota: [...porDia.values()].some((l) => l.length > maximo)
       ? `Se muestran como mucho ${maximo} por día («total» es el número real de cada día). Para verlas todas, filtra por lugar o grupo, sube «por_dia» o usa buscar_convocatorias con «cierra_antes_de».`
@@ -294,30 +418,40 @@ export function proximosCierres(
 }
 
 export function resumen(datos: Datos, por: (typeof AGRUPACIONES_MCP)[number], ctx: Contexto) {
-  const lista = vigentes(datos, ctx).filter((c) => c.estado === "abierto");
+  // Las mismas que da buscar_convocatorias sin filtros: con el plazo abierto o a punto de abrir.
+  const lista = vigentes(datos, ctx);
+  const abiertas = lista.filter((c) => c.estado === "abierto").length;
+  const dudosas = sinFecha(datos).length;
   const clave = (c: Convocatoria): string => {
     if (por === "comunidad") return c.comunidad ? comunidad(c.comunidad) : "Toda España (estatales)";
     if (por === "provincia") return provincia(c.provincia) || "Sin provincia";
     if (por === "administracion") return ambito(c.ambito);
     const g = grupoDe(c);
-    return g?.codigo ? `${g.codigo} (${g.titulacion_minima})` : g?.varios ? "Varios grupos" : "Sin dato";
+    return g?.codigo ? `${g.codigo} (${g.titulacion_minima})` : g?.varios ? "Varios grupos o solo se conoce el de algunas plazas" : c.laboral ? "Personal laboral (sin grupo de funcionario)" : "Sin dato";
   };
-  const filas = new Map<string, { convocatorias: number; plazas: number }>();
+  const filas = new Map<string, { convocatorias: number; plazas: number; plazas_turno_libre: number; plazas_promocion_interna: number }>();
   for (const c of lista) {
     const k = clave(c);
-    const f = filas.get(k) ?? { convocatorias: 0, plazas: 0 };
+    const f = filas.get(k) ?? { convocatorias: 0, plazas: 0, plazas_turno_libre: 0, plazas_promocion_interna: 0 };
     f.convocatorias += 1;
     f.plazas += c.plazas ?? 0;
+    f.plazas_turno_libre += c.plazas_detalle?.libres ?? 0;
+    f.plazas_promocion_interna += c.plazas_detalle?.internas ?? 0;
     filas.set(k, f);
   }
   return {
-    abiertas: lista.length,
+    total: lista.length,
+    abiertas,
+    abren_pronto: lista.length - abiertas,
+    sin_fecha_de_cierre: dudosas || undefined,
     plazas: lista.reduce((t, c) => t + (c.plazas ?? 0), 0),
+    plazas_turno_libre: lista.reduce((t, c) => t + (c.plazas_detalle?.libres ?? 0), 0),
+    plazas_promocion_interna: lista.reduce((t, c) => t + (c.plazas_detalle?.internas ?? 0), 0),
     por,
     filas: [...filas.entries()]
       .map(([nombre, v]) => ({ nombre, ...v }))
       .sort((a, b) => b.convocatorias - a.convocatorias || b.plazas - a.plazas),
-    nota: "Las plazas solo suman donde el anuncio las indica.",
+    nota: "«total» y las filas incluyen las que abren pronto, pero no las de «sin_fecha_de_cierre», que van aparte. Las plazas solo suman donde el anuncio las indica, y «plazas_turno_libre» y «plazas_promocion_interna», donde además dice el turno (las reservadas a discapacidad van aparte).",
     fuente: fuente(datos.meta),
   };
 }

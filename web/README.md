@@ -62,7 +62,10 @@ la función al construir, así que van siempre a la par.
 Cada respuesta lleva la cita «Basado en datos de la Agencia Estatal Boletín Oficial del Estado»
 con su enlace, y las fechas estimadas incluyen `presentar_antes_de` (un día de margen; si ya no
 queda, es `null` y `aviso` lo explica). Al filtrar por `grupo`, `sin_grupo` dice cuántas convocatorias cumplen el resto
-de filtros sin grupo conocido; `incluir_sin_grupo: true` las añade. GET y
+de filtros sin grupo conocido; `incluir_sin_grupo: true` las añade; `sin_grupo.personal_laboral` son las que no tienen grupo por ser laborales.
+`plazo_reabierto: true` da solo las que el BOE reabrió, y con varios grupos la tasa va en `por_grupo`.
+`turno` (libre, interna o discapacidad) filtra por plazas de ese turno y `turno_sin_dato` dice cuáles no lo aclaran;
+`publicada_desde` da las publicadas desde una fecha. GET y
 DELETE responden 405: en modo sin sesión no hay flujo que abrir ni sesión que cerrar. La portada
 (sección «Conéctalo») explica cómo conectarlo.
 
@@ -71,6 +74,10 @@ corrección. Un lugar se entiende como provincia o comunidad («León» no es «
 «Euskadi» es el País Vasco) y `lugar_entendido` dice cuál. Sin resultados, `sugerencia` indica qué
 filtro sobra. Al filtrar por lugar, `estatales` cuenta las que son para toda España
 (`incluir_estatales: true` las añade). `proximos_cierres` detalla 5 convocatorias por día (`por_dia` para más).
+
+`plazas_por_turno` separa las plazas de turno libre de las de promoción interna, movilidad u otras
+reservas; si el anuncio no lo dice, lo avisa. `sin_fecha_de_cierre` lista aparte las que no dicen cuándo
+cierran: no cuentan como abiertas. `resumen_convocatorias` cuenta las mismas que `buscar_convocatorias`.
 
 Código: `src/lib/mcp/busqueda.ts` (puestos y lugares), `src/lib/mcp/consultas.ts` (consultas puras), `src/lib/mcp/servidor.ts` (herramientas y
 HTTP) y `src/pages/mcp.ts` (la ruta, que Vercel ejecuta como función).

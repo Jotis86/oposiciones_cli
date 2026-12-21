@@ -24,6 +24,8 @@ const turnos = (
     ["libres", det.libres],
     ["promoción interna", det.internas],
     ["discapacidad", discapacidad],
+    ["movilidad", det.movilidad],
+    ["reserva militar", det.reserva_militar],
   ] as [string, number | null | undefined][]
 ).filter(([, v]) => v != null && v !== 0) as [string, number][];
 
@@ -41,9 +43,16 @@ const extras = (
 ).filter(([, v]) => v && v !== oficial) as [string, string][];
 const disposiciones = c.disposiciones.filter((d) => d.mas_informacion);
 
-const tasa =
-  typeof a?.tasa?.valor === "number"
-    ? `${(a.tasa.valor as number).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`
+const euros = (n: number) => `${n.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+const tasa = a?.tasa?.por_grupo
+  ? a.tasa.por_grupo
+      .map((t) => {
+        const importes = [t.libre != null && euros(t.libre), t.interna != null && `${euros(t.interna)} en promoción interna`];
+        return `${GRUPOS[t.grupo]?.corto ?? t.grupo}: ${importes.filter(Boolean).join(", ")}`;
+      })
+      .join(" · ")
+  : typeof a?.tasa?.valor === "number"
+    ? euros(a.tasa.valor)
     : null;
 // Quita la puntuación suelta del final que a veces trae la fuente ("equivalente,").
 const limpio = (t: string | null | undefined) => (t ? t.trim().replace(/[\s,;:]+$/, "") : null);
@@ -102,7 +111,7 @@ const diario = c.diario ? (/^boe$/i.test(c.diario) ? "el BOE" : titulo(c.diario)
       <div class="fact">
         <div class="fact-label"><Icono nombre="estudios" size={14} />Estudios</div>
         <div class="fact-value">{estudios}</div>
-        <div class="fact-note">{g ? `Grupo ${g.corto}${c.grupo_origen ? `, ${ORIGEN_GRUPO[c.grupo_origen] ?? c.grupo_origen}` : ""}` : "Grupo sin dato"}</div>
+        <div class="fact-note">{g ? `Grupo ${g.corto}${c.grupo_origen ? `, ${ORIGEN_GRUPO[c.grupo_origen] ?? c.grupo_origen}` : ""}` : c.laboral ? "Personal laboral: sin grupo de funcionario" : c.grupos?.length ? `Grupos ${c.grupos.map((x) => GRUPOS[x]?.corto ?? x).join(", ")}${c.grupo_incompleto ? " y otras plazas sin dato" : ""}` : "Grupo sin dato"}</div>
       </div>
       <div class="fact">
         <div class="fact-label"><Icono nombre="lugar" size={14} />Dónde</div>
@@ -143,6 +152,15 @@ const diario = c.diario ? (/^boe$/i.test(c.diario) ? "el BOE" : titulo(c.diario)
         <div class="callout">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16h.01" /></svg>
           <span>La fecha de cierre es una <b>estimación</b>: el anuncio da el plazo en días y la fecha se calcula desde la publicación, por lo que puede variar un día (no descuenta festivos autonómicos ni locales). {textoMargen(c.cierre!, hoy)} o confirma la fecha exacta en las bases.</span>
+        </div>
+      )
+    }
+
+    {
+      !c.cierre && c.plazo_segun_anuncio && (
+        <div class="callout">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16h.01" /></svg>
+          <span>No sabemos cuándo cierra, y puede haber terminado ya. El anuncio dice: «{c.plazo_segun_anuncio}»</span>
         </div>
       )
     }
