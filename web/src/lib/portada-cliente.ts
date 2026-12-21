@@ -312,7 +312,8 @@ if (datosDemo && hilo && escribe && enviar && temas && nombre && plantillaAvatar
       if (!vivo()) return;
     }
     cuerpo.append(...despues);
-    await esperar(6000);
+    // Respuesta completa a la vista antes de pasar a la siguiente.
+    await esperar(4000);
     if (!vivo()) return;
     if (auto) reproducir((k + 1) % charlas.length);
   }
