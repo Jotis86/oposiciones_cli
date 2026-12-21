@@ -96,7 +96,7 @@ def _state(tmp_path: Path) -> State:
 
 def test_convocatorias_boe_calcula_la_calidad(tmp_path: Path, monkeypatch):
     def sincronizar(fetcher, desde, hasta, conocidos, progreso=None, dudosos=None,
-                    progreso_dias=None):
+                    progreso_dias=None, correcciones=None):
         dudosos.append({"boe_id": "BOE-A-9", "titulo": "por la que se anuncia la convocatoria"})
         return [_ficha(plazos=[])], []
 
@@ -114,7 +114,7 @@ def test_actualizar_guarda_la_calidad_y_avisa(tmp_path: Path, monkeypatch, sampl
     monkeypatch.setattr("oposiciones.runtime.pag.fetch", lambda *a, **k: fetched)
 
     def sincronizar(fetcher, desde, hasta, conocidos, progreso=None, dudosos=None,
-                    progreso_dias=None):
+                    progreso_dias=None, correcciones=None):
         dudosos.append({"boe_id": "BOE-A-9", "titulo": "por la que se anuncia la convocatoria"})
         return [], []
 

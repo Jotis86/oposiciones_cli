@@ -1,0 +1,333 @@
+{
+ "a coruna": {
+  "provincia": "A CORUÑA"
+ },
+ "alacant": {
+  "provincia": "ALICANTE"
+ },
+ "alava": {
+  "provincia": "ARABA/ÁLAVA"
+ },
+ "albacete": {
+  "provincia": "ALBACETE"
+ },
+ "alicante": {
+  "provincia": "ALICANTE"
+ },
+ "almeria": {
+  "provincia": "ALMERÍA"
+ },
+ "andalucia": {
+  "comunidad": "ANDALUCÍA"
+ },
+ "araba": {
+  "provincia": "ARABA/ÁLAVA"
+ },
+ "araba alava": {
+  "provincia": "ARABA/ÁLAVA"
+ },
+ "aragon": {
+  "comunidad": "ARAGÓN"
+ },
+ "asturias": {
+  "comunidad": "ASTURIAS, PRINCIPADO DE"
+ },
+ "avila": {
+  "provincia": "ÁVILA"
+ },
+ "badajoz": {
+  "provincia": "BADAJOZ"
+ },
+ "baleares": {
+  "comunidad": "BALEARS, ILLES"
+ },
+ "balears": {
+  "comunidad": "BALEARS, ILLES"
+ },
+ "balears illes": {
+  "comunidad": "BALEARS, ILLES"
+ },
+ "barcelona": {
+  "provincia": "BARCELONA"
+ },
+ "bizkaia": {
+  "provincia": "BIZKAIA"
+ },
+ "burgos": {
+  "provincia": "BURGOS"
+ },
+ "caceres": {
+  "provincia": "CÁCERES"
+ },
+ "cadiz": {
+  "provincia": "CÁDIZ"
+ },
+ "canarias": {
+  "comunidad": "CANARIAS"
+ },
+ "cantabria": {
+  "comunidad": "CANTABRIA"
+ },
+ "castello": {
+  "provincia": "CASTELLÓN"
+ },
+ "castellon": {
+  "provincia": "CASTELLÓN"
+ },
+ "castilla la mancha": {
+  "comunidad": "CASTILLA-LA MANCHA"
+ },
+ "castilla leon": {
+  "comunidad": "CASTILLA Y LEÓN"
+ },
+ "castilla y leon": {
+  "comunidad": "CASTILLA Y LEÓN"
+ },
+ "cataluna": {
+  "comunidad": "CATALUÑA"
+ },
+ "catalunya": {
+  "comunidad": "CATALUÑA"
+ },
+ "ceuta": {
+  "comunidad": "CIUDAD DE CEUTA"
+ },
+ "ciudad de ceuta": {
+  "comunidad": "CIUDAD DE CEUTA"
+ },
+ "ciudad de melilla": {
+  "comunidad": "CIUDAD DE MELILLA"
+ },
+ "ciudad real": {
+  "provincia": "CIUDAD REAL"
+ },
+ "comunidad autonoma vasca": {
+  "comunidad": "PAÍS VASCO"
+ },
+ "comunidad de madrid": {
+  "comunidad": "MADRID, COMUNIDAD DE"
+ },
+ "comunidad de murcia": {
+  "comunidad": "MURCIA, REGIÓN DE"
+ },
+ "comunidad foral de navarra": {
+  "comunidad": "NAVARRA, COMUNIDAD FORAL DE"
+ },
+ "comunidad valenciana": {
+  "comunidad": "COMUNITAT VALENCIANA"
+ },
+ "comunitat valenciana": {
+  "comunidad": "COMUNITAT VALENCIANA"
+ },
+ "cordoba": {
+  "provincia": "CÓRDOBA"
+ },
+ "coruna": {
+  "provincia": "A CORUÑA"
+ },
+ "cuenca": {
+  "provincia": "CUENCA"
+ },
+ "eivissa": {
+  "provincia": "BALEARS (ILLES)",
+  "isla": "Eivissa"
+ },
+ "euskadi": {
+  "comunidad": "PAÍS VASCO"
+ },
+ "extremadura": {
+  "comunidad": "EXTREMADURA"
+ },
+ "formentera": {
+  "provincia": "BALEARS (ILLES)",
+  "isla": "Formentera"
+ },
+ "fuerteventura": {
+  "provincia": "LAS PALMAS",
+  "isla": "Fuerteventura"
+ },
+ "galicia": {
+  "comunidad": "GALICIA"
+ },
+ "galiza": {
+  "comunidad": "GALICIA"
+ },
+ "gerona": {
+  "provincia": "GIRONA"
+ },
+ "gipuzkoa": {
+  "provincia": "GIPUZKOA"
+ },
+ "girona": {
+  "provincia": "GIRONA"
+ },
+ "gran canaria": {
+  "provincia": "LAS PALMAS",
+  "isla": "Gran Canaria"
+ },
+ "granada": {
+  "provincia": "GRANADA"
+ },
+ "guadalajara": {
+  "provincia": "GUADALAJARA"
+ },
+ "guipuzcoa": {
+  "provincia": "GIPUZKOA"
+ },
+ "huelva": {
+  "provincia": "HUELVA"
+ },
+ "huesca": {
+  "provincia": "HUESCA"
+ },
+ "ibiza": {
+  "provincia": "BALEARS (ILLES)",
+  "isla": "Ibiza"
+ },
+ "illes balears": {
+  "comunidad": "BALEARS, ILLES"
+ },
+ "islas baleares": {
+  "comunidad": "BALEARS, ILLES"
+ },
+ "islas canarias": {
+  "comunidad": "CANARIAS"
+ },
+ "jaen": {
+  "provincia": "JAÉN"
+ },
+ "la coruna": {
+  "provincia": "A CORUÑA"
+ },
+ "la palma": {
+  "provincia": "SANTA CRUZ DE TENERIFE",
+  "isla": "La Palma"
+ },
+ "la region de murcia": {
+  "comunidad": "MURCIA, REGIÓN DE"
+ },
+ "la rioja": {
+  "comunidad": "RIOJA, LA"
+ },
+ "lanzarote": {
+  "provincia": "LAS PALMAS",
+  "isla": "Lanzarote"
+ },
+ "las illes balears": {
+  "comunidad": "BALEARS, ILLES"
+ },
+ "las palmas": {
+  "provincia": "LAS PALMAS"
+ },
+ "leon": {
+  "provincia": "LEÓN"
+ },
+ "lerida": {
+  "provincia": "LLEIDA"
+ },
+ "lleida": {
+  "provincia": "LLEIDA"
+ },
+ "lugo": {
+  "provincia": "LUGO"
+ },
+ "madrid": {
+  "comunidad": "MADRID, COMUNIDAD DE"
+ },
+ "malaga": {
+  "provincia": "MÁLAGA"
+ },
+ "mallorca": {
+  "provincia": "BALEARS (ILLES)",
+  "isla": "Mallorca"
+ },
+ "melilla": {
+  "comunidad": "CIUDAD DE MELILLA"
+ },
+ "menorca": {
+  "provincia": "BALEARS (ILLES)",
+  "isla": "Menorca"
+ },
+ "murcia": {
+  "comunidad": "MURCIA, REGIÓN DE"
+ },
+ "nafarroa": {
+  "provincia": "NAVARRA"
+ },
+ "navarra": {
+  "comunidad": "NAVARRA, COMUNIDAD FORAL DE"
+ },
+ "orense": {
+  "provincia": "OURENSE"
+ },
+ "ourense": {
+  "provincia": "OURENSE"
+ },
+ "pais valencia": {
+  "comunidad": "COMUNITAT VALENCIANA"
+ },
+ "pais valenciano": {
+  "comunidad": "COMUNITAT VALENCIANA"
+ },
+ "pais vasco": {
+  "comunidad": "PAÍS VASCO"
+ },
+ "palencia": {
+  "provincia": "PALENCIA"
+ },
+ "pontevedra": {
+  "provincia": "PONTEVEDRA"
+ },
+ "principado de asturias": {
+  "comunidad": "ASTURIAS, PRINCIPADO DE"
+ },
+ "region de murcia": {
+  "comunidad": "MURCIA, REGIÓN DE"
+ },
+ "rioja": {
+  "comunidad": "RIOJA, LA"
+ },
+ "salamanca": {
+  "provincia": "SALAMANCA"
+ },
+ "santa cruz de tenerife": {
+  "provincia": "SANTA CRUZ DE TENERIFE"
+ },
+ "segovia": {
+  "provincia": "SEGOVIA"
+ },
+ "sevilla": {
+  "provincia": "SEVILLA"
+ },
+ "soria": {
+  "provincia": "SORIA"
+ },
+ "tarragona": {
+  "provincia": "TARRAGONA"
+ },
+ "tenerife": {
+  "provincia": "SANTA CRUZ DE TENERIFE",
+  "isla": "Tenerife"
+ },
+ "teruel": {
+  "provincia": "TERUEL"
+ },
+ "toledo": {
+  "provincia": "TOLEDO"
+ },
+ "valencia": {
+  "provincia": "VALENCIA"
+ },
+ "valladolid": {
+  "provincia": "VALLADOLID"
+ },
+ "vizcaya": {
+  "provincia": "BIZKAIA"
+ },
+ "zamora": {
+  "provincia": "ZAMORA"
+ },
+ "zaragoza": {
+  "provincia": "ZARAGOZA"
+ }
+}

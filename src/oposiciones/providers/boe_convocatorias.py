@@ -26,9 +26,10 @@ from typing import Any
 from .. import geografia
 from ..errors import ApiChangedError, BlockedError, OfflineError, OposicionesError
 from ..http import Fetcher
-from ..normalize import clean_text, norm, search_text
+from ..normalize import clean_text, norm, parse_date, search_text
 from ..plazos import PLAZO_ESTIMADO, cierre_estimado, cierre_estimado_meses
 from . import boe
+from . import correcciones as corr
 from .pdf import analyze_text
 
 _NUEVA = re.compile(
@@ -98,6 +99,22 @@ _CUERPO = re.compile(
     r"\b(?:en el|en la|a la|al|en los|en las)\s+((?:Cuerpo|Escala|Subescala|categor[ií]a|"
     r"Carrera)\s+[^,.;]+?)(?:,|\.|;|\s+del Ministerio|\s+de la Administraci[oó]n|$)",
     re.IGNORECASE,
+)
+# Títulos sin cuerpo ni escala en singular, de más a menos concreto. El último "plazas de…" es el
+# bueno: antes puede ir "con reserva de plazas para personas con discapacidad".
+_PUESTOS = (
+    re.compile(r"\ben (?:los |las )?((?:Cuerpos|Escalas) .+?)(?:, y se |\.?$)", re.IGNORECASE),
+    re.compile(
+        r".*\bplazas? de (?:las? )?categor[ií]as? de (.+?)"
+        r"(?:,? en la Red Sanitaria Militar)?\.?$", re.IGNORECASE
+    ),
+    re.compile(r".*\bplazas? de (.+?)(?:,? en la Red Sanitaria Militar)?\.?$", re.IGNORECASE),
+    re.compile(r"\bcomo (personal laboral.+?)(?:,|\.?$)", re.IGNORECASE),
+)
+# "personal laboral" a secas no dice el puesto: se busca al principio del texto.
+_PUESTO_EN_TEXTO = re.compile(
+    r"(?:en el puesto|plazas? vacantes? de la categor[ií]a) de ([A-ZÁÉÍÓÚÑ][^,.;]{3,120}?)"
+    r"(?=,|\.|;|\s+incluidas?\b|\s+encuadrad)"
 )
 
 
@@ -207,6 +224,7 @@ def descarte_dudoso(item: dict[str, Any]) -> bool:
 # En la auditoría de diciembre de 2026 era 0 en todos (116 fichas).
 UMBRAL_CALIDAD = 0.10
 MINIMO_FICHAS = 20
+TTL_SIN_ANALISIS = 20 * 3600
 
 
 def calidad(
@@ -359,19 +377,56 @@ def _categorias(texto: str) -> list[tuple[int, str]]:
     return encontradas
 
 
-def _titulo(item: dict[str, Any], categorias: list[tuple[int, str]]) -> str:
+def _recorta(nombre: str, maximo: int = 300) -> str:
+    """Corta en un separador, no a mitad de palabra, y lo marca con puntos suspensivos."""
+    nombre = clean_text(nombre).rstrip(".")
+    if len(nombre) <= maximo:
+        return nombre[:1].upper() + nombre[1:]
+    corte = max(nombre.rfind(sep, 0, maximo - 1) for sep in (";", ",", " "))
+    corto = nombre[: corte if corte > 0 else maximo - 1].rstrip(" ,;") + "…"
+    return corto[:1].upper() + corto[1:]
+
+
+def cuerpos_de_tablas(tablas: list[dict[str, Any]]) -> list[str]:
+    """Cuerpos de la tabla "Cuerpo/Escala | Subgrupo | Anexo" de las convocatorias conjuntas."""
+    nombres: list[str] = []
+    for tabla in tablas:
+        cabecera = [norm(c) for c in tabla.get("cabecera") or []]
+        if not cabecera or not re.match(r"cuerpos?\b|escalas?\b", cabecera[0]):
+            continue
+        if not any("grupo" in c for c in cabecera[1:]):
+            continue
+        for fila in tabla.get("filas") or []:
+            nombre = re.sub(r"\s*\([^)]*\)\.?$", "", fila[0]).strip(" .") if fila else ""
+            if nombre and nombre not in nombres:
+                nombres.append(nombre)
+    return nombres
+
+
+def _titulo(
+    item: dict[str, Any], categorias: list[tuple[int, str]], texto: str = ""
+) -> str:
     if categorias:
         nombres: list[str] = []
         for _, nombre in categorias:
             if nombre not in nombres:
                 nombres.append(nombre)
-        return "; ".join(nombres)[:300]
+        return _recorta("; ".join(nombres))
     titulo = item.get("titulo") or ""
     match = _CUERPO.search(titulo)
     if match:
-        return clean_text(match.group(1))[:300]
+        return _recorta(match.group(1))
+    for patron in _PUESTOS:
+        match = patron.search(titulo)
+        if not match:
+            continue
+        puesto = re.sub(r"(, | y )de (?=[A-ZÁÉÍÓÚÑ])", r"\1", match.group(1))
+        if puesto.lower().startswith("personal laboral"):
+            concreto = _PUESTO_EN_TEXTO.search(texto[:3000])
+            puesto = concreto.group(1) if concreto else puesto
+        return _recorta(puesto)
     resto = re.split(r"por la que se convoca\w*\s+", titulo, maxsplit=1, flags=re.IGNORECASE)
-    return clean_text(resto[-1]).rstrip(".")[:300]
+    return _recorta(resto[-1])
 
 
 _MESES = (
@@ -574,6 +629,53 @@ def grupos_de_tablas(tablas: list[dict[str, Any]]) -> list[str]:
     return grupos
 
 
+def _plazos(
+    texto: str, extraido: dict[str, Any], publicado: date, boe_id: str
+) -> tuple[list[dict[str, Any]], dict[str, Any] | None, str | None]:
+    """Plazo del anuncio: (plazos, datos del plazo, desde dónde cuenta)."""
+    plazos: list[dict[str, Any]] = []
+    plazo = extraido.get("plazo") or {}
+    plazo_raw: dict[str, Any] | None = None
+    plazo_desde: str | None = None
+    fin: date | None = None
+    por_fechas = _plazo_por_fechas(texto, publicado)
+    if por_fechas:
+        # Fechas escritas en el anuncio: no es una estimación.
+        inicio_fechas, fin_fechas, evidencia_fechas = por_fechas
+        plazo_raw = {"inicio": inicio_fechas.isoformat(), "fin": fin_fechas.isoformat()}
+        plazo_desde = "fechas"
+        plazos.append({
+            "plazo_id": f"{boe_id}-plazo",
+            "inicio": inicio_fechas.isoformat(),
+            "fin": fin_fechas.isoformat(),
+            "mas_informacion": evidencia_fechas[:500],
+        })
+    elif plazo.get("dias") and plazo.get("tipo") in ("hábiles", "naturales") or plazo.get("meses"):
+        base, origen = _inicio_del_plazo(texto, str(plazo.get("evidencia") or ""), publicado)
+        plazo_desde = "BOE" if origen == "BOE" else (base.isoformat() if base else None)
+        donde = "en el BOE" if origen == "BOE" else f"en el «{origen}»"
+        if plazo.get("meses"):
+            meses = int(plazo["meses"])
+            plazo_raw = {"meses": meses}
+            cuanto = f"{meses} {'mes' if meses == 1 else 'meses'}, de fecha a fecha, desde"
+            fin = cierre_estimado_meses(base, meses) if base else None
+        else:
+            plazo_raw = {"dias": int(plazo["dias"]), "tipo": plazo["tipo"]}
+            cuanto = f"{plazo['dias']} días {plazo['tipo']} desde el día siguiente"
+            fin = cierre_estimado(base, int(plazo["dias"]), plazo["tipo"]) if base else None
+        if fin is not None and base is not None:
+            plazos.append({
+                "plazo_id": PLAZO_ESTIMADO,
+                "inicio": (base + timedelta(days=1)).isoformat(),
+                "fin": fin.isoformat(),
+                "mas_informacion": f"Estimado: {cuanto} a la publicación {donde} (no descuenta "
+                                   f"festivos autonómicos ni locales; si el último día es "
+                                   f"inhábil, la ley lo prorroga al siguiente hábil). "
+                                   f"{plazo.get('evidencia', '')}"[:500],
+            })
+    return plazos, plazo_raw, plazo_desde
+
+
 def registro(item: dict[str, Any], documento: dict[str, Any], publicado: date) -> dict[str, Any]:
     """Ficha con la forma de las del PAG a partir de un anuncio del BOE y su texto."""
     texto = documento.get("texto") or ""
@@ -605,47 +707,7 @@ def registro(item: dict[str, Any], documento: dict[str, Any], publicado: date) -
         or (sum(n for n, _ in categorias) if categorias else None)
         or (extraido.get("plazas") or {}).get("valor")
     )
-    plazos: list[dict[str, Any]] = []
-    plazo = extraido.get("plazo") or {}
-    plazo_raw: dict[str, Any] | None = None
-    plazo_desde: str | None = None
-    fin: date | None = None
-    por_fechas = _plazo_por_fechas(texto, publicado)
-    if por_fechas:
-        # Fechas escritas en el anuncio: no es una estimación.
-        inicio_fechas, fin_fechas, evidencia_fechas = por_fechas
-        plazo_raw = {"inicio": inicio_fechas.isoformat(), "fin": fin_fechas.isoformat()}
-        plazo_desde = "fechas"
-        plazos.append({
-            "plazo_id": f"{item['boe_id']}-plazo",
-            "inicio": inicio_fechas.isoformat(),
-            "fin": fin_fechas.isoformat(),
-            "mas_informacion": evidencia_fechas[:500],
-        })
-    elif plazo.get("dias") and plazo.get("tipo") in ("hábiles", "naturales") or plazo.get("meses"):
-        base, origen = _inicio_del_plazo(texto, str(plazo.get("evidencia") or ""), publicado)
-        plazo_desde = "BOE" if origen == "BOE" else (base.isoformat() if base else None)
-        donde = "en el BOE" if origen == "BOE" else f"en el «{origen}»"
-        if plazo.get("meses"):
-            meses = int(plazo["meses"])
-            plazo_raw = {"meses": meses}
-            cuanto = f"{meses} {'mes' if meses == 1 else 'meses'}, de fecha a fecha, desde"
-            fin = cierre_estimado_meses(base, meses) if base else None
-        else:
-            plazo_raw = {"dias": int(plazo["dias"]), "tipo": plazo["tipo"]}
-            cuanto = f"{plazo['dias']} días {plazo['tipo']} desde el día siguiente"
-            fin = cierre_estimado(base, int(plazo["dias"]), plazo["tipo"]) if base else None
-        if fin is not None and base is not None:
-            plazos.append({
-                "plazo_id": PLAZO_ESTIMADO,
-                "inicio": (base + timedelta(days=1)).isoformat(),
-                "fin": fin.isoformat(),
-                "mas_informacion": f"Estimado: {cuanto} a la publicación {donde} (no descuenta "
-                                   f"festivos autonómicos ni locales; si el último día es "
-                                   f"inhábil, la ley lo prorroga al siguiente hábil). "
-                                   f"{plazo.get('evidencia', '')}"[:500],
-            })
-
+    plazos, plazo_raw, plazo_desde = _plazos(texto, extraido, publicado, item["boe_id"])
     del_anuncio = _grupos_del_anuncio(extraido)
     # Los grupos de una tabla "Subgrupo" completan (o corrigen) el del texto: una resolución
     # con varios cuerpos nombra en el texto solo uno ("subgrupo C2") y el resto va en la tabla.
@@ -680,7 +742,7 @@ def registro(item: dict[str, Any], documento: dict[str, Any], publicado: date) -
     boe_id = item["boe_id"]
     data: dict[str, Any] = {
         "referencia": boe_id,
-        "titulo": _titulo(item, categorias),
+        "titulo": _titulo(item, categorias, texto),
         "descripcion": titulo_boe,
         "organismo": organismo,
         "ambito": ambito,
@@ -689,7 +751,7 @@ def registro(item: dict[str, Any], documento: dict[str, Any], publicado: date) -
         "grupo": grupo_texto or grupo or "",
         "grupo_codigo": grupo,
         "nivel_titulacion": None,
-        "cuerpo": "",
+        "cuerpo": "; ".join(cuerpos_de_tablas(documento.get("tablas") or [])),
         "seleccion": "",
         "via": "",
         "viagrupo": "",
@@ -725,6 +787,133 @@ def registro(item: dict[str, Any], documento: dict[str, Any], publicado: date) -
     return data
 
 
+def _nota_correccion(correccion: dict[str, Any], plazo: bool, dudosa: bool) -> str:
+    fecha = "/".join(reversed((correccion["fecha"] or "").split("-")))
+    nota = f"El BOE publicó una corrección el {fecha} ({correccion['boe_id']})"
+    if dudosa:
+        return f"{nota}, pero no está claro a qué anuncio se refiere: compruébalo."
+    if plazo:
+        detalle = clean_text(correccion["nuevo_plazo"])
+        return f"{nota} que abre un nuevo plazo: «{detalle[:300]}»"
+    if correccion["amplia"]:
+        return f"{nota} que amplía el plazo; la fecha nueva hay que mirarla en esa corrección."
+    return f"{nota}."
+
+
+def anotar(
+    registro_: dict[str, Any], correcciones: list[dict[str, Any]], *, sustituir: bool = False
+) -> dict[str, Any]:
+    """Añade a una ficha los plazos que abren sus correcciones, un aviso y el enlace a cada una.
+
+    El BOE reabre el plazo «exclusivamente para las plazas objeto de esta corrección». Con
+    ``sustituir`` (la corrección afecta a toda la convocatoria) el plazo nuevo reemplaza al
+    antiguo; si no, se añade y el antiguo sigue valiendo para el resto de plazas.
+    """
+    notas = [registro_["observaciones"]] if registro_.get("observaciones") else []
+    disposiciones = list(registro_.get("disposiciones") or [])
+    for correccion in correcciones:
+        plazos: list[dict[str, Any]] = []
+        publicada = parse_date(correccion["fecha"])
+        if correccion["nuevo_plazo"] and not correccion["dudosa"] and publicada:
+            texto = correccion["nuevo_plazo"]
+            plazos, _, _ = _plazos(
+                texto, analyze_text(texto)["extraido"], publicada, correccion["boe_id"]
+            )
+        if plazos:
+            nuevo = plazos[0]
+            previos = registro_.get("plazos") or []
+            if sustituir:
+                registro_["plazos"] = [nuevo]
+            elif all((p.get("fin") or "") < nuevo["fin"] for p in previos):
+                registro_["plazos"] = [*previos, nuevo]
+        notas.append(_nota_correccion(correccion, bool(plazos), correccion["dudosa"]))
+        disposiciones.append({
+            "id": correccion["boe_id"],
+            "descripcion": correccion["titulo"],
+            "fuente": "BOE",
+            "fecha_disposicion": None,
+            "fecha_publicacion": correccion["fecha"],
+            "mas_informacion": correccion["url"],
+        })
+    registro_["observaciones"] = " ".join(notas)
+    registro_["disposiciones"] = disposiciones
+    registro_["search_text"] = search_text(registro_)
+    return registro_
+
+
+def registro_corregido(
+    item: dict[str, Any],
+    documento: dict[str, Any],
+    publicado: date,
+    correcciones: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """``registro`` con las correcciones que el BOE publicó después (``correcciones.interpretar``)."""
+    if not correcciones:
+        return registro(item, documento, publicado)
+    correcciones = sorted(correcciones, key=lambda c: c["fecha"] or "")
+    titulo = item.get("titulo") or documento.get("titulo") or ""
+    texto = documento.get("texto") or ""
+    titulo_nuevo = corr.corregir(titulo, correcciones)
+    nuevo = registro(
+        {**item, "titulo": titulo_nuevo},
+        {**documento, "titulo": titulo_nuevo, "texto": corr.corregir(texto, correcciones)},
+        publicado,
+    )
+    nuevo["raw"]["sustituciones"] = [
+        s for c in correcciones if not c["dudosa"] for s in c["sustituciones"]
+    ]
+    # Afecta a todo si cambia el título (otro ayuntamiento) o si solo hay un puesto.
+    completa = titulo_nuevo != titulo or len(_categorias(texto)) == 1
+    return anotar(nuevo, correcciones, sustituir=completa)
+
+
+def completar_reapertura(
+    registro_: dict[str, Any], documento: dict[str, Any], fetcher: Fetcher
+) -> None:
+    """Las reaperturas ("se abre un nuevo plazo… para las plazas objeto de esta rectificación") no
+    dicen de qué puestos son: se leen en la convocatoria original que citan. Si la cita es de
+    otro organismo (el BOE a veces la copia mal) o no se puede leer, la ficha se queda igual."""
+    if not registro_["raw"].get("reapertura") or _categorias(documento.get("texto") or ""):
+        return
+    citada = boe.extract_boe_id(documento.get("texto"))
+    if not citada or citada == registro_["boe_id"]:
+        return
+    try:
+        original = boe.fetch_document(fetcher, citada)
+    except Exception:  # noqa: BLE001 - es un añadido: nunca debe costar la ficha
+        return
+    organismo = _organismo(original.get("titulo") or "", original.get("organismo") or "")
+    categorias = _categorias(original.get("texto") or "")
+    if not categorias or norm(organismo) != norm(registro_["organismo"]):
+        return
+    puestos = _titulo({}, categorias)
+    if len(categorias) == 1:
+        registro_["titulo"] = puestos
+        deducido = grupo_por_subescala(original.get("texto") or "")
+        if not registro_["grupo_codigo"] and deducido and deducido["grupo"]:
+            registro_["grupo_codigo"] = deducido["grupo"]
+            registro_["grupo"] = f"Deducido de la subescala: {deducido['evidencia']}"[:300]
+            registro_["raw"].update(
+                grupo_origen="subescala", grupos=deducido["grupos"],
+                grupo_evidencia=deducido["evidencia"],
+            )
+    else:
+        # No se sabe cuáles se rectificaron.
+        registro_["titulo"] = _recorta(f"Reapertura para algunas de estas plazas: {puestos}")
+    registro_["search_text"] = search_text(registro_)
+
+
+def leer_correccion(fetcher: Fetcher, boe_id: str, publicado: date) -> dict[str, Any]:
+    """Lee una corrección. Si aún no se sabe qué anuncio corrige (el texto no lo cita y el BOE no
+    había publicado su análisis cuando se guardó), se vuelve a pedir como mucho una vez al día."""
+    correccion = corr.interpretar(boe.fetch_document(fetcher, boe_id), publicado)
+    if not correccion["originales"]:
+        correccion = corr.interpretar(
+            boe.fetch_document(fetcher, boe_id, ttl=TTL_SIN_ANALISIS), publicado
+        )
+    return correccion
+
+
 def _corta_el_recorrido(error: OposicionesError) -> bool:
     """Un formato roto o un bloqueo no se arreglan probando otro día; un 5xx sí."""
     return isinstance(error, (ApiChangedError, BlockedError, OfflineError))
@@ -738,6 +927,7 @@ def sincronizar(
     progreso: Callable[[int, int], None] | None = None,
     dudosos: list[dict[str, Any]] | None = None,
     progreso_dias: Callable[[int, int], None] | None = None,
+    correcciones: dict[str, list[dict[str, Any]]] | None = None,
 ) -> tuple[list[dict[str, Any]], list[str]]:
     """Convocatorias nuevas del BOE entre dos fechas que no están en ``conocidos`` (ids del
     BOE que ya tiene el PAG). Un día que falla no impide leer los demás; si el formato
@@ -745,7 +935,13 @@ def sincronizar(
 
     Si se pasa ``dudosos``, se añaden ahí los anuncios descartados que parecen convocatorias
     (``descarte_dudoso``). ``progreso_dias(n, total)`` y ``progreso(n, total)`` informan de
-    los sumarios leídos y de los anuncios (para la barra de progreso)."""
+    los sumarios leídos y de los anuncios (para la barra de progreso).
+
+    Las correcciones publicadas en esos días se aplican a sus convocatorias y se añaden a
+    ``correcciones`` (id del anuncio corregido -> correcciones), para aplicarlas también a las del
+    PAG. Si reabren el plazo de una convocatoria anterior a ``desde``, esta se recupera."""
+    correcciones = {} if correcciones is None else correcciones
+    por_leer: list[tuple[str, date]] = []
     pendientes: list[tuple[dict[str, Any], date]] = []
     avisos: list[str] = []
     vistos = set(conocidos)
@@ -774,12 +970,30 @@ def sincronizar(
                 if boe_id and boe_id not in vistos and es_convocatoria_nueva(item):
                     pendientes.append((item, dia))
                     vistos.add(boe_id)
+                elif boe_id and corr.es_correccion(item):
+                    por_leer.append((boe_id, dia))
                 elif dudosos is not None and boe_id not in vistos and descarte_dudoso(item):
                     dudosos.append(item)
         dia += timedelta(days=1)
 
+    for boe_id, publicada in por_leer:
+        try:
+            correccion = leer_correccion(fetcher, boe_id, publicada)
+        except OposicionesError as error:
+            avisos.append(f"no se pudo leer la corrección {boe_id} ({error.message})")
+            continue
+        for original in correccion["originales"]:
+            correcciones.setdefault(original, []).append(correccion)
+            if original not in vistos and correccion["nuevo_plazo"] and not correccion["dudosa"]:
+                # Convocatoria anterior a los días leídos que vuelve a admitir solicitudes.
+                pendientes.append(({"boe_id": original}, publicada))
+                vistos.add(original)
+
     registros: list[dict[str, Any]] = []
     for n, (item, publicado) in enumerate(pendientes, start=1):
+        suyas = correcciones.get(item["boe_id"], [])
+        if corr.anulada(suyas):
+            continue
         if progreso:
             progreso(n, len(pendientes))
         try:
@@ -790,8 +1004,13 @@ def sincronizar(
         texto = documento.get("texto") or ""
         if _SOLO_RECTIFICACION.search(texto) and not _REAPERTURA.search(texto):
             continue
+        if not item.get("titulo"):  # recuperada por una corrección: su propia fecha
+            publicado = parse_date(documento.get("fecha_publicacion")) or publicado
         try:
-            registros.append(registro(item, documento, publicado))
+            nuevo = registro_corregido(item, documento, publicado, suyas)
+            registros.append(nuevo)
         except Exception as error:  # noqa: BLE001 - un anuncio raro no debe tumbar el resto
             avisos.append(f"no se pudo interpretar {item['boe_id']} ({type(error).__name__})")
+            continue
+        completar_reapertura(nuevo, documento, fetcher)
     return registros, avisos

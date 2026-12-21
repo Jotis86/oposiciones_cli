@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from datetime import date
 from pathlib import Path
 from typing import Annotated, Any
@@ -13,6 +14,7 @@ from ..db import refresh_states
 from ..errors import OposicionesError
 from ..normalize import parse_date, today
 from ..providers import boe, boe_convocatorias
+from ..providers import correcciones as correcciones_boe
 from ..runtime import State, cobertura_boe, emit, ensure_index, state_of
 from .analizar import _from_record
 from .common import apply_output, source_info, tipo_filter
@@ -62,7 +64,10 @@ def _vigente(record: dict[str, Any], base: date) -> bool:
 
 
 def solo_boe(
-    state: State, records: list[dict[str, Any]], base: date
+    state: State,
+    records: list[dict[str, Any]],
+    base: date,
+    correcciones: dict[str, list[dict[str, Any]]] | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, int]]:
     """Fichas publicables solo con datos del BOE (licencia de reutilización clara).
 
@@ -72,11 +77,12 @@ def solo_boe(
       Si con los datos del BOE ya no está vigente (p. ej. el PAG registraba una reapertura
       de plazo que el anuncio no recoge), no se publica.
     - Las del PAG sin anuncio en el BOE (solo en boletines autonómicos) no se publican.
+    - Las que el BOE dejó sin efecto tampoco. El resto de ``correcciones`` se aplican.
     """
     salida: list[dict[str, Any]] = []
     vistos: set[str] = set()
     resumen = {"boe": 0, "rehechas": 0, "sin_boe": 0, "cerradas_segun_boe": 0, "fallos": 0,
-               "plazas_ocultas": 0, "grupos_ocultos": 0}
+               "plazas_ocultas": 0, "grupos_ocultos": 0, "anuladas": 0}
     # Plazas del PAG por anuncio del BOE: solo para comprobar las fichas rehechas (uso privado
     # en este equipo); no se publican.
     # Si alguna ficha del PAG de ese anuncio no da el dato, no hay con qué comparar (None).
@@ -105,6 +111,10 @@ def solo_boe(
         if boe_id in vistos:  # una resolución del BOE puede convocar varios cuerpos del PAG
             continue
         vistos.add(boe_id)
+        suyas = (correcciones or {}).get(boe_id, [])
+        if correcciones_boe.anulada(suyas):
+            resumen["anuladas"] += 1
+            continue
         try:
             documento = boe.fetch_document(state.fetcher, boe_id)
             publicado = parse_date(documento.get("fecha_publicacion"))
@@ -118,7 +128,8 @@ def solo_boe(
                 "epigrafe": None,
                 "fecha_publicacion": documento.get("fecha_publicacion"),
             }
-            nuevo = boe_convocatorias.registro(item, documento, publicado)
+            nuevo = boe_convocatorias.registro_corregido(item, documento, publicado, suyas)
+            boe_convocatorias.completar_reapertura(nuevo, documento, state.fetcher)
         except (OposicionesError, ValueError, KeyError):
             resumen["fallos"] += 1
             continue
@@ -230,7 +241,10 @@ def register(app: typer.Typer) -> None:
             if solo_boe_:
                 # Solo se rehacen las fichas que se iban a publicar (las vigentes): recorrer
                 # todo el índice del PAG supondría descargar miles de anuncios del BOE.
-                records, resumen_boe = solo_boe(state, records, base)
+                records, resumen_boe = solo_boe(
+                    state, records, base,
+                    json.loads(index.meta().get("boe_correcciones") or "{}"),
+                )
                 if not historico:
                     records = [r for r in records if _vigente(r, base)]
                 records.sort(key=lambda r: str(r.get("referencia")))

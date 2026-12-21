@@ -10,6 +10,7 @@ import typer
 from ..errors import UsageError
 from ..providers import boe
 from ..providers import pdf as pdf_provider
+from ..providers.correcciones import corregir
 from ..runtime import emit, ensure_index, fail, state_of
 from .common import apply_output, get_record, pdf_cache_path
 
@@ -25,7 +26,10 @@ def _from_boe(
     record: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     document = boe.fetch_document(state.fetcher, boe_id)
-    payload = pdf_provider.analyze_text(document["texto"], record)
+    # Lo que el BOE corrigió después ("donde dice… debe decir…"), ya comprobado al indexar.
+    cambios = ((record or {}).get("raw") or {}).get("sustituciones") or []
+    contenido = corregir(document["texto"], [{"dudosa": False, "sustituciones": cambios}])
+    payload = pdf_provider.analyze_text(contenido, record)
     payload["referencia"] = None
     payload["fuente"] = {
         "tipo": "boe",

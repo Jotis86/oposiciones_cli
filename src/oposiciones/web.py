@@ -22,6 +22,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
+from . import geografia
 from .normalize import parse_date, today
 from .plazos import PLAZO_ESTIMADO, festivos_nacionales
 from .providers.pag import compact
@@ -270,6 +271,8 @@ def meta(
             for anio in (base.year, base.year + 1)
             for dia in festivos_nacionales(anio)
         ),
+        # Nombres de lugar que entiende la búsqueda ("Euskadi", "Vizcaya", "Gerona").
+        "lugares": geografia.lugares(),
         "aviso": AVISO,
         "atribucion": [a for a in ATRIBUCION if any(f"({f})" in a["nombre"] for f in fuentes)],
     }

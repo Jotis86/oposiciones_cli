@@ -304,8 +304,13 @@ def test_solo_boe(monkeypatch, tmp_path):
     assert rehecha["fuente"] == "BOE" and rehecha["diario"] == "BOE"
     assert rehecha["cierre"] == "2027-01-07" and rehecha["cierre_estimado"] is True
     assert resumen == {"boe": 1, "rehechas": 1, "sin_boe": 1, "cerradas_segun_boe": 0, "fallos": 1,
-                       "plazas_ocultas": 0, "grupos_ocultos": 0}
+                       "plazas_ocultas": 0, "grupos_ocultos": 0, "anuladas": 0}
     assert any("sin anuncio en el BOE" in w for w in state.warnings)
+
+    # Las que el BOE dejó sin efecto no se publican.
+    sin_efecto = {"boe_id": "BOE-A-2026-3", "fecha": "2026-12-09", "sin_efecto": True, "dudosa": False}
+    fichas, resumen = exportar.solo_boe(state, pag, base, {"BOE-A-2026-25516": [sin_efecto]})
+    assert fichas == [] and resumen["anuladas"] == 1
 
     # Si con los datos del BOE ya no está vigente, no se publica.
     state.warnings.clear()
