@@ -149,10 +149,6 @@ export function raiz(token: string): string {
   return token.length > 5 ? token.replace(/(as|os|es|a|o|s)$/, "") : token;
 }
 
-export function tokens(consulta: string): string[] {
-  return normalizar(consulta).split(/[^a-z0-9ñ]+/).filter(Boolean).map(raiz);
-}
-
 // Tipo de administración: color (categórico, validado para daltonismo) e icono.
 export const AMBITOS: Record<string, { clase: string; icono: string; corto: string }> = {
   NACIONAL: { clase: "amb-estado", icono: "estado", corto: "Estado" },

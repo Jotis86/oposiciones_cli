@@ -147,6 +147,15 @@ const diario = c.diario ? (/^boe$/i.test(c.diario) ? "el BOE" : titulo(c.diario)
       )
     }
 
+    {
+      c.observaciones && (
+        <div class="callout">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16h.01" /></svg>
+          <span>{c.observaciones}</span>
+        </div>
+      )
+    }
+
     <section class="block">
       <h2>Requisitos</h2>
       {

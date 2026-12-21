@@ -177,6 +177,15 @@ def parse_document(body: bytes) -> dict[str, Any]:
         for note in root.findall("./analisis/notas/nota")
         if clean_text(note.text)
     ]
+    # Anuncios a los que se refiere este, según el análisis documental del BOE.
+    anteriores = [
+        {
+            "boe_id": anterior.get("referencia"),
+            "relacion": clean_text(anterior.findtext("palabra")),
+            "texto": clean_text(anterior.findtext("texto")),
+        }
+        for anterior in root.findall("./analisis/referencias/anteriores/anterior")
+    ]
     boe_id = text("identificador")
     if not boe_id:
         raise ApiChangedError("el XML del BOE no contiene identificador")
@@ -196,6 +205,7 @@ def parse_document(body: bytes) -> dict[str, Any]:
         "notas": notas,
         "texto": "\n\n".join(paragraphs),
         "tablas": tablas,
+        "anteriores": anteriores,
         "source": {
             "name": "BOE - Documento",
             "url": config.BOE_DOC_XML.format(boe_id=boe_id),
@@ -205,14 +215,16 @@ def parse_document(body: bytes) -> dict[str, Any]:
     }
 
 
-def fetch_document(fetcher: Fetcher, boe_id: str) -> dict[str, Any]:
+def fetch_document(fetcher: Fetcher, boe_id: str, ttl: int | None = None) -> dict[str, Any]:
+    """Documento del BOE. El texto no cambia, pero el BOE añade su análisis (``anteriores``) unos
+    días después: quien lo necesite puede pedir una copia más reciente con ``ttl``."""
     found = extract_boe_id(boe_id)
     if not found:
         raise NotFoundError(f"'{boe_id}' no parece un identificador del BOE")
     fetched = fetcher.get(
         config.BOE_DOC_XML.format(boe_id=found),
         source="boe_doc",
-        ttl=config.TTL_BOE_DOC,
+        ttl=config.TTL_BOE_DOC if ttl is None else ttl,
         validate=parse_document,
     )
     document = fetched.parsed if fetched.parsed is not None else parse_document(fetched.body)

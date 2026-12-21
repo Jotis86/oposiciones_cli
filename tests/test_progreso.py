@@ -129,7 +129,7 @@ def test_barras_se_cierran_si_falla_el_boe(tmp_path: Path, monkeypatch, capsys):
     monkeypatch.setenv("OPOSICIONES_PROGRESO", "1")
 
     def sincronizar(fetcher, desde, hasta, conocidos, progreso=None, dudosos=None,
-                    progreso_dias=None):
+                    progreso_dias=None, correcciones=None):
         progreso_dias(1, 5)
         raise RuntimeError("roto")
 

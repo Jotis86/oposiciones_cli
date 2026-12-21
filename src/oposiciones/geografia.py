@@ -91,3 +91,46 @@ def comunidad_de_departamento(departamento: str | None) -> str | None:
         if clave.startswith(prefijo):
             clave = clave[len(prefijo):]
     return _COMUNIDADES.get(clave)
+
+
+# Otras formas de pedir una comunidad o una provincia. No están en ``_VARIANTES`` porque ahí se
+# reconoce la provincia de un anuncio, y estas no lo son ("Castellón de la Plana" sí es capital).
+_OTRAS_COMUNIDADES = {
+    "comunidad valenciana": VAL, "pais valenciano": VAL, "pais valencia": VAL,
+    "comunitat valenciana": VAL, "catalunya": CAT, "euskadi": PV, "comunidad autonoma vasca": PV,
+    "islas baleares": BAL, "illes balears": BAL, "baleares": BAL, "balears": BAL,
+    "islas canarias": CAN, "galiza": GAL, "castilla leon": CYL, "castilla la mancha": CLM,
+    "comunidad de murcia": MUR, "aragon": ARA,
+}
+_ISLAS = (
+    "mallorca", "menorca", "eivissa", "ibiza", "formentera", "tenerife", "gran canaria",
+    "fuerteventura", "lanzarote", "la palma",
+)
+_SINONIMOS_PROVINCIA = (
+    "alacant", "castello", "alava", "araba", "vizcaya", "guipuzcoa", "la coruna", "coruna",
+    "orense", "gerona", "lerida", "nafarroa",
+)
+
+
+def lugares() -> dict[str, dict[str, str]]:
+    """Nombre normalizado -> filtro de lugar, para buscar en la web y en su MCP.
+
+    Distingue provincia y comunidad: "León" es la provincia, no "Castilla y León"; "Valencia" no
+    incluye Alicante. Las ciudades no están (se buscan por el nombre del organismo); las islas dan
+    su provincia y se marcan con ``isla``, porque el anuncio no dice la isla.
+    """
+    salida: dict[str, dict[str, str]] = {}
+    for nombre, valor in {**_COMUNIDADES, **_OTRAS_COMUNIDADES}.items():
+        salida[norm(nombre)] = {"comunidad": valor}
+    for valor in PROVINCIAS:
+        for parte in [valor, *valor.split("/")]:
+            salida[norm(parte)] = {"provincia": valor}
+    for nombre in _SINONIMOS_PROVINCIA:
+        salida[norm(nombre)] = {"provincia": _POR_CLAVE[norm(nombre)]}
+    for nombre in _ISLAS:
+        salida[norm(nombre)] = {"provincia": _POR_CLAVE[norm(nombre)], "isla": nombre.title()}
+    # Uniprovinciales: el nombre vale para toda la comunidad, también si el anuncio no da provincia.
+    for provincia_, comunidad_ in PROVINCIAS.items():
+        if list(PROVINCIAS.values()).count(comunidad_) == 1:
+            salida[norm(provincia_)] = {"comunidad": comunidad_}
+    return dict(sorted(salida.items()))

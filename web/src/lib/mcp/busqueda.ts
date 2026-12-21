@@ -1,0 +1,117 @@
+// Cómo entiende el MCP lo que se le pregunta: lugares («Euskadi», «Vizcaya») y puestos («TAG»,
+// «oposiciones de administrativo»). Los nombres de lugar vienen del CLI (meta.lugares).
+import type { Convocatoria } from "../datos";
+import { comunidad, normalizar, provincia, raiz } from "../formato";
+
+export interface FiltroLugar {
+  comunidad?: string;
+  provincia?: string;
+  /** El anuncio no dice la isla: se busca en su provincia. */
+  isla?: string;
+}
+export type Lugares = Record<string, FiltroLugar>;
+
+/** Como `norm` del CLI: sin tildes, en minúsculas y con espacios sueltos. */
+const clave = (t: string) => normalizar(t).replace(/[^a-z0-9]+/g, " ").trim();
+
+const palabras = (t: string) => clave(t).split(" ").filter(Boolean);
+
+// Palabras de la pregunta que no distinguen una convocatoria de otra.
+const VACIAS = new Set(
+  ("a al con de del el en la las lo los o para por que u un una y e " +
+    "oposicion oposiciones convocatoria convocatorias plaza plazas empleo publico proceso procesos selectivo selectivos " +
+    "puesto puestos trabajo trabajar examen").split(" "),
+);
+
+// Formas distintas de pedir el mismo puesto. Cada fila son equivalentes entre sí.
+const EQUIVALENTES: string[][] = [
+  ["policia local", "policia municipal", "guardia urbana", "guardia urbano"],
+  ["tag", "tecnico administracion general"],
+  ["abogado", "abogada", "letrado", "letrada", "asesor juridico", "asesora juridica"],
+  ["informatico", "informatica", "tecnologias informacion", "tic"],
+  ["enfermeria", "enfermero"],
+  ["barrendero", "barrendera", "limpieza viaria"],
+  ["socorrista", "salvamento"],
+  ["tcae", "auxiliar enfermeria", "cuidados auxiliares enfermeria"],
+];
+
+/** ¿Empieza alguna palabra del texto por esta raíz? Las siglas y palabras muy cortas, enteras. */
+const contiene = (texto: string, palabra: string) =>
+  palabra.length <= 3 ? texto.includes(` ${palabra} `) : texto.includes(` ${raiz(palabra)}`);
+
+const conBordes = (partes: (string | null | undefined)[]) => ` ${partes.filter(Boolean).map((p) => clave(p!)).join(" ")} `;
+
+const textoDe = (c: Convocatoria) => conBordes([c.titulo, c.cuerpo, c.organismo, c.descripcion, c.titulacion, c.referencia]);
+
+export interface Consulta {
+  coincide: (c: Convocatoria) => boolean;
+  /** Otras formas del puesto que también se han buscado. */
+  tambien: string[];
+}
+
+export function consultaTexto(texto: string | undefined): Consulta {
+  const pedidas = palabras(texto ?? "").filter((p) => !VACIAS.has(p));
+  if (!pedidas.length) return { coincide: () => true, tambien: [] };
+  const frase = ` ${pedidas.map(raiz).join(" ")} `;
+  const alternativas = [pedidas];
+  const tambien: string[] = [];
+  for (const fila of EQUIVALENTES) {
+    const dicha = fila.find((f) => frase.includes(` ${palabras(f).map(raiz).join(" ")} `));
+    if (!dicha) continue;
+    // El resto de la pregunta («abogado urbanismo») se mantiene en cada alternativa.
+    const suyas = new Set(palabras(dicha).map(raiz));
+    const resto = pedidas.filter((p) => !suyas.has(raiz(p)));
+    for (const otra of fila) {
+      const nuevas = palabras(otra);
+      if (nuevas.every((n) => suyas.has(raiz(n)))) continue;
+      alternativas.push([...resto, ...nuevas]);
+      tambien.push(otra);
+    }
+  }
+  return {
+    coincide: (c) => {
+      const t = textoDe(c);
+      return alternativas.some((a) => a.every((p) => contiene(t, p)));
+    },
+    tambien,
+  };
+}
+
+export interface ConsultaLugar {
+  coincide: (c: Convocatoria) => boolean;
+  /** Cómo se ha entendido, para que el asistente lo cuente si hace falta. */
+  entendido: string | null;
+}
+
+const PREFIJO = /^(?:la )?(?:provincia|comunidad autonoma|comunidad) (?:de |del )?/;
+
+function resolver(texto: string, lugares: Lugares): { filtro: FiltroLugar } | null {
+  const k = clave(texto);
+  // «provincia de Valencia» es la provincia; «Comunidad de Madrid» ya está en la lista.
+  const filtro = lugares[k] ?? lugares[k.replace(PREFIJO, "")];
+  return filtro ? { filtro } : null;
+}
+
+export function consultaLugar(texto: string | undefined, lugares: Lugares): ConsultaLugar {
+  if (!texto || !clave(texto)) return { coincide: () => true, entendido: null };
+  // «Sevilla, Andalucía» o «Sevilla (Andalucía)»: todas las partes, si no es ya un nombre entero.
+  const partes = resolver(texto, lugares) ? [texto] : texto.split(/[,;·()]| - /).filter((p) => clave(p));
+  const entendidos: string[] = [];
+  const pruebas = partes.map((parte) => {
+    const f = resolver(parte, lugares)?.filtro;
+    if (f?.comunidad) {
+      entendidos.push(comunidad(f.comunidad));
+      return (c: Convocatoria) => c.comunidad === f.comunidad;
+    }
+    if (f?.provincia) {
+      entendidos.push(f.isla ? `provincia de ${provincia(f.provincia)}: los anuncios no indican la isla (${f.isla})` : `provincia de ${provincia(f.provincia)}`);
+      return (c: Convocatoria) => c.provincia === f.provincia;
+    }
+    // Un municipio: por el nombre del organismo («Ayuntamiento de Vigo»).
+    const nombre = palabras(parte).filter((p) => p !== "ayuntamiento" && p !== "ciudad");
+    entendidos.push(`organismos de «${parte.trim()}»`);
+    const buscado = ` ${nombre.join(" ")} `;
+    return (c: Convocatoria) => conBordes([c.organismo]).includes(buscado);
+  });
+  return { coincide: (c) => pruebas.every((p) => p(c)), entendido: entendidos.join(" + ") };
+}

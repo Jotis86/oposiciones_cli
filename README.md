@@ -230,6 +230,13 @@ cambios de tribunal, nombramientos. Cada anuncio se **confirma** porque cita la 
 **Cobertura:** solo lo publicado en el BOE, sobre todo convocatorias estatales. En las
 locales y autonómicas el BOE suele publicar solo el anuncio inicial, y el comando lo avisa.
 
+## Correcciones del BOE
+
+Si el BOE corrige después una convocatoria, la ficha lo recoge: aplica los cambios literales
+(«donde dice… debe decir…»), añade el plazo que se reabre y retira las que se dejan sin efecto.
+`observaciones` lo explica y `disposiciones` enlaza la corrección. Si no está claro a qué anuncio se
+refiere o la fecha nueva no consta, solo avisa.
+
 ## Fuentes y actualidad
 
 El índice combina dos fuentes oficiales:

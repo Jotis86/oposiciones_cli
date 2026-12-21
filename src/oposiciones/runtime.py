@@ -117,7 +117,11 @@ def ensure_index(state: State) -> Index:
             record["source"] = source
         hoy = today_madrid()
         desde = _desde_boe(state, index, hoy)
-        registros, boe_ok = _convocatorias_boe(state, records, desde, hoy)
+        correcciones: dict[str, list[dict[str, Any]]] = {}
+        registros, boe_ok = _convocatorias_boe(state, records, desde, hoy, correcciones)
+        for record in records:  # las del PAG: solo el nuevo plazo y el aviso
+            if record.get("boe_id") in correcciones:
+                boe_convocatorias.anotar(record, correcciones[record["boe_id"]])
         records += registros
         paso_indice = progreso.Paso("Índice", "guardando")
         index.rebuild(records, source)
@@ -125,6 +129,7 @@ def ensure_index(state: State) -> Index:
         index.set_meta("boe_intentado", "1")
         if boe_ok:
             index.set_meta("boe_desde", desde.isoformat())
+            index.set_meta("boe_correcciones", json.dumps(correcciones, ensure_ascii=False))
         if state.boe_calidad is not None:
             index.set_meta("boe_calidad", json.dumps(state.boe_calidad, ensure_ascii=False))
             for alerta in boe_convocatorias.alertas(state.boe_calidad):
@@ -231,7 +236,11 @@ def _desde_boe(state: State, index: Index, hoy: date) -> date:
 
 
 def _convocatorias_boe(
-    state: State, pag_records: list[dict[str, Any]], desde: date, hasta: date
+    state: State,
+    pag_records: list[dict[str, Any]],
+    desde: date,
+    hasta: date,
+    correcciones: dict[str, list[dict[str, Any]]] | None = None,
 ) -> tuple[list[dict[str, Any]], bool]:
     """Convocatorias del BOE entre dos fechas que el PAG no tiene.
 
@@ -275,7 +284,7 @@ def _convocatorias_boe(
             dudosos: list[dict[str, Any]] = []
             registros, avisos = boe_convocatorias.sincronizar(
                 boe_fetcher, desde, hasta, conocidos, progreso_anuncios, dudosos,
-                progreso_dias=progreso_dias,
+                progreso_dias=progreso_dias, correcciones=correcciones,
             )
         if "dias" in barras and "anuncios" not in barras:
             barras["dias"].fin(f"{total_dias(barras['dias'])} sumarios leídos")
