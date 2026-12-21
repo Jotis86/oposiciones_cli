@@ -1,7 +1,7 @@
 // Preguntas reales de opositor. Si una deja de encontrar lo que debe (o vuelve a mezclar lugares),
 // el MCP está respondiendo mal: antes «Euskadi» daba 0 y «León» daba toda Castilla y León.
 import { describe, expect, it } from "vitest";
-import { buscar, proximosCierres, verConvocatoria, type Datos } from "../src/lib/mcp/consultas";
+import { buscar, proximosCierres, resumen, verConvocatoria, type Datos } from "../src/lib/mcp/consultas";
 import { HOY, conv, meta } from "./datos-prueba";
 
 const ctx = { hoy: HOY, origen: "https://ejemplo.test", base: "/" };
@@ -98,6 +98,36 @@ describe("estatales", () => {
     expect(buscar(datos, { texto: "administrativo" }, ctx).estatales).toBeUndefined();
     expect(proximosCierres(datos, { dias: 20, lugar: "Vigo" }, ctx).estatales?.total).toBe(1);
     expect(proximosCierres(datos, { dias: 20, lugar: "Vigo", incluir_estatales: true }, ctx).total).toBe(2);
+  });
+});
+
+describe("turnos, plazos desconocidos y recuentos", () => {
+  const bombero = conv({ referencia: "bombero", titulo: "Bombero/a", plazas: 140, plazas_detalle: { convocadas: 140, libres: 93, internas: 0, movilidad: 47 } });
+  const interna = conv({ referencia: "interna", titulo: "Administrativo/a", plazas: 4, plazas_detalle: { convocadas: 4, libres: 0, internas: 4 }, estado: "proximo" });
+  const dogc = conv({ referencia: "dogc", titulo: "Bombero/a", cierre: null, cierre_estimado: false, estado: "desconocido", plazos: [], plazo_segun_anuncio: "Veinte días desde la publicación en el «Diari Oficial de la Generalitat de Catalunya»." });
+  const d = { meta, convocatorias: [bombero, interna, dogc] };
+
+  it("dice cuántas plazas son de turno libre, también si no hay ninguna o no consta", () => {
+    const r = buscar(d, {}, ctx).convocatorias;
+    expect(r.find((c) => c.referencia === "bombero")?.plazas_por_turno).toEqual({ libre: 93, movilidad: 47 });
+    expect(r.find((c) => c.referencia === "interna")?.plazas_por_turno).toMatchObject({ libre: 0, promocion_interna: 4 });
+    expect(buscar({ meta, convocatorias: [conv({})] }, {}, ctx).convocatorias[0].plazas_por_turno).toContain("no consta");
+    expect(buscar({ meta, convocatorias: [conv({ via: "Acceso libre" })] }, {}, ctx).convocatorias[0].plazas_por_turno).toContain("acceso libre");
+  });
+
+  it("no esconde las que no dicen cuándo cierran, ni las cuenta como abiertas", () => {
+    const r = buscar(d, { texto: "bombero" }, ctx);
+    expect(r.total).toBe(1);
+    expect(r.sin_fecha_de_cierre).toMatchObject({ total: 1, convocatorias: [{ referencia: "dogc" }] });
+    expect(r.sin_fecha_de_cierre?.convocatorias[0].plazo_segun_anuncio).toContain("Diari Oficial");
+    expect(buscar(d, { texto: "administrativo" }, ctx).sin_fecha_de_cierre).toBeUndefined();
+    expect(verConvocatoria(d, "dogc", ctx)?.plazo_segun_anuncio).toContain("Diari Oficial");
+  });
+
+  it("el resumen cuenta lo mismo que el buscador", () => {
+    const r = resumen(d, "comunidad", ctx);
+    expect(r.total).toBe(buscar(d, {}, ctx).total);
+    expect(r).toMatchObject({ total: 2, abiertas: 1, abren_pronto: 1, sin_fecha_de_cierre: 1, plazas: 144, plazas_turno_libre: 93 });
   });
 });
 

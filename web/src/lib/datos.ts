@@ -57,6 +57,8 @@ export interface Convocatoria {
   unidad: string | null;
   boe_id: string | null;
   diario: string | null;
+  /** Solo sin fecha de cierre: la frase del anuncio que da el plazo. */
+  plazo_segun_anuncio?: string | null;
   plazos: Plazo[];
   disposiciones: Disposicion[];
   enlaces: { pdf: string | null; info: string | null; pruebas: string | null; web: string | null };

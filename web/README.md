@@ -72,6 +72,10 @@ corrección. Un lugar se entiende como provincia o comunidad («León» no es «
 filtro sobra. Al filtrar por lugar, `estatales` cuenta las que son para toda España
 (`incluir_estatales: true` las añade). `proximos_cierres` detalla 5 convocatorias por día (`por_dia` para más).
 
+`plazas_por_turno` separa las plazas de turno libre de las de promoción interna, movilidad u otras
+reservas; si el anuncio no lo dice, lo avisa. `sin_fecha_de_cierre` lista aparte las que no dicen cuándo
+cierran: no cuentan como abiertas. `resumen_convocatorias` cuenta las mismas que `buscar_convocatorias`.
+
 Código: `src/lib/mcp/busqueda.ts` (puestos y lugares), `src/lib/mcp/consultas.ts` (consultas puras), `src/lib/mcp/servidor.ts` (herramientas y
 HTTP) y `src/pages/mcp.ts` (la ruta, que Vercel ejecuta como función).
 

@@ -24,6 +24,8 @@ const turnos = (
     ["libres", det.libres],
     ["promoción interna", det.internas],
     ["discapacidad", discapacidad],
+    ["movilidad", det.movilidad],
+    ["reserva militar", det.reserva_militar],
   ] as [string, number | null | undefined][]
 ).filter(([, v]) => v != null && v !== 0) as [string, number][];
 
@@ -143,6 +145,15 @@ const diario = c.diario ? (/^boe$/i.test(c.diario) ? "el BOE" : titulo(c.diario)
         <div class="callout">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16h.01" /></svg>
           <span>La fecha de cierre es una <b>estimación</b>: el anuncio da el plazo en días y la fecha se calcula desde la publicación, por lo que puede variar un día (no descuenta festivos autonómicos ni locales). {textoMargen(c.cierre!, hoy)} o confirma la fecha exacta en las bases.</span>
+        </div>
+      )
+    }
+
+    {
+      !c.cierre && c.plazo_segun_anuncio && (
+        <div class="callout">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16h.01" /></svg>
+          <span>No sabemos cuándo cierra, y puede haber terminado ya. El anuncio dice: «{c.plazo_segun_anuncio}»</span>
         </div>
       )
     }

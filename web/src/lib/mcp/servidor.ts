@@ -29,6 +29,8 @@ const INSTRUCCIONES = [
   "No es una fuente oficial: cita siempre «Basado en datos de la Agencia Estatal Boletín Oficial del Estado» y remite a la convocatoria oficial (url_oficial) antes de que el usuario presente una solicitud.",
   "Al filtrar por «lugar» no salen las convocatorias estatales. Si la respuesta trae «estatales», dilo siempre y ofrece verlas con «incluir_estatales: true».",
   "Si una convocatoria trae «aviso_boe», el BOE la corrigió o reabrió su plazo: cuéntalo siempre, porque puede afectar solo a algunas plazas. Si no hay resultados, sigue la «sugerencia» antes de decir que no hay nada.",
+  "«plazas» es el total e incluye turnos a los que no todos pueden presentarse. Da siempre las de «plazas_por_turno.libre»; si son 0, avisa de que solo es para promoción interna, movilidad u otro turno reservado. Si no consta, dilo.",
+  "Si la respuesta trae «sin_fecha_de_cierre», menciona esas convocatorias: no se sabe si siguen abiertas.",
   "No incluye convocatorias que solo se publican en boletines autonómicos o provinciales.",
 ].join(" ");
 
@@ -50,7 +52,7 @@ export function crearServidor(datos: Datos, ctx: Contexto): McpServer {
       title: "Buscar convocatorias abiertas",
       description:
         "Busca convocatorias de empleo público con el plazo abierto. Todos los filtros son opcionales y se combinan. " +
-        "Devuelve, para cada una, título, organismo, lugar, plazas, plazo (con margen si la fecha es estimada) y enlaces.",
+        "Devuelve, para cada una, título, organismo, lugar, plazas (total y por turno), plazo (con margen si la fecha es estimada) y enlaces.",
       inputSchema: {
         texto: z.string().max(200).optional().describe("Puesto u organismo, p. ej. «administrativo», «policía local», «enfermería»"),
         lugar: z.string().max(100).optional().describe("Comunidad autónoma, provincia o municipio, p. ej. «Euskadi», «Sevilla», «Vigo». «León» o «Valencia» son la provincia; para la comunidad, «Castilla y León» o «Comunitat Valenciana»"),
@@ -114,7 +116,7 @@ export function crearServidor(datos: Datos, ctx: Contexto): McpServer {
     "resumen_convocatorias",
     {
       title: "Resumen de convocatorias abiertas",
-      description: "Cuántas convocatorias abiertas y plazas hay, agrupadas por comunidad, provincia, grupo de titulación o tipo de administración.",
+      description: "Cuántas convocatorias abiertas (o que abren pronto) y plazas hay, en total y de turno libre, agrupadas por comunidad, provincia, grupo de titulación o tipo de administración.",
       inputSchema: {
         por: z.enum(AGRUPACIONES_MCP).optional().describe("Cómo agrupar (por defecto, comunidad)"),
       },
