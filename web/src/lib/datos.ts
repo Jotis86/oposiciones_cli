@@ -140,10 +140,6 @@ export function datos() {
   return cache;
 }
 
-export function porReferencia(ref: string): Convocatoria | undefined {
-  return datos().convocatorias.find((c) => c.referencia === ref);
-}
-
 /** Abiertas o por abrir, las que cierran antes primero. */
 export function vigentes(): Convocatoria[] {
   return datos()

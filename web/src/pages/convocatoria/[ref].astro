@@ -71,7 +71,7 @@ const diario = c.diario ? (/^boe$/i.test(c.diario) ? "el BOE" : titulo(c.diario)
 
 <Base title={nombre} description={`${nombre} · ${c.organismo ?? ""}. Plazo, plazas y requisitos.`}>
   <div class="wrap">
-    <Migas pasos={[{ texto: "Convocatorias", href: url("convocatorias/") }, { texto: dondeValor }]} />
+    <Migas pasos={[{ texto: dondeValor }]} />
 
     <header class="detail-head">
       <h1>{nombre}</h1>
@@ -136,8 +136,6 @@ const diario = c.diario ? (/^boe$/i.test(c.diario) ? "el BOE" : titulo(c.diario)
           </a>
         )
       }
-      <button class="btn btn-ghost" type="button" id="fav" data-ref={c.referencia} aria-pressed="false">Guardar</button>
-      <a class="enlace-guardadas" href={url("guardadas/")}>Ver guardadas →</a>
     </div>
 
     {
@@ -238,23 +236,4 @@ const diario = c.diario ? (/^boe$/i.test(c.diario) ? "el BOE" : titulo(c.diario)
     </section>
   </div>
 
-  <script>
-    const boton = document.getElementById("fav") as HTMLButtonElement;
-    const ref = boton.dataset.ref!;
-    const leer = (): string[] => {
-      try { return JSON.parse(localStorage.getItem("favoritos") || "[]"); } catch { return []; }
-    };
-    const pintar = () => {
-      const activo = leer().includes(ref);
-      boton.setAttribute("aria-pressed", String(activo));
-      boton.textContent = activo ? "Guardada ✓" : "Guardar";
-    };
-    boton.addEventListener("click", () => {
-      const favs = leer();
-      const nuevos = favs.includes(ref) ? favs.filter((r) => r !== ref) : [...favs, ref];
-      try { localStorage.setItem("favoritos", JSON.stringify(nuevos)); } catch { /* sin almacenamiento */ }
-      pintar();
-    });
-    pintar();
-  </script>
 </Base>

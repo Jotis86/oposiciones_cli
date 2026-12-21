@@ -105,21 +105,12 @@ export const ORIGEN_GRUPO: Record<string, string> = {
 };
 
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"];
-const MESES_LARGOS = [
-  "enero", "febrero", "marzo", "abril", "mayo", "junio",
-  "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
-];
 
 export function fecha(iso: string | null | undefined, conAnio = true): string {
   if (!iso) return "—";
   const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
   if (!y || !m || !d) return iso;
   return conAnio ? `${d} ${MESES[m - 1]} ${y}` : `${d} ${MESES[m - 1]}`;
-}
-
-export function mes(clave: string): string {
-  const [y, m] = clave.split("-").map(Number);
-  return m ? `${MESES_LARGOS[m - 1]} ${y}` : clave;
 }
 
 export function diasEntre(desde: string, hasta: string): number {
@@ -149,10 +140,6 @@ export function url(ruta: string): string {
   return `${base}/${ruta.replace(/^\//, "")}`;
 }
 
-export function enlaceFicha(ref: string): string {
-  return url(`convocatoria/${encodeURIComponent(ref)}/`);
-}
-
 export function normalizar(texto: string): string {
   return texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
@@ -165,27 +152,6 @@ export function raiz(token: string): string {
 export function tokens(consulta: string): string[] {
   return normalizar(consulta).split(/[^a-z0-9ñ]+/).filter(Boolean).map(raiz);
 }
-
-// Búsquedas frecuentes de la portada. Son consultas de texto, no categorías: cada una lleva
-// al listado con esa búsqueda.
-export const BUSQUEDAS: { q: string; icono: string }[] = [
-  { q: "Administrativo", icono: "maletin" },
-  { q: "Auxiliar", icono: "maletin" },
-  { q: "Enfermería", icono: "salud" },
-  { q: "Policía", icono: "escudo" },
-  { q: "Bombero", icono: "llama" },
-  { q: "Profesor", icono: "libro" },
-  { q: "Técnico", icono: "engranaje" },
-  { q: "Celador", icono: "salud" },
-  { q: "Informática", icono: "chip" },
-  { q: "Ingeniero", icono: "engranaje" },
-  { q: "Conserje", icono: "llave" },
-  { q: "Trabajador social", icono: "manos" },
-  { q: "Arquitecto", icono: "regla" },
-  { q: "Médico", icono: "salud" },
-  { q: "Limpieza", icono: "escoba" },
-  { q: "Educador", icono: "libro" },
-];
 
 // Tipo de administración: color (categórico, validado para daltonismo) e icono.
 export const AMBITOS: Record<string, { clase: string; icono: string; corto: string }> = {

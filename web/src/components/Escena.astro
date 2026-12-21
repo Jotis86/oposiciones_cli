@@ -1,0 +1,152 @@
+---
+// Ilustración de la portada: un opositor estudia bajo el flexo; de su torre de temarios salen
+// volando hojas que se ordenan en una lista con las próximas fechas de cierre (datos reales).
+// Trazo de tinta con un ligero temblor (filtro SVG). Sin movimiento si el usuario lo pide.
+interface Props {
+  fechas: string[];
+}
+const { fechas } = Astro.props;
+const hojas = fechas.slice(0, 3).map((f, i) => ({
+  f,
+  y: 70 + i * 46,
+  dy: 12 - i * 46,
+  d: `${(i * 0.45).toFixed(2)}s`,
+  lineas: [["M62 13 L112 13 M62 22 L98 22"], ["M62 13 L116 13 M62 22 L92 22"], ["M62 13 L104 13 M62 22 L110 22"]][i][0],
+}));
+---
+
+<svg class="escena" viewBox="0 30 640 284" role="img" aria-label="Un opositor estudia bajo el flexo; de su torre de temarios salen volando hojas que se ordenan en una lista con las próximas fechas de cierre.">
+  <defs>
+    <filter id="tinta" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="2">
+        <animate attributeName="seed" values="2;5;8" dur="0.45s" calcMode="discrete" repeatCount="indefinite" />
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" scale="2.6" />
+    </filter>
+    <pattern id="rayas" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="5" style="stroke: currentColor" stroke-width="1.1"></line>
+    </pattern>
+  </defs>
+  <g filter="url(#tinta)">
+    <path class="t" d="M24 300 C140 298 260 302 380 299 S560 301 616 300"></path>
+    <path class="t fino" d="M150 306 l6 -6 M162 306 l6 -6 M174 306 l6 -6 M186 306 l6 -6 M420 306 l6 -6 M432 306 l6 -6 M444 306 l6 -6"></path>
+
+    <path class="t" d="M70 168 C68 210 70 260 72 299"></path>
+    <path class="t" d="M70 236 L150 238 M142 238 L146 299 M76 168 C86 166 92 170 90 180 L88 236"></path>
+
+    <path class="t f" d="M168 210 L478 208 L478 218 L168 220 Z"></path>
+    <path class="t" d="M186 220 L184 299 M460 218 L462 299"></path>
+
+    <path class="t" d="M118 236 C150 236 176 236 190 240 C194 262 194 282 196 298 L216 299"></path>
+
+    <path class="t f" d="M100 236 C90 206 96 172 124 156 C148 144 170 150 176 172 C182 198 170 224 156 236 Z"></path>
+    <path class="t fino rayado" d="M110 200 l10 -10 M110 212 l18 -18 M114 222 l22 -22 M124 228 l20 -20"></path>
+
+    <g class="cabeza">
+      <circle class="t f" cx="150" cy="120" r="27"></circle>
+      <path class="t" d="M124 116 C118 92 142 80 162 88 C174 92 180 100 178 110 M128 100 l6 -10 M136 94 l4 -10 M146 90 l2 -10 M156 90 l-1 -9 M166 93 l3 -8"></path>
+      <path class="t" d="M124 116 C126 106 134 100 146 100"></path>
+      <circle class="t f fino" cx="160" cy="121" r="7"></circle>
+      <circle class="t f fino" cx="176" cy="120" r="6"></circle>
+      <path class="t fino" d="M167 121 L170 121 M153 120 L140 117"></path>
+      <g class="ojos"><circle class="fi" cx="162" cy="122" r="2"></circle><circle class="fi" cx="177" cy="121" r="1.8"></circle></g>
+      <path class="t fino" d="M163 138 q6 3 11 -1"></path>
+    </g>
+
+    <path class="t f fino" d="M196 208 L262 207 L256 202 L202 203 Z"></path>
+    <path class="t fino rayado" d="M210 205 q6 -2 12 0 t12 0"></path>
+    <path class="t" d="M160 166 C172 180 178 194 182 204 L208 203"></path>
+    <g class="mano">
+      <circle class="t f" cx="212" cy="201" r="5.5"></circle>
+      <path class="t" d="M212 199 L226 182"></path>
+    </g>
+
+    <ellipse class="t f" cx="280" cy="206" rx="16" ry="4"></ellipse>
+    <path class="t" d="M280 204 L264 148 L300 116"></path>
+    <circle class="t f" cx="264" cy="148" r="3.5"></circle>
+    <path class="luz" d="M306 134 L216 207 L314 207 Z"></path>
+    <path class="t f" d="M292 104 L322 126 L306 140 Z"></path>
+
+    <path class="t f" d="M330 186 L348 186 L346 207 L332 207 Z"></path>
+    <path class="t fino" d="M348 191 c8 0 8 10 -1 10"></path>
+    <g class="vapor"><path class="t fino" d="M336 180 c-4 -5 4 -8 0 -14"></path><path class="t fino" d="M343 180 c-4 -5 4 -8 0 -14"></path></g>
+
+    <g class="torre">
+      <rect class="t f" x="352" y="192" width="98" height="18" rx="2"></rect>
+      <text class="lomo" x="362" y="204">CONSTITUCIÓN</text>
+      <rect class="t" x="360" y="176" width="86" height="16" rx="2" fill="url(#rayas)"></rect>
+      <rect class="t f" x="350" y="156" width="92" height="20" rx="2"></rect>
+      <text class="lomo" x="360" y="169">LEY 39/2015</text>
+      <rect class="t f" x="362" y="142" width="78" height="14" rx="2"></rect>
+      <text class="lomo" x="372" y="152">TEMA 1–25</text>
+      <rect class="t" x="354" y="124" width="88" height="18" rx="2" fill="url(#rayas)"></rect>
+      <rect class="t f" x="360" y="108" width="74" height="16" rx="2"></rect>
+      <text class="lomo" x="368" y="119">LEY 40/2015</text>
+      <rect class="t f" x="352" y="92" width="84" height="16" rx="2"></rect>
+      <text class="lomo" x="360" y="103">PSICOTÉCNICOS</text>
+      <rect class="t f" x="366" y="80" width="62" height="12" rx="2"></rect>
+      <path class="t fino" d="M372 86 L420 86"></path>
+    </g>
+
+    {
+      hojas.map((h) => (
+        <g transform={`translate(494 ${h.y})`}>
+          <g class="hoja" style={`--dx:-96px; --dy:${h.dy}px; --d:${h.d}`}>
+            <rect class="t f" width="128" height="34" rx="3" />
+            <text class="fecha-hoja" x="10" y="22">{h.f}</text>
+            <path class="t fino" d={h.lineas} />
+          </g>
+          <path class="t tic" style={`--d:${h.d}`} d="M136 17 l5 5 l9 -11" />
+        </g>
+      ))
+    }
+  </g>
+</svg>
+
+<script>
+  // El temblor del trazo es una animación SVG (no CSS): se para a mano si se pide menos movimiento.
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) document.querySelector<SVGSVGElement>(".escena")?.pauseAnimations();
+</script>
+
+<style>
+  .escena { display: block; width: 100%; max-width: 640px; height: auto; margin: 0 auto; color: var(--ink); }
+  .t { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .f { fill: var(--bg); }
+  .fi { fill: currentColor; }
+  .fino { stroke-width: 1.4; }
+  .rayado { opacity: 0.6; }
+  .lomo { font: 600 7.5px var(--font); letter-spacing: 0.06em; fill: currentColor; }
+  .fecha-hoja { font: 700 13px var(--display); fill: var(--accent-ink); }
+  .luz { fill: var(--naranja); opacity: 0.16; animation: luz 4s ease-in-out infinite; }
+  @keyframes luz { 50% { opacity: 0.24; } 52% { opacity: 0.1; } 54% { opacity: 0.22; } }
+  .cabeza { transform-box: fill-box; transform-origin: 50% 90%; animation: cabeza 4s ease-in-out infinite; }
+  @keyframes cabeza { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(4deg); } }
+  .ojos { transform-box: fill-box; transform-origin: center; animation: parpado 5s infinite; }
+  @keyframes parpado { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+  .mano { animation: escribe 0.9s ease-in-out infinite; }
+  @keyframes escribe { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(3px, -1px); } 50% { transform: translate(6px, 0); } 75% { transform: translate(3px, 1px); } }
+  .vapor path { animation: vapor 3s ease-in-out infinite; opacity: 0; }
+  .vapor path:nth-child(2) { animation-delay: 1.5s; }
+  @keyframes vapor { 0% { transform: translateY(6px); opacity: 0; } 30% { opacity: 0.9; } 100% { transform: translateY(-14px); opacity: 0; } }
+  .torre { transform-box: view-box; transform-origin: 400px 214px; animation: tambalea 8s ease-in-out infinite; }
+  @keyframes tambalea {
+    0%, 30%, 100% { transform: rotate(0); }
+    4% { transform: rotate(-2.4deg); } 9% { transform: rotate(2deg); } 14% { transform: rotate(-1.4deg); }
+    19% { transform: rotate(0.8deg); } 24% { transform: rotate(-0.3deg); }
+  }
+  .hoja { transform-box: fill-box; transform-origin: center; animation: vuela 8s var(--ease) infinite; animation-delay: var(--d); opacity: 0; }
+  @keyframes vuela {
+    0%, 3% { transform: translate(var(--dx), var(--dy)) scale(0.25) rotate(-50deg); opacity: 0; }
+    6% { opacity: 1; }
+    14% { transform: translate(calc(var(--dx) * 0.45), calc(var(--dy) - 36px)) scale(0.75) rotate(30deg); opacity: 1; }
+    24%, 86% { transform: none; opacity: 1; }
+    94%, 100% { transform: translateX(18px); opacity: 0; }
+  }
+  .tic { stroke: var(--naranja); stroke-width: 3; stroke-dasharray: 26; stroke-dashoffset: 26; animation: tic 8s infinite; animation-delay: var(--d); }
+  @keyframes tic { 0%, 24% { stroke-dashoffset: 26; } 30%, 86% { stroke-dashoffset: 0; } 94%, 100% { stroke-dashoffset: 26; opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    .escena * { animation: none !important; }
+    .hoja { opacity: 1; }
+    .tic { stroke-dashoffset: 0; }
+  }
+</style>

@@ -1,108 +1,107 @@
 ---
 import Base from "../layouts/Base.astro";
-import Fila from "../components/Fila.astro";
-import Icono from "../components/Icono.astro";
-import Mapa from "../components/Mapa.astro";
-import { datos, vigentes, conPag } from "../lib/datos";
-import { AMBITOS, BUSQUEDAS, diasEntre, fecha, normalizar, numero, tokens, url } from "../lib/formato";
+import Escena from "../components/Escena.astro";
+import "../styles/portada.css";
+import { datos } from "../lib/datos";
+import { fecha, numero, url } from "../lib/formato";
+import { REPO, cifras, conversaciones, proximasFechas } from "../lib/portada";
 
-const { meta } = datos();
-const hoy = meta.estados_a_fecha;
-const lista = vigentes();
-const abiertas = lista.filter((c) => c.estado === "abierto");
-const plazas = abiertas.reduce((t, c) => t + (c.plazas ?? 0), 0);
+const d = datos();
+const hoy = d.meta.estados_a_fecha;
+const n = cifras(d.convocatorias, hoy);
+const fechasEscena = proximasFechas(d.convocatorias, hoy);
+const charlas = conversaciones(d, hoy);
+const primera = charlas[0];
 
-const cierranPronto = abiertas.filter((c) => c.cierre && diasEntre(hoy, c.cierre) >= 0).slice(0, 6);
-const haceSemana = (() => { const d = new Date(`${hoy}T00:00:00Z`); d.setUTCDate(d.getUTCDate() - 6); return d.toISOString().slice(0, 10); })();
-const nuevasSemana = lista.filter((c) => (c.fecha_publicacion ?? "") >= haceSemana).length;
-// "En 7 días" = de hoy a hoy + 6 (igual que en Datos).
-const nCierranSemana = abiertas.filter((c) => c.cierre && diasEntre(hoy, c.cierre) >= 0 && diasEntre(hoy, c.cierre) <= 6).length;
-const recientes = [...lista]
-  .sort((a, b) => (b.fecha_publicacion ?? "").localeCompare(a.fecha_publicacion ?? "") || (b.plazas ?? 0) - (a.plazas ?? 0))
-  .slice(0, 6);
+// Dirección del servidor MCP. Con SITE_URL (en el despliegue) sale completa al construir; si no,
+// el script de abajo la completa con el dominio desde el que se visita la página.
+const ruta = url("mcp");
+const completa = Astro.site ? new URL(ruta, Astro.site).href : ruta;
 
-const textos = lista.map((c) => normalizar([c.titulo, c.organismo, c.cuerpo, c.descripcion].filter(Boolean).join(" ")));
-const sugerencias = BUSQUEDAS.map((s) => ({
-  ...s,
-  n: textos.filter((t) => tokens(s.q).every((tk) => t.includes(tk))).length,
-}))
-  .filter((s) => s.n > 0)
-  .sort((a, b) => b.n - a.n)
-  .slice(0, 10);
-
-
-// Del nivel más bajo al más alto; cada enlace filtra por el grupo de esa titulación.
-const ESTUDIOS = [
-  { g: "SIN", texto: "Sin estudios" },
-  { g: "C2", texto: "ESO" },
-  { g: "C1", texto: "Bachillerato o FP" },
-  { g: "A2", texto: "Diplomatura o grado" },
-  { g: "A1", texto: "Licenciatura o grado" },
-].filter((e) => lista.some((c) => c.grupo_codigo === e.g));
+const partesIntro = (t: string) => t.split("{n}");
+const asistentes = ["Claude", "ChatGPT", "Cursor", "Claude Code"];
 ---
 
-<Base title="OpositAI" seccion="inicio">
-  <div class="hero-bg">
-    <section class="hero wrap">
-      <div class="eyebrow"><span class="pulse"></span>Actualizado el {fecha(meta.indice_actualizado)}</div>
-      <h1>Encuentra tu oposición</h1>
-      <p class="lead">Las convocatorias abiertas {conPag() ? "del BOE y del PAG" : "del BOE"}, aquí y en tu asistente de IA con nuestro <a href={url("usar-con-ia/")}>MCP</a>.</p>
-      <form class="search" action={url("convocatorias/")} method="get" role="search">
-        <Icono nombre="buscar" />
-        <label class="sr-only" for="q">Qué plaza buscas</label>
-        <input id="q" name="q" type="search" placeholder="Administrativo, enfermería, Sevilla…" autocomplete="off" />
-        <button class="btn btn-primary" type="submit">Buscar</button>
-      </form>
-      <div class="hero-group">
-        <div class="hero-label">Búsquedas frecuentes</div>
-        <div class="hero-grid cols-5">
-          {sugerencias.map((s) => (
-            <a class="chip" href={url(`convocatorias/?q=${encodeURIComponent(s.q)}`)}><Icono nombre={s.icono as any} size={15} />{s.q} <span class="n">{s.n}</span></a>
-          ))}
-        </div>
+<Base
+  title="OpositAI"
+  portada
+  description="Las oposiciones abiertas del BOE, dentro de tu asistente de IA (Claude, ChatGPT, Cursor…) por MCP. Gratis, sin cuenta y de solo lectura."
+>
+  <div class="wrap portada">
+    <div class="p-hero">
+      <Escena fechas={fechasEscena} />
+      <h1>Que tu IA <span class="naranja">se empolle el BOE</span> por ti</h1>
+      <p class="sub">Pregúntale a <span class="rota" id="rota" data-nombres={JSON.stringify(asistentes)}>{asistentes[0]}</span> qué oposiciones hay abiertas. <b class="naranja">Gratis.</b></p>
+      <div class="ctas">
+        <a class="btn btn-primary" href="#conectar">Conéctalo a tu asistente <span class="flecha" aria-hidden="true">→</span></a>
+        <a class="btn" href={REPO} rel="noopener">
+          <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.23 1.87.87 2.33.67.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z" /></svg>
+          Código en GitHub
+        </a>
       </div>
-      <div class="hero-group">
-        <div class="hero-label">Por estudios</div>
-        <div class="hero-grid cols-5 estudios">
-          {ESTUDIOS.map((e) => <a href={url(`convocatorias/?grupo=${e.g}`)}>{e.texto}</a>)}
-        </div>
+
+      <div class="cifras">
+        <div><b data-n={n.abiertas}>{numero(n.abiertas)}</b><span>abiertas</span></div>
+        <div><b data-n={n.plazas}>{numero(n.plazas)}</b><span>plazas</span></div>
+        <div><b data-n={n.cierranSemana}>{numero(n.cierranSemana)}</b><span>cierran en 7 días</span></div>
       </div>
-      <div class="hero-grid cols-4 kpis-4">
-        <div class="kpi-card"><span class="ico ok"><Icono nombre="maletin" /></span><div><b>{numero(abiertas.length)}</b><span>abiertas</span></div></div>
-        <div class="kpi-card"><span class="ico"><Icono nombre="personas" /></span><div><b>{numero(plazas)}</b><span>plazas</span></div></div>
-        <div class="kpi-card"><span class="ico urg"><Icono nombre="reloj" /></span><div><b>{numero(nCierranSemana)}</b><span>cierran en 7 días</span></div></div>
-        <div class="kpi-card"><span class="ico"><Icono nombre="calendario" /></span><div><b>{numero(nuevasSemana)}</b><span>publicadas en 7 días</span></div></div>
+      <p class="p-fecha">Datos del BOE del {fecha(d.meta.indice_actualizado)} · se actualizan cada mañana</p>
+    </div>
+
+    {
+      primera && (
+        <section id="demo">
+          <h2>Pregúntale lo que quieras</h2>
+          <p class="intro">Respuestas reales con los datos de hoy, calculadas con el mismo código que usa el servidor.</p>
+          <div class="ventana">
+            <div class="barra"><b>Claude</b><span class="estado"><i />conectado a OpositAI</span></div>
+            <div class="hilo" id="hilo">
+              {/* Estado inicial (y sin JavaScript): la primera conversación completa. */}
+              <div class="msg-tu">{primera.pregunta}</div>
+              <div class="herramienta"><span class="hecho">✓</span><span>{primera.herramienta} → {primera.total} resultados</span></div>
+              <div class="msg-ia">
+                <p>{partesIntro(primera.intro)[0]}<b>{numero(primera.total)}</b>{partesIntro(primera.intro)[1]}</p>
+                <ol>
+                  {primera.filas.map((f) => (
+                    <li>
+                      <span class="dia">{f.dia}{f.estimado && <small>aprox.</small>}</span>
+                      <div><a href={url(f.ruta)}>{f.titulo}</a><small>{f.detalle}</small></div>
+                    </li>
+                  ))}
+                </ol>
+                <p class="nota">{primera.nota}</p>
+              </div>
+            </div>
+            <div class="entrada"><span id="escribe" class="placeholder">Pregunta lo que quieras…</span><span class="enviar" id="enviar" aria-hidden="true">↑</span></div>
+          </div>
+          <div class="temas" id="temas" role="tablist" aria-label="Preguntas de ejemplo">
+            {charlas.map((c, i) => <button type="button" role="tab" aria-selected={String(i === 0)}>{c.corto}</button>)}
+          </div>
+          <script type="application/json" id="charlas" set:html={JSON.stringify({ charlas, base: url("/") }).replace(/</g, "\\u003c")} />
+        </section>
+      )
+    }
+
+    <section id="conectar">
+      <h2>Conéctalo</h2>
+      <p class="intro">Un minuto, con el asistente que ya usas. Sin cuenta ni claves.</p>
+      <div class="conecta">
+        <div class="url"><code id="mcp-url" data-ruta={ruta}>{completa}</code><button type="button" id="copiar">Copiar</button></div>
+        <p>Añádelo como «conector» o «servidor MCP». Funciona con Claude, ChatGPT, Cursor, Claude Code, VS Code y cualquier cliente MCP.</p>
+        <details>
+          <summary>Cómo se añade en cada uno</summary>
+          <dl class="clientes">
+            <div><dt>Claude</dt><dd>Ajustes → Conectores → Añadir conector personalizado.</dd></div>
+            <div><dt>ChatGPT</dt><dd>Ajustes → Aplicaciones y conectores → Crear (puede pedir el modo desarrollador).</dd></div>
+            <div><dt>Claude Code</dt><dd><code class="s">claude mcp add --transport http oposiciones <span data-url-mcp>{completa}</span></code></dd></div>
+            <div><dt>Cursor · VS Code</dt><dd>En <code class="s">mcp.json</code>, un servidor <code class="s">http</code> con esa dirección.</dd></div>
+          </dl>
+        </details>
       </div>
     </section>
   </div>
 
-  <div class="wrap">
-    <div class="grid-2 filas">
-      <section class="section">
-        <div class="section-head">
-          <h2>Cierran pronto</h2>
-          <a href={url("calendario/")}>Calendario →</a>
-        </div>
-        <ul class="list">{cierranPronto.map((c) => <Fila c={c} etiquetas={false} />)}</ul>
-      </section>
-      <section class="section">
-        <div class="section-head">
-          <h2>Recién publicadas</h2>
-          <a href={url("convocatorias/?orden=recientes")}>Ver todas →</a>
-        </div>
-        <ul class="list">{recientes.map((c) => <Fila c={c} etiquetas={false} />)}</ul>
-      </section>
-    </div>
-    <div class="legend-inline" aria-label="Qué significa cada icono">
-      {Object.values(AMBITOS).map((a) => (
-        <span class={`legend-item ${a.clase}`}><span class="row-icon" style="width:22px;height:22px;border-radius:6px"><Icono nombre={a.icono as any} size={13} /></span>{a.corto}</span>
-      ))}
-    </div>
-
-    <section class="section">
-      <div class="section-head" id="donde"><h2>¿Dónde?</h2></div>
-      <p class="section-sub">Pasa el ratón por una comunidad para ver sus convocatorias; pulsa para ir al listado.</p>
-      <Mapa lista={abiertas} hoy={hoy} />
-    </section>
-  </div>
+  <script>
+    import "../lib/portada-cliente";
+  </script>
 </Base>

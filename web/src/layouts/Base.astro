@@ -2,22 +2,17 @@
 import "../styles/global.css";
 import { datos, origen } from "../lib/datos";
 import { fecha, url } from "../lib/formato";
+import { REPO } from "../lib/portada";
 
 interface Props {
   title: string;
   description?: string;
-  seccion?: "inicio" | "convocatorias" | "calendario" | "estadisticas" | "guardadas" | "mcp" | "fuentes";
+  /** La portada lleva el título sin sufijo. */
+  portada?: boolean;
 }
 
-const { title, description, seccion } = Astro.props;
+const { title, description, portada = false } = Astro.props;
 const { meta } = datos();
-const nav = [
-  { id: "inicio", href: url("/"), texto: "Inicio" },
-  { id: "convocatorias", href: url("convocatorias/"), texto: "Convocatorias" },
-  { id: "calendario", href: url("calendario/"), texto: "Calendario" },
-  { id: "estadisticas", href: url("estadisticas/"), texto: "Datos" },
-  { id: "mcp", href: url("usar-con-ia/"), texto: "MCP" },
-];
 ---
 
 <!doctype html>
@@ -25,28 +20,23 @@ const nav = [
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{seccion === "inicio" ? "OpositAI" : `${title} · OpositAI`}</title>
+    <title>{portada ? title : `${title} · OpositAI`}</title>
     <meta
       name="description"
       content={description ?? `Todas las oposiciones con el plazo abierto en España, a partir de los anuncios ${origen().de}.`}
     />
-    <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0b0c0f" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f0f0f" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href={url("favicon.svg")} type="image/svg+xml" />
   </head>
   <body>
     <header class="topbar">
       <div class="wrap">
-        <a class="logo" href={url("/")}><span class="logo-mark" aria-hidden="true">O</span>OpositAI</a>
-        <button class="menu-btn" type="button" id="menu-btn" aria-expanded="false" aria-controls="menu" aria-label="Abrir el menú">
-          <span class="menu-ico" aria-hidden="true"><span></span><span></span><span></span></span>
-        </button>
-        <nav class="nav" id="menu" aria-label="Secciones">
-          {
-            nav.map((item) => (
-              <a href={item.href} aria-current={item.id === seccion ? "page" : undefined}>{item.texto}</a>
-            ))
-          }
+        <a class="logo" href={url("/")}><span class="logo-punto" aria-hidden="true"></span>OpositAI</a>
+        <nav class="nav" aria-label="Secciones">
+          <a class="solo-ancho" href={portada ? "#demo" : url("/#demo")}>Ejemplos</a>
+          <a href={portada ? "#conectar" : url("/#conectar")}>Conectar</a>
+          <a href={REPO} rel="noopener">GitHub</a>
         </nav>
       </div>
     </header>
@@ -57,59 +47,18 @@ const nav = [
 
     <footer class="footer">
       <div class="wrap">
-        <div>
-          {/* Cita exigida por la licencia tipo de la AEBOE (cláusula cuarta.2), con enlace a boe.es. */}
-          {meta.atribucion.map((a, i) => (<>{i > 0 && " · "}<a href={a.url} rel="noopener">{a.cita}</a></>))}
-          {" · "}Datos del {fecha(meta.indice_actualizado)}
-          {" · "}<a href={url("fuentes/")}>Cómo funciona</a>
-          {" · "}<a href={url("usar-con-ia/")}>MCP</a>
-          {" · "}<a href={url("aviso-legal/")}>Aviso legal y privacidad</a>
+        <div class="pie">
+          <p>
+            {/* Cita exigida por la licencia tipo de la AEBOE (cláusula cuarta.2), con enlace a boe.es. */}
+            {meta.atribucion.map((a, i) => (<>{i > 0 && " · "}<a href={a.url} rel="noopener">{a.cita}</a></>))}
+            {" · "}Datos del {fecha(meta.indice_actualizado)}
+          </p>
+          <p>Web no oficial: prevalecen siempre la convocatoria y las bases publicadas en el diario oficial.</p>
+          <p><a href={REPO} rel="noopener">GitHub</a>{" · "}<a href={url("aviso-legal/")}>Aviso legal y privacidad</a></p>
         </div>
-        <div>Web no oficial. Prevalecen siempre la convocatoria y las bases publicadas en el diario oficial.</div>
       </div>
     </footer>
 
-    <div class="tip" role="tooltip" hidden></div>
-    <script>
-      // Menú hamburguesa (solo se ve hasta 640 px): abre y cierra el panel de apartados.
-      const barra = document.querySelector<HTMLElement>(".topbar")!;
-      const boton = document.getElementById("menu-btn") as HTMLButtonElement;
-      const fijar = (abierto: boolean) => {
-        barra.classList.toggle("menu-abierto", abierto);
-        boton.setAttribute("aria-expanded", String(abierto));
-        boton.setAttribute("aria-label", abierto ? "Cerrar el menú" : "Abrir el menú");
-      };
-      boton.addEventListener("click", () => fijar(!barra.classList.contains("menu-abierto")));
-      document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape" && barra.classList.contains("menu-abierto")) { fijar(false); boton.focus(); }
-      });
-      document.addEventListener("click", (e) => {
-        if (barra.classList.contains("menu-abierto") && !barra.contains(e.target as Node)) fijar(false);
-      });
-      document.querySelectorAll("#menu a").forEach((a) => a.addEventListener("click", () => fijar(false)));
-      matchMedia("(min-width: 641px)").addEventListener("change", (e) => e.matches && fijar(false));
-    </script>
-    <script>
-      // Etiqueta flotante para cualquier elemento con data-tip (gráficos).
-      const tip = document.querySelector<HTMLElement>(".tip")!;
-      const mostrar = (texto: string, x: number, y: number) => {
-        tip.textContent = texto;
-        tip.hidden = false;
-        const w = tip.offsetWidth;
-        const h = tip.offsetHeight;
-        tip.style.left = `${Math.min(Math.max(x - w / 2, 8), innerWidth - w - 8)}px`;
-        tip.style.top = `${y - h - 12 < 8 ? y + 18 : y - h - 12}px`;
-      };
-      let activo: Element | null = null;
-      document.addEventListener("pointermove", (e) => {
-        const el = (e.target as Element).closest?.("[data-tip]");
-        if (activo && activo !== el) activo.classList.remove("tip-activo");
-        activo = el;
-        if (el) { el.classList.add("tip-activo"); mostrar(el.getAttribute("data-tip")!, e.clientX, e.clientY); }
-        else tip.hidden = true;
-      });
-      document.addEventListener("scroll", () => { tip.hidden = true; }, { passive: true });
-    </script>
     <script>
       // Los plazos se recalculan con la fecha del visitante: la web se construye una vez al día.
       const hoy = new Date();

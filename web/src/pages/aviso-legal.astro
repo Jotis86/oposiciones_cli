@@ -8,6 +8,7 @@ import Base from "../layouts/Base.astro";
 import Migas from "../components/Migas.astro";
 import { conPag, datos } from "../lib/datos";
 import { fecha, url } from "../lib/formato";
+import { REPO } from "../lib/portada";
 
 const { meta } = datos();
 const boe = meta.atribucion.find((a) => a.nombre.includes("BOE"))!;
@@ -93,10 +94,7 @@ const n = conPag() ? "n" : "";
     <section class="block">
       <h2>5. Cookies y almacenamiento local</h2>
       <p>
-        Este sitio no utiliza cookies. Las convocatorias que el usuario marca como guardadas se
-        almacenan exclusivamente en su propio navegador (almacenamiento local), a petición suya, y
-        no se transmiten a ningún servidor. Pueden eliminarse en cualquier momento borrando los
-        datos de este sitio en el navegador.
+        Este sitio no utiliza cookies ni guarda datos en el navegador del usuario.
       </p>
     </section>
 
@@ -108,6 +106,6 @@ const n = conPag() ? "n" : "";
       </p>
     </section>
 
-    <p class="muted small">Más detalles sobre cómo se obtienen y calculan los datos en <a href={url("fuentes/")} style="text-decoration:underline">Cómo funciona</a>.</p>
+    <p class="muted small">Cómo se obtienen y calculan los datos: <a href={REPO} rel="noopener" style="text-decoration:underline">código y documentación en GitHub</a>.</p>
   </div>
 </Base>
