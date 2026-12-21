@@ -72,7 +72,7 @@ describe("portada", () => {
     expect(ficha.intro).toBe("Hay {n} abiertas. La que cierra antes es «Agente de Policía Local»:");
     expect(ficha.cuerpo.tipo === "ficha" && ficha.cuerpo.datos).toEqual([
       { clave: "Qué", valor: "3 plazas · Ayto. de Vic (Barcelona)" },
-      { clave: "Plazo", valor: "21 dic aprox. · presenta antes del 20 dic" },
+      { clave: "Plazo", valor: "21 dic aprox. · presenta cuanto antes" },
       { clave: "Bases", valor: "Butlletí Oficial de la Província de Barcelona" },
     ]);
     expect(ficha.cuerpo.tipo === "ficha" && ficha.cuerpo.enlaces.map((e) => e.href)).toEqual(["convocatoria/B0/", "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-1"]);

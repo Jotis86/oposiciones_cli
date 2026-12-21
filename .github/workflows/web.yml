@@ -10,14 +10,45 @@ name: web
 on:
   schedule:
     - cron: "30 6 * * *" # 07:30 en España en invierno (08:30 en verano)
+    # Reservas: GitHub no garantiza la hora. Si ya se ha publicado hoy, no hacen nada.
+    - cron: "47 7 * * *"
+    - cron: "17 9 * * *"
   workflow_dispatch:
 
-concurrency:
-  group: web
-  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: read # para ver si ya se ha publicado hoy
 
 jobs:
+  comprobar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      publicar: ${{ steps.hoy.outputs.publicar }}
+    steps:
+      # A mano se publica siempre. Las programadas, solo si hoy no hay ya una ejecución correcta
+      # desde las 06:00 UTC (antes puede faltar el BOE del día). Si la consulta falla, se publica.
+      - name: Ver si ya se ha publicado hoy
+        id: hoy
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          previas=0
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
+            previas=$(gh run list --workflow web.yml --branch main --status success \
+              --created ">=$(date -u +%F)T06:00:00Z" --json databaseId --jq length) || previas=0
+          fi
+          echo "Publicaciones correctas hoy: $previas"
+          if [ "$previas" -gt 0 ]; then publicar=false; else publicar=true; fi
+          echo "publicar=$publicar" >> "$GITHUB_OUTPUT"
+
   publicar:
+    needs: comprobar
+    if: needs.comprobar.outputs.publicar == 'true'
+    concurrency:
+      group: web
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:

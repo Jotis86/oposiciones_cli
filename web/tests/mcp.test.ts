@@ -44,6 +44,49 @@ describe("consultas", () => {
     expect(c.titulo).toBe("Administrativo/a");
   });
 
+  it("sin margen no recomienda una fecha pasada: avisa", () => {
+    const plazoCon = (cierre: string, cierre_estimado = true) =>
+      buscar({ meta, convocatorias: [conv({ cierre, cierre_estimado })] }, {}, ctx).convocatorias[0].plazo;
+    expect(plazoCon("2026-12-22")).toMatchObject({ presentar_antes_de: "2026-12-21", aviso: undefined });
+    // Cierra mañana (aprox.): puede terminar hoy.
+    expect(plazoCon("2026-12-21")?.presentar_antes_de).toBeNull();
+    expect(plazoCon("2026-12-21")?.aviso).toContain("puede terminar hoy. ");
+    // Cierra hoy (aprox.): puede haber terminado ayer.
+    expect(plazoCon(HOY)?.presentar_antes_de).toBeNull();
+    expect(plazoCon(HOY)?.aviso).toContain("puede terminar hoy o haber terminado ya");
+    // Fecha exacta: hoy sigue siendo válido.
+    expect(plazoCon(HOY, false)).toMatchObject({ presentar_antes_de: HOY, aviso: undefined });
+  });
+
+  it("al filtrar por grupo dice cuántas quedan fuera por no conocerse su grupo", () => {
+    const conDudosas: Datos = {
+      meta,
+      convocatorias: [
+        ...datos.convocatorias,
+        conv({ referencia: "S1", titulo: "Policía Local", grupo_codigo: null, cierre: "2026-12-23" }),
+        conv({ referencia: "S2", titulo: "Policía Local", grupo_codigo: null, grupos: [], cierre: "2026-12-24" }),
+        conv({ referencia: "S3", titulo: "Conserje", grupo_codigo: null, cierre: "2027-01-15" }),
+      ],
+    };
+    const r = buscar(conDudosas, { texto: "policía local", grupo: "C1" }, ctx);
+    expect(r.convocatorias.map((c) => c.referencia)).toEqual(["BOE-A-2026-2"]);
+    // Solo cuenta las que cumplen el resto de filtros (el conserje no).
+    expect(r.sin_grupo).toMatchObject({ total: 2, incluidas: false });
+    expect(r.sin_grupo?.nota).toContain("incluir_sin_grupo");
+
+    const todas = buscar(conDudosas, { texto: "policía local", grupo: "C1", incluir_sin_grupo: true }, ctx);
+    expect(todas.convocatorias.map((c) => c.referencia)).toEqual(["BOE-A-2026-2", "S1", "S2"]);
+    expect(todas.sin_grupo).toMatchObject({ total: 2, incluidas: true });
+
+    // Las de varios grupos sí tienen grupo conocido; sin filtro de grupo no hay nada que avisar.
+    expect(buscar(datos, { grupo: "A1" }, ctx).sin_grupo).toEqual({ total: 0, incluidas: false, nota: undefined });
+    expect(buscar(conDudosas, {}, ctx).sin_grupo).toBeUndefined();
+
+    const pc = proximosCierres(conDudosas, { dias: 5, grupo: "C1" }, ctx);
+    expect([pc.total, pc.sin_grupo?.total]).toEqual([1, 2]);
+    expect(proximosCierres(conDudosas, { dias: 5, grupo: "C1", incluir_sin_grupo: true }, ctx).total).toBe(3);
+  });
+
   it("ver, próximos cierres y resumen", () => {
     expect(verConvocatoria(datos, "boe-a-2026-1", ctx)?.referencia).toBe("BOE-A-2026-1");
     expect(verConvocatoria(datos, "BOE-A-9999-9", ctx)).toBeNull();

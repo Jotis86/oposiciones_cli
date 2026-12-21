@@ -60,7 +60,9 @@ la función al construir, así que van siempre a la par.
 | `resumen_convocatorias` | Cifras por comunidad, provincia, grupo o administración |
 
 Cada respuesta lleva la cita «Basado en datos de la Agencia Estatal Boletín Oficial del Estado»
-con su enlace, y las fechas estimadas incluyen `presentar_antes_de` (un día de margen). GET y
+con su enlace, y las fechas estimadas incluyen `presentar_antes_de` (un día de margen; si ya no
+queda, es `null` y `aviso` lo explica). Al filtrar por `grupo`, `sin_grupo` dice cuántas convocatorias cumplen el resto
+de filtros sin grupo conocido; `incluir_sin_grupo: true` las añade. GET y
 DELETE responden 405: en modo sin sesión no hay flujo que abrir ni sesión que cerrar. La portada
 (sección «Conéctalo») explica cómo conectarlo.
 
@@ -69,7 +71,8 @@ HTTP) y `src/pages/mcp.ts` (la ruta, que Vercel ejecuta como función).
 
 ## Despliegue en Vercel
 
-El flujo `.github/workflows/web.yml` lo hace cada mañana: actualiza los datos (con la caché del
+El flujo `.github/workflows/web.yml` lo hace cada mañana (con dos horas de reserva, que no hacen
+nada si ya se ha publicado ese día): actualiza los datos (con la caché del
 BOE entre ejecuciones), exporta solo BOE, **comprueba que los datos son de hoy y no vienen
 casi vacíos** (si no, no publica y queda la versión anterior), pasa los tests y despliega en
 Vercel ya construido. Vercel no ejecuta Python ni descarga el BOE.
