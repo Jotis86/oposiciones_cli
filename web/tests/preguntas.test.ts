@@ -179,3 +179,39 @@ describe("tasa por grupo, servicio, reaperturas y personal laboral", () => {
     expect(resumen(d, "comunidad", ctx).plazas_promocion_interna).toBe(1);
   });
 });
+
+describe("filtros de turno y de fecha de publicación", () => {
+  const det = (libres: number | null, internas: number | null, discapacidad_general: number | null) => ({ plazas_detalle: { convocadas: 5, libres, internas, discapacidad_general } });
+  const d = {
+    meta,
+    convocatorias: [
+      conv({ referencia: "libre", ...det(5, 0, 0) }),
+      conv({ referencia: "interna", ...det(0, 5, 0), fecha_publicacion: "2026-12-18" }),
+      conv({ referencia: "mixta", ...det(3, 1, 1) }),
+      conv({ referencia: "solo-titulo", via: "Acceso libre", ...det(null, null, null) }),
+      conv({ referencia: "nada", ...det(null, null, null), grupo_codigo: "A1" }),
+    ],
+  };
+  const de = (f: object) => buscar(d, f, ctx).convocatorias.map((c) => c.referencia).sort();
+
+  it.each([
+    ["libre", ["libre", "mixta", "solo-titulo"], ["nada"]],
+    ["interna", ["interna", "mixta"], ["nada"]],
+    ["discapacidad", ["mixta"], ["nada", "solo-titulo"]],
+  ] as const)("turno %s, sin esconder las que no lo dicen", (turno, esperado, dudosas) => {
+    const r = buscar(d, { turno }, ctx);
+    expect(r.convocatorias.map((c) => c.referencia).sort()).toEqual(esperado);
+    expect(r.turno_sin_dato?.convocatorias.map((c) => c.referencia).sort()).toEqual(dudosas);
+    const cierres = proximosCierres(d, { dias: 20, turno }, ctx);
+    expect(cierres.total).toBe(esperado.length);
+    expect(cierres.turno_sin_dato?.total).toBe(dudosas.length);
+  });
+  it("el aviso de turno respeta el grupo pedido y sin turno no aparece", () => {
+    expect(buscar(d, { turno: "libre", grupo: "C1" }, ctx).turno_sin_dato).toBeUndefined();
+    expect(buscar(d, {}, ctx).turno_sin_dato).toBeUndefined();
+  });
+  it("publicadas desde una fecha", () => {
+    expect(de({ publicada_desde: "2026-12-18" })).toEqual(["interna"]);
+    expect(buscar(d, { publicada_desde: "2026-12-19" }, ctx).sugerencia).toContain("sin «publicada_desde» hay 5");
+  });
+});
