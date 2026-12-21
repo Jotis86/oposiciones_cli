@@ -1,12 +1,57 @@
-# oposiciones-cli
+# OpositAI
 
-CLI en JSON para consultar **convocatorias de empleo público en España**: novedades, plazos,
-requisitos, comparaciones y estadísticas. Sin login, sin claves y sin formularios.
+**Pregunta a tu asistente de IA qué oposiciones hay abiertas en España.** OpositAI lee cada día los
+anuncios del BOE y los ofrece por MCP, para que Claude, ChatGPT u otro asistente te responda con
+plazas, plazos y enlaces oficiales.
+
+**Web:** <https://opositai-app.vercel.app> · **Dirección para conectarlo:** `https://opositai-app.vercel.app/mcp`
 
 > **Proyecto no oficial.** No tiene relación con el Punto de Acceso General ni con el BOE.
 > La convocatoria oficial y sus bases prevalecen siempre sobre lo que devuelve esta herramienta.
+> Basado en datos de la [Agencia Estatal Boletín Oficial del Estado](https://www.boe.es).
 
-## Para qué sirve
+## Conéctalo a tu asistente
+
+Es gratis, de solo lectura y no pide cuenta ni guarda nada. Pega esa dirección como conector:
+
+- **Claude**: Ajustes → Conectores → Añadir conector personalizado.
+- **ChatGPT**: Ajustes → Aplicaciones y conectores → Crear (puede pedir el modo desarrollador).
+- **Claude Code**: `claude mcp add --transport http oposiciones https://opositai-app.vercel.app/mcp`
+- **Cursor, VS Code y otros**: añádela como servidor MCP remoto (HTTP).
+
+Y pregunta con tus palabras:
+
+- «Tengo la ESO y no soy funcionario, ¿a qué me puedo presentar en Galicia?»
+- «¿Qué ha salido esta semana en Andalucía?»
+- «¿Hay plazas de policía local por turno libre en Girona? ¿Cuándo cierran?»
+- «¿Qué plazas reservadas a discapacidad hay en Castilla y León?»
+- «¿Cuánto es la tasa de administrativo del Estado?»
+
+Qué puedes esperar:
+
+- **Solo lo que se anuncia en el BOE.** Lo que sale únicamente en boletines autonómicos o provinciales
+  (muchas bolsas y contrataciones temporales) no aparece.
+- **Muchos cierres son estimados.** Se calculan desde la publicación y pueden variar un día: la
+  respuesta recomienda presentarse con margen. Confírmalos en las bases.
+- **Lo que el anuncio no dice, no se inventa.** El temario, la tasa o el grupo a veces solo están en las
+  bases; la respuesta lo avisa y dice en qué boletín buscarlas.
+
+Las herramientas y filtros del servidor están en [`web/README.md`](web/README.md).
+
+## Qué hay en este repositorio
+
+| Parte | Qué es |
+| --- | --- |
+| [`src/oposiciones/`](src/oposiciones) | `oposiciones`, el programa de terminal: lee el BOE y el PAG, extrae los datos y genera los de la web |
+| [`web/`](web/README.md) | La web y el servidor MCP público. Se actualizan solos cada mañana |
+| [`skills/oposiciones/`](skills/oposiciones/SKILL.md) | Instrucciones para que un agente use el programa de terminal |
+| [`docs/`](docs) | Fuentes, análisis de las bases y MCP local |
+
+El resto de este documento es sobre el **programa de terminal**. No hace falta para usar OpositAI: sirve
+si quieres las consultas en tu equipo, con favoritos, agenda y seguimiento. Además del BOE usa el PAG
+(Punto de Acceso General).
+
+# El programa de terminal
 
 - **Buscar**: “administrativo”, “enfermería”, “A1”, “Madrid”, “Ayuntamiento de…”.
 - **Ver plazos**: qué convocatorias tienen inscripción abierta y cuántos días quedan.
@@ -14,7 +59,6 @@ requisitos, comparaciones y estadísticas. Sin login, sin claves y sin formulari
 - **Entender una convocatoria**: plazas, plazo, titulación, grupo, tasa y requisitos.
 - **Comparar** dos convocatorias del mismo cuerpo u organismo.
 - **Analizar** el PDF de las bases con extracción determinista y evidencia.
-- **Preguntar a un agente** por MCP, con herramientas de solo lectura.
 
 ## Instalación
 
@@ -69,7 +113,7 @@ Para desarrollo:
 ./scripts/sync.sh
 ./scripts/run.sh --help
 ./scripts/check.sh
-./scripts/auditar.sh      # precisión de `analizar` (84 casos) y de las fichas del BOE (116) (usa red)
+./scripts/auditar.sh      # precisión de `analizar` (84 casos) y de las fichas del BOE (205); usa red
 ```
 
 ## Todos los comandos
@@ -161,7 +205,7 @@ Filtros personales (`buscar`, `nuevas`, `abiertas` y `abiertas --calendario`):
   un aviso: el grupo hay que mirarlo en las bases.
 
 Cada convocatoria lleva `grupo_origen`: `PAG` (lo declara el PAG), `anuncio` (lo dice el texto
-del BOE), `subescala` (deducido de la subescala, ver abajo), `ley` (lo fija la ley autonómica: Policía Local y
+del BOE), `subescala` (deducido de la subescala), `ley` (lo fija la ley autonómica: Policía Local y
 bomberos), `tasa` (deducido de la tasa de examen del Estado), `promocion` (del grupo que se exige para
 la promoción interna) o `null` (no se sabe). `laboral: true` indica que todas las plazas son de personal
 laboral: no tienen grupo A1-C2, las clasifica su convenio. `servicios` dice si es de Policía Local o de
@@ -389,7 +433,7 @@ entonces la ficha dice dónde están las bases, pero no trae la lista de requisi
 - Cada fichero se escribe de forma atómica: un fallo no deja un JSON a medias.
 - `schema_version` sube cuando cambia la forma de forma incompatible.
 
-## Agentes y MCP
+## MCP local
 
 ```bash
 uv tool install 'oposiciones-cli[mcp]'
@@ -415,11 +459,8 @@ Herramientas: `oposiciones_nuevas`, `oposiciones_buscar`, `oposiciones_detalle`,
 `oposiciones_seguimiento` y `oposiciones_agenda`.
 Todas son de solo lectura. Más detalles en [`docs/mcp.md`](docs/mcp.md).
 
-**MCP remoto de la web.** La web publica además un servidor MCP en `https://<web>/mcp` (solo
-datos del BOE, sin instalar nada): basta con pegar esa dirección como conector en Claude,
-ChatGPT, Cursor o VS Code. Tiene cuatro herramientas (`buscar_convocatorias`,
-`ver_convocatoria`, `proximos_cierres`, `resumen_convocatorias`); ver
-[`web/README.md`](web/README.md).
+Este servidor corre en tu equipo y usa tu índice local (PAG y BOE). El público, sin instalar nada, está
+en [«Conéctalo a tu asistente»](#conéctalo-a-tu-asistente).
 
 La primera vez no hay datos locales: el servidor los prepara en segundo plano (1-2 minutos) y
 responde `preparing_index` hasta que estén. Para evitarlo, ejecuta antes `oposiciones
@@ -435,25 +476,11 @@ La skill para agentes está en [`skills/oposiciones/SKILL.md`](skills/oposicione
   contrataciones que solo salen en boletines provinciales.
 - **Datos incompletos**: `requisitos` suele remitir a las bases; `provincia` solo aparece en
   convocatorias locales. Para autonómicas usa `--comunidad`.
-- **Fichas del BOE**: el anuncio a veces no dice plazas, grupo ni provincia; esos campos
-  quedan vacíos. El grupo casi nunca aparece, pero sí la escala y subescala de la plaza, y en
-  la Administración local la ley fija su grupo (TRRL, arts. 169-172): Administración General
-  Técnica A1, Gestión A2, Administrativa C1, Auxiliar C2 y Subalterna agrupaciones
-  profesionales; Administración Especial Técnica, clase Superior A1 y Media A2. Así se
-  clasifica más o menos la mitad (`grupo_origen: "subescala"`). El de Policía Local y bomberos sale
-  de la ley de cada comunidad (`providers/grupos.py`), y el de una plaza Técnica sin clase, del
-  título de la profesión (Médico A1, Trabajador Social A2). No se deduce en cometidos especiales ni
-  oficios, en la clase Auxiliar de la Técnica (puede ser B o C1), cuando la clase contradice la
-  subescala y el nombre del puesto no lo aclara, ni en el personal laboral. Esas quedan sin grupo: para verlas con `--grupo` o `--mi-nivel`, añade
-  `--incluir-sin-grupo`. El grupo se mira plaza por plaza: si un anuncio tiene plazas de
-  varios grupos, o algunas con grupo y otras sin él (por ejemplo, laborales), `grupo_codigo`
-  queda vacío, `grupos` lista los conocidos y `grupo_incompleto: true` avisa de que falta
-  alguno. Los filtros la encuentran por cualquiera de los grupos conocidos y, con
-  `--incluir-sin-grupo`, también por los que faltan.
-  Auditado a mano con 147 anuncios del BOE: la semana del 28-11 al 5-12 completa y una muestra
-  al azar de los 38 días anteriores. En la muestra al azar (25, valores anotados antes de
-  ejecutar el código) aparecieron 2 errores, ya corregidos: plazos que contaban desde otro
-  boletín. Hoy coinciden todos los campos en los 147.
+- **Fichas del BOE**: el anuncio a veces no dice plazas, grupo ni provincia; esos campos quedan vacíos.
+  El grupo solo se deduce cuando lo fija una norma (subescala, ley autonómica de Policía Local y
+  bomberos, título de la profesión o tasa del Estado). En oficios, cometidos especiales y personal
+  laboral no se sabe o no existe: con `--grupo` o `--mi-nivel`, añade `--incluir-sin-grupo` para verlas.
+  Reglas y auditoría, en [`docs/fuentes.md`](docs/fuentes.md#cómo-se-deduce-el-grupo).
 - **Grupo orientativo**: la conversión a A1/A2/C1/C2 se basa en la titulación declarada por
   el PAG; no es una clasificación oficial. El PAG no distingue el grupo **B**: `--grupo B`
   muestra las de nivel C1 (que incluyen las del grupo B) y lo avisa por stderr.

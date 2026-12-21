@@ -90,8 +90,38 @@ plaza laboral o de oficios no se lleva el grupo de las demás (`grupo_incompleto
 Un día que falla no impide leer los demás; un cambio de formato o un bloqueo sí cortan la
 lectura.
 
+### Cómo se deduce el grupo
+
+El grupo casi nunca aparece en el anuncio, pero sí la escala y subescala de la plaza, y en la
+Administración local la ley fija su grupo (TRRL, arts. 169-172):
+
+| Escala y subescala | Grupo |
+| --- | --- |
+| Administración General, Técnica | A1 |
+| Administración General, Gestión | A2 |
+| Administración General, Administrativa | C1 |
+| Administración General, Auxiliar | C2 |
+| Administración General, Subalterna | Agrupaciones profesionales (sin titulación) |
+| Administración Especial, Técnica, clase Superior | A1 |
+| Administración Especial, Técnica, clase Media | A2 |
+
+- **Policía Local y bomberos**: lo fija la ley de cada comunidad (`grupo_origen: "ley"`).
+- **Técnica sin clase**: el título de la profesión (Médico A1, Trabajador Social A2).
+- **Estatales**: la tasa de examen, que depende del grupo (`grupo_origen: "tasa"`), o el inmediato superior
+  al que se exige para la promoción interna (`"promocion"`).
+- **No se deduce** en cometidos especiales ni oficios, en la clase Auxiliar de la Técnica (puede ser B o
+  C1), ni cuando la clase contradice la subescala y el nombre del puesto no lo aclara. El personal
+  laboral no tiene grupo (`laboral: true`).
+
+Se mira plaza por plaza. Si un anuncio tiene plazas de varios grupos, o algunas con grupo y otras sin él,
+`grupo_codigo` queda vacío, `grupos` lista los conocidos y `grupo_incompleto: true` avisa de que falta
+alguno. Los filtros la encuentran por cualquiera de los conocidos y, con `--incluir-sin-grupo`, también
+por los que faltan.
+
+### Auditoría de las fichas
+
 La precisión de estas fichas se mide con `./scripts/auditar.sh` y
-`tests/auditoria/boe_fichas.json`: 147 anuncios con los valores comprobados a mano. Son los 116
+`tests/auditoria/boe_fichas.json`: 205 anuncios. Los 147 primeros son los 116
 de la semana del 28 de noviembre al 5 de diciembre de 2026 (30 de ajuste, 14 de control y 72
 revisados uno a uno), 25 de control elegidos al azar entre los 38 días anteriores y 6 de
 formatos poco frecuentes (oposiciones docentes de comunidades, organismos dependientes,
