@@ -124,88 +124,56 @@ function conversacionBusqueda(datos: Datos, ctx: Contexto): Conversacion | null 
   };
 }
 
-const TURNOS: [string, (d: Record<string, number | null | undefined>) => number | null][] = [
-  ["libres", (d) => d.libres ?? null],
-  ["promoción interna", (d) => d.internas ?? null],
-  ["discapacidad", (d) => (d.discapacidad_general == null && d.discapacidad_intelectual == null ? null : (d.discapacidad_general ?? 0) + (d.discapacidad_intelectual ?? 0))],
-];
-const euros = (v: number) => `${v.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
 
-// Oposiciones populares, de más a menos: la demo de «ver una» usa la primera que tenga hoy una
-// convocatoria con tasa y temario en el anuncio (las locales casi nunca los traen en el BOE).
-const POPULARES: [string, string][] = [
-  ["Auxiliar Administrativo", "auxiliar administrativo"],
-  ["Administrativo", "administrativo"],
-  ["Policía Local", "policía local"],
-  ["Policía Nacional", "policía nacional"],
-  ["Guardia Civil", "guardia civil"],
-  ["Bombero", "bombero"],
-  ["Instituciones Penitenciarias", "instituciones penitenciarias"],
-  ["Correos", "correos"],
-  ["Auxilio Judicial", "auxilio judicial"],
-  ["Tramitación Procesal", "tramitación procesal"],
-  ["Gestión Procesal", "gestión procesal"],
-  ["Agentes de Hacienda", "agentes hacienda"],
-  ["Celador", "celador"],
-  ["Enfermería", "enfermería"],
-  ["Maestro", "maestro"],
+// Puestos con muchas convocatorias locales: para la demo de «ver una» se usa el primero que tenga
+// hoy alguna con el boletín de las bases identificado (el dato que más falta hace en las locales,
+// que el BOE solo anuncia). Tasa y temario no: casi ningún anuncio del BOE los trae.
+const PUESTOS: [string, string][] = [
+  ["policía local", "Quiero ser policía local, ¿cuál cierra antes y dónde están sus bases?"],
+  ["auxiliar administrativo", "Busco auxiliar administrativo: ¿cuál cierra antes y dónde están sus bases?"],
+  ["administrativo", "Busco administrativo: ¿cuál cierra antes y dónde están sus bases?"],
 ];
 
-/** «del Ministerio…», «de la Universidad…», «de Correos». */
-function deOrganismo(o: string): string {
-  if (/^(Ministerio|Ayuntamiento|Consejo|Consell|Instituto|Servicio|Cabildo|Organismo|Tribunal|Departamento)\b/.test(o)) return `del ${o}`;
-  if (/^(Universidad|Diputación|Junta|Comunidad|Agencia|Consejería|Mancomunidad|Dirección|Secretaría|Subsecretaría|Entidad|Generalitat|Xunta|Administración)\b/.test(o)) return `de la ${o}`;
-  return `de ${o}`;
-}
+/** «Boletín Oficial de la Provincia de Tarragona», sacado del aviso «… están en el «…»». */
+const boletin = (aviso: string | null | undefined) => aviso?.match(/«([^»]+)»/)?.[1] ?? null;
 
-/** 2. Buscar y ver una: una oposición conocida, con tasa, temario y plazo holgado. */
+/** 2. Buscar y ver una: la que cierra antes de un puesto común, con dónde están sus bases. */
 function conversacionFicha(datos: Datos, ctx: Contexto): Conversacion | null {
-  const porRef = new Map(datos.convocatorias.map((c) => [c.referencia, c]));
-  const completa = (c: Convocatoria | undefined): c is Convocatoria =>
-    c != null && c.estado === "abierto" && c.cierre != null && diasEntre(ctx.hoy, c.cierre) >= 5 &&
-    typeof c.analisis?.tasa?.valor === "number" && Boolean(c.analisis?.temario?.temas);
-  for (const [nombre, texto] of POPULARES) {
+  for (const [texto, pregunta] of PUESTOS) {
     const r = buscar(datos, { texto, limite: 50 }, ctx);
-    // De las que encuentra la búsqueda, la completa con más plazas.
-    const elegida = r.convocatorias
-      .map((x) => porRef.get(x.referencia))
-      .filter(completa)
-      .sort((a, b) => (b.plazas ?? 0) - (a.plazas ?? 0))[0];
-    if (!elegida) continue;
-    const v = verConvocatoria(datos, elegida.referencia, ctx);
-    if (!v) continue;
-    const a = elegida.analisis!;
-    const filas: { clave: string; valor: string }[] = [];
-    const det = (v.plazas_detalle ?? {}) as Record<string, number | null | undefined>;
-    const turnos = TURNOS.map(([k, f]) => [k, f(det)] as const).filter(([, n]) => n != null && n !== 0);
-    if (v.plazas != null) filas.push({ clave: "Plazas", valor: [String(numero(v.plazas)), ...turnos.map(([k, n]) => `${numero(n)} ${k}`)].join(" · ") });
-    if (v.plazo?.cierre) {
+    // Mejor una de un solo puesto: en las que juntan varios, las plazas no son todas de este.
+    const unPuesto = (t: string) => !t.includes(";");
+    const orden = [...r.convocatorias.filter((x) => unPuesto(x.titulo)), ...r.convocatorias.filter((x) => !unPuesto(x.titulo))];
+    for (const x of orden) {
+      const v = verConvocatoria(datos, x.referencia, ctx);
+      const bases = boletin(v?.requisitos.donde_estan_las_bases);
+      if (!v || !bases || !v.plazo?.cierre) continue;
+      const filas: { clave: string; valor: string }[] = [];
+      filas.push({ clave: "Plazas", valor: v.plazas != null ? String(numero(v.plazas)) : "El anuncio no lo indica" });
+      if (v.lugar) filas.push({ clave: "Dónde", valor: `${abreviar(v.organismo ?? "")}${v.lugar ? ` · ${v.lugar}` : ""}` });
       filas.push({
         clave: "Plazo",
         valor: v.plazo.estimado
           ? `Hasta hacia el ${diaCorto(v.plazo.cierre)} (aprox.): presenta antes del ${diaCorto(v.plazo.presentar_antes_de ?? v.plazo.cierre)}`
           : `Hasta el ${diaCorto(v.plazo.cierre)}`,
       });
+      filas.push({ clave: "Bases", valor: bases });
+      if (v.fecha_publicacion) filas.push({ clave: "Anuncio", valor: `BOE del ${diaCorto(v.fecha_publicacion)}` });
+      const enlaces = [{ texto: "Ficha completa", href: rutaFicha(v.referencia), externo: false }];
+      if (v.url_oficial) enlaces.push({ texto: "Anuncio en el BOE", href: v.url_oficial, externo: true });
+      return {
+        corto: texto.charAt(0).toUpperCase() + texto.slice(1),
+        pregunta,
+        llamadas: [
+          { herramienta: "buscar_convocatorias", parametros: parametros({ texto }), resultado: resultados(r.total) },
+          { herramienta: "ver_convocatoria", parametros: parametros({ referencia: v.referencia }), resultado: "ficha completa" },
+        ],
+        total: r.total,
+        intro: `Hay {n} abiertas. La que cierra antes es «${v.titulo}»:`,
+        cuerpo: { tipo: "ficha", datos: filas, enlaces },
+        nota: `Las bases y el temario están en ese boletín; el BOE solo publica el anuncio. ${BOE}`,
+      };
     }
-    if (v.grupo?.codigo && v.grupo.titulacion_minima) filas.push({ clave: "Titulación", valor: `${v.grupo.titulacion_minima} (grupo ${v.grupo.codigo})` });
-    filas.push({ clave: "Tasa", valor: euros(a.tasa!.valor as number) });
-    const bloques = a.temario!.bloques?.length ?? 0;
-    filas.push({ clave: "Temario", valor: `${plural(a.temario!.temas!, "tema", "temas")}${bloques > 1 ? ` en ${bloques} bloques` : ""}` });
-    const enlaces = [{ texto: "Ficha completa", href: rutaFicha(elegida.referencia), externo: false }];
-    if (v.url_oficial) enlaces.push({ texto: "Anuncio en el BOE", href: v.url_oficial, externo: true });
-    const quien = `«${frase(elegida.titulo)}»${elegida.organismo ? `, ${deOrganismo(elegida.organismo)}` : ""}`;
-    return {
-      corto: nombre,
-      pregunta: `¿Qué tasa y temario tiene la de ${nombre}?`,
-      llamadas: [
-        { herramienta: "buscar_convocatorias", parametros: parametros({ texto }), resultado: resultados(r.total) },
-        { herramienta: "ver_convocatoria", parametros: parametros({ referencia: elegida.referencia }), resultado: "ficha completa" },
-      ],
-      total: r.total,
-      intro: r.total === 1 ? `Es ${quien}. Según el anuncio:` : `Hay {n} abiertas; la de más plazas es ${quien}. Según el anuncio:`,
-      cuerpo: { tipo: "ficha", datos: filas, enlaces },
-      nota: `Resumen orientativo: valen siempre las bases. ${BOE}`,
-    };
   }
   return null;
 }

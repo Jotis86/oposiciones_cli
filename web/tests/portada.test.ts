@@ -9,25 +9,19 @@ const datos: Datos = {
   convocatorias: [
     conv({ referencia: "A1", titulo: "ADMINISTRATIVO/A", cierre: "2026-12-22", plazas: 2 }),
     conv({ referencia: "A2", titulo: "Auxiliar Administrativo", organismo: "Diputación de Sevilla", cierre: "2026-12-29", cierre_estimado: false, plazas: 1 }),
-    conv({ referencia: "P1", titulo: "Agente Policía Local", organismo: "Ayuntamiento de Ciudad Rodrigo", comunidad: "CASTILLA Y LEÓN", provincia: "SALAMANCA", cierre: "2026-12-24", plazas: 1 }),
-    conv({ referencia: "X1", titulo: "Técnico superior", grupo_codigo: "A1", grupo: "A1", cierre: "2027-02-01", plazas: null }),
     conv({
-      referencia: "T1", titulo: "Ayudantes de Instituciones Penitenciarias", organismo: "Ministerio del Interior", ambito: "NACIONAL", comunidad: null, provincia: null,
-      grupo_codigo: "A1", grupo: "A1", cierre: "2027-01-15", plazas: 12,
-      plazas_detalle: { convocadas: 12, libres: 10, internas: 2, discapacidad_general: null, discapacidad_intelectual: null },
-      analisis: {
-        tasa: { valor: 31.1, evidencia: "31,10 euros" }, titulacion: null,
-        temario: { temas: 90, rango: null, bloques: [{ titulo: "A", temas: 30 }, { titulo: "B", temas: 30 }, { titulo: "C", temas: 30 }] },
-        avisos: [],
-      },
+      referencia: "P1", titulo: "Agente Policía Local", organismo: "Ayuntamiento de Ciudad Rodrigo", comunidad: "CASTILLA Y LEÓN", provincia: "SALAMANCA",
+      cierre: "2026-12-24", plazas: 1, fecha_publicacion: "2026-11-25",
+      analisis: { tasa: null, titulacion: null, temario: null, avisos: ["el texto solo anuncia la convocatoria: las bases, y el temario si lo hay, están en el «Boletín Oficial de la Provincia de Salamanca»"] },
     } as never),
+    conv({ referencia: "X1", titulo: "Técnico superior", grupo_codigo: "A1", grupo: "A1", cierre: "2027-02-01", plazas: null }),
     conv({ referencia: "C1", titulo: "Ya cerrada", cierre: "2026-12-10", estado: "cerrado", plazas: 99 }),
   ],
 };
 
 describe("portada", () => {
   it("cuenta abiertas, plazas y las que cierran en 7 días (hoy incluido)", () => {
-    expect(cifras(datos.convocatorias, HOY)).toEqual({ abiertas: 5, plazas: 16, cierranSemana: 2 });
+    expect(cifras(datos.convocatorias, HOY)).toEqual({ abiertas: 4, plazas: 4, cierranSemana: 2 });
   });
 
   it("toma las próximas fechas de cierre distintas, sin las cerradas", () => {
@@ -58,31 +52,47 @@ describe("portada", () => {
     // Fecha exacta: sin «presenta antes»; el organismo ya nombra la provincia.
     expect(adm.cuerpo.tipo === "lista" && adm.cuerpo.filas[1]).toMatchObject({ estimado: false, detalle: "Diputación de Sevilla · 1 plaza" });
 
-    // Ficha: la primera oposición popular con tasa y temario, buscada y vista entera.
-    expect(ficha.corto).toBe("Instituciones Penitenciarias");
-    expect(ficha.pregunta).toBe("¿Qué tasa y temario tiene la de Instituciones Penitenciarias?");
-    expect(ficha.llamadas.map((l) => l.parametros)).toEqual(['texto: "instituciones penitenciarias"', 'referencia: "T1"']);
-    expect(ficha.intro).toBe("Es «Ayudantes de Instituciones Penitenciarias», del Ministerio del Interior. Según el anuncio:");
-    expect(ficha.cuerpo.tipo === "ficha" && ficha.cuerpo.datos).toEqual([
-      { clave: "Plazas", valor: "12 · 10 libres · 2 promoción interna" },
-      { clave: "Plazo", valor: "Hasta hacia el 15 ene (aprox.): presenta antes del 14 ene" },
-      { clave: "Titulación", valor: "Grado universitario (grupo A1)" },
-      { clave: "Tasa", valor: "31,10 €" },
-      { clave: "Temario", valor: "90 temas en 3 bloques" },
+    // Ficha: la de policía local que cierra antes, con el boletín donde están sus bases.
+    expect(ficha.corto).toBe("Policía local");
+    expect(ficha.llamadas.map((l) => [l.herramienta, l.parametros, l.resultado])).toEqual([
+      ["buscar_convocatorias", 'texto: "policía local"', "1 resultado"],
+      ["ver_convocatoria", 'referencia: "P1"', "ficha completa"],
     ]);
-    expect(ficha.cuerpo.tipo === "ficha" && ficha.cuerpo.enlaces.map((e) => e.href)).toEqual(["convocatoria/T1/", "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-1"]);
+    expect(ficha.intro).toBe("Hay {n} abiertas. La que cierra antes es «Agente Policía Local»:");
+    expect(ficha.cuerpo.tipo === "ficha" && ficha.cuerpo.datos).toEqual([
+      { clave: "Plazas", valor: "1" },
+      { clave: "Dónde", valor: "Ayto. de Ciudad Rodrigo · Salamanca · Castilla y León" },
+      { clave: "Plazo", valor: "Hasta hacia el 24 dic (aprox.): presenta antes del 23 dic" },
+      { clave: "Bases", valor: "Boletín Oficial de la Provincia de Salamanca" },
+      { clave: "Anuncio", valor: "BOE del 25 nov" },
+    ]);
+    expect(ficha.cuerpo.tipo === "ficha" && ficha.cuerpo.enlaces.map((e) => e.href)).toEqual(["convocatoria/P1/", "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-1"]);
 
     // Próximos cierres: de hoy a hoy + 6, por día.
     expect(cierres.total).toBe(2);
     expect(cierres.cuerpo.tipo === "barras" && cierres.cuerpo.barras.map((b) => [b.etiqueta, b.valor])).toEqual([["22 dic", 1], ["24 dic", 1]]);
 
     // Resumen por comunidad, de más a menos.
-    expect(res.total).toBe(5);
+    expect(res.total).toBe(4);
     expect(res.cuerpo.tipo === "barras" && res.cuerpo.barras[0]).toEqual({ etiqueta: "Andalucía", valor: 3, detalle: "3 plazas" });
   });
 
-  it("omite la ficha si ninguna convocatoria tiene tasa y temario", () => {
-    const sin = { ...datos, convocatorias: datos.convocatorias.filter((c) => c.referencia !== "T1") };
-    expect(conversaciones(sin, HOY).map((c) => c.corto)).not.toContain("Instituciones Penitenciarias");
+  it("en la ficha prefiere una convocatoria de un solo puesto", () => {
+    const mixta = conv({
+      referencia: "MX", titulo: "Arquitecto/a; Inspector/a de Policía Local", cierre: "2026-12-21", plazas: 13,
+      analisis: { tasa: null, titulacion: null, temario: null, avisos: ["las bases están en el «BORM»"] },
+    } as never);
+    const cs = conversaciones({ ...datos, convocatorias: [...datos.convocatorias, mixta] }, HOY);
+    expect(cs[1].llamadas[1].parametros).toBe('referencia: "P1"');
+  });
+
+  it("si no hay policía local con bases, prueba con el siguiente puesto; si no hay ninguno, la omite", () => {
+    const sinPolicia = { ...datos, convocatorias: datos.convocatorias.filter((c) => c.referencia !== "P1") };
+    expect(conversaciones(sinPolicia, HOY).map((c) => c.corto)).not.toContain("Policía local");
+    const conAux = {
+      ...sinPolicia,
+      convocatorias: [...sinPolicia.convocatorias, conv({ referencia: "AX", titulo: "Auxiliar Administrativo/a", cierre: "2026-12-23", analisis: { tasa: null, titulacion: null, temario: null, avisos: ["las bases están en el «BOP de Sevilla»"] } } as never)],
+    };
+    expect(conversaciones(conAux, HOY).map((c) => c.corto)).toContain("Auxiliar administrativo");
   });
 });
