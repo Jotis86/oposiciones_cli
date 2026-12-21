@@ -25,3 +25,7 @@ web/dist/
 web/.astro/
 web/node_modules/
 web/.vercel/
+
+# Copias de conflicto de iCloud/macOS («fichero 2.ts», «carpeta 2»): nunca son código.
+* [0-9]
+* [0-9].*
