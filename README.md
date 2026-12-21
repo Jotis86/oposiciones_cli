@@ -42,7 +42,7 @@ Las herramientas y filtros del servidor están en [`web/README.md`](web/README.m
 
 | Parte | Qué es |
 | --- | --- |
-| [`src/oposiciones/`](src/oposiciones) | `oposiciones`, el programa de terminal: lee el BOE y el PAG, extrae los datos y genera los de la web |
+| [`src/oposiciones/`](src/oposiciones) | `oposiciones`, el programa de terminal, que lee el BOE y el PAG. También genera los datos de la web, que son solo del BOE: el PAG no concede licencia expresa y ahí solo sirve de comprobación |
 | [`web/`](web/README.md) | La web y el servidor MCP público. Se actualizan solos cada mañana |
 | [`skills/oposiciones/`](skills/oposiciones/SKILL.md) | Instrucciones para que un agente use el programa de terminal |
 | [`docs/`](docs) | Fuentes, análisis de las bases y MCP local |

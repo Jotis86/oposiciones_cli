@@ -160,6 +160,9 @@ determinista.
 - Punto de Acceso General, Administración General del Estado.
 - Boletín Oficial del Estado, Agencia Estatal Boletín Oficial del Estado.
 
-Este proyecto no redistribuye los datos: consulta las fuentes en cada ejecución y enlaza a la
-convocatoria oficial. Revisa las condiciones de reutilización de cada boletín antes de
+El programa de terminal no redistribuye los datos: consulta las fuentes en cada ejecución y enlaza a la
+convocatoria oficial. La web sí publica fichas hechas con datos del BOE, cuya licencia lo permite citando la
+fuente («Basado en datos de la Agencia Estatal Boletín Oficial del Estado»). Del PAG, que no concede
+licencia expresa, no publica ningún dato: solo lo usa para localizar anuncios del BOE y para dejar vacías
+las plazas o el grupo que no cuadran. Revisa las condiciones de reutilización de cada boletín antes de
 redistribuir. Proyecto no oficial.
