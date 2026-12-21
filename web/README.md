@@ -54,7 +54,7 @@ la función al construir, así que van siempre a la par.
 
 | Herramienta | Qué hace |
 | --- | --- |
-| `buscar_convocatorias` | Busca por texto, lugar, grupo, administración, fecha de cierre o plazas mínimas |
+| `buscar_convocatorias` | Busca por texto, lugar (comunidad, provincia o municipio), grupo, administración, fecha de cierre o plazas mínimas |
 | `ver_convocatoria` | Detalle de una convocatoria por su referencia del BOE |
 | `proximos_cierres` | Lo que cierra en los próximos días, agrupado por fecha |
 | `resumen_convocatorias` | Cifras por comunidad, provincia, grupo o administración |
@@ -66,7 +66,12 @@ de filtros sin grupo conocido; `incluir_sin_grupo: true` las añade. GET y
 DELETE responden 405: en modo sin sesión no hay flujo que abrir ni sesión que cerrar. La portada
 (sección «Conéctalo») explica cómo conectarlo.
 
-Código: `src/lib/mcp/consultas.ts` (consultas puras), `src/lib/mcp/servidor.ts` (herramientas y
+Si el BOE corrigió una convocatoria o reabrió su plazo, `aviso_boe` lo cuenta y la ficha enlaza la
+corrección. Un lugar se entiende como provincia o comunidad («León» no es «Castilla y León»;
+«Euskadi» es el País Vasco) y `lugar_entendido` dice cuál. Sin resultados, `sugerencia` indica qué
+filtro sobra. `proximos_cierres` detalla 5 convocatorias por día (`por_dia` para más).
+
+Código: `src/lib/mcp/busqueda.ts` (puestos y lugares), `src/lib/mcp/consultas.ts` (consultas puras), `src/lib/mcp/servidor.ts` (herramientas y
 HTTP) y `src/pages/mcp.ts` (la ruta, que Vercel ejecuta como función).
 
 ## Despliegue en Vercel

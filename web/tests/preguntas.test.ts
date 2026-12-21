@@ -1,0 +1,111 @@
+// Preguntas reales de opositor. Si una deja de encontrar lo que debe (o vuelve a mezclar lugares),
+// el MCP está respondiendo mal: antes «Euskadi» daba 0 y «León» daba toda Castilla y León.
+import { describe, expect, it } from "vitest";
+import { buscar, proximosCierres, verConvocatoria, type Datos } from "../src/lib/mcp/consultas";
+import { HOY, conv, meta } from "./datos-prueba";
+
+const ctx = { hoy: HOY, origen: "https://ejemplo.test", base: "/" };
+const en = (referencia: string, titulo: string, organismo: string, provincia: string | null, comunidad: string | null, extra = {}) =>
+  conv({ referencia, titulo, organismo, provincia, comunidad, descripcion: `Resolución, del ${organismo}, referente a la convocatoria para proveer una plaza.`, ...extra });
+
+const datos: Datos = {
+  meta,
+  convocatorias: [
+    en("vigo", "Administrativo/a", "Ayuntamiento de Vigo", "PONTEVEDRA", "GALICIA"),
+    en("coruna", "Bombero/a", "Consorcio da Coruña", "A CORUÑA", "GALICIA"),
+    en("leon", "Oficial de la Policía Municipal", "Ayuntamiento de León", "LEÓN", "CASTILLA Y LEÓN"),
+    en("zamora", "Operario/a de Limpieza Viaria", "Ayuntamiento de Zamora", "ZAMORA", "CASTILLA Y LEÓN"),
+    en("valencia", "Trabajador/a Social", "Ayuntamiento de Gandia", "VALENCIA", "COMUNITAT VALENCIANA"),
+    en("alicante", "Letrado/a-Asesor/a Jurídico/a", "Ayuntamiento de Elche/Elx", "ALICANTE", "COMUNITAT VALENCIANA"),
+    en("bizkaia", "Técnico/a de Administración General", "Ayuntamiento de Getxo", "BIZKAIA", "PAÍS VASCO"),
+    en("vasca", "Cuerpos de Maestras y Maestros", "Comunidad Autónoma del País Vasco", null, "PAÍS VASCO", { ambito: "AUTONÓMICO" }),
+    en("girona", "Cabo en la Guardia Urbana", "Ayuntamiento de Girona", "GIRONA", "CATALUÑA"),
+    en("murcia", "Encargado/a de Montaje de Escenarios", "Ayuntamiento de Murcia", "MURCIA", "MURCIA, REGIÓN DE"),
+    en("palma", "Enfermero/a", "Ayuntamiento de Palma", "BALEARS (ILLES)", "BALEARS, ILLES"),
+    en("age", "Cuerpos de la Administración General del Estado", "Ministerio de Función Pública", null, null, {
+      ambito: "NACIONAL", cuerpo: "Cuerpo General Auxiliar de la Administración del Estado; Cuerpo General Administrativo de la Administración del Estado",
+    }),
+  ],
+};
+const refs = (f: object) => buscar(datos, { ...f, limite: 50 }, ctx).convocatorias.map((c) => c.referencia).sort();
+
+describe("lugares", () => {
+  it.each([
+    ["Galicia", ["coruna", "vigo"]],
+    ["Vigo", ["vigo"]],
+    ["ayuntamiento de Vigo", ["vigo"]],
+    ["La Coruña", ["coruna"]],
+    ["León", ["leon"]],
+    ["provincia de León", ["leon"]],
+    ["Castilla y León", ["leon", "zamora"]],
+    ["Valencia", ["valencia"]],
+    ["Comunidad Valenciana", ["alicante", "valencia"]],
+    ["Elche", ["alicante"]],
+    ["Euskadi", ["bizkaia", "vasca"]],
+    ["País Vasco", ["bizkaia", "vasca"]],
+    ["Vizcaya", ["bizkaia"]],
+    ["Catalunya", ["girona"]],
+    ["Gerona", ["girona"]],
+    ["Girona, Cataluña", ["girona"]],
+    ["Murcia", ["murcia"]],
+    ["Región de Murcia", ["murcia"]],
+    ["Mallorca", ["palma"]],
+    ["Teruel", []],
+  ])("%s", (lugar, esperado) => expect(refs({ lugar })).toEqual(esperado));
+
+  it("dice cómo ha entendido el lugar y que el anuncio no indica la isla", () => {
+    expect(buscar(datos, { lugar: "León" }, ctx).lugar_entendido).toBe("provincia de León");
+    expect(buscar(datos, { lugar: "Mallorca" }, ctx).lugar_entendido).toContain("no indican la isla");
+  });
+});
+
+describe("puestos", () => {
+  it.each([
+    ["administrativo", ["age", "vigo"]],
+    ["oposiciones de administrativo", ["age", "vigo"]],
+    ["plazas de administrativa en el ayuntamiento de Vigo", ["vigo"]],
+    ["auxiliar administrativo del estado", ["age"]],
+    ["policía local", ["girona", "leon"]],
+    ["guardia urbana", ["girona", "leon"]],
+    ["abogado", ["alicante"]],
+    ["asesora jurídica", ["alicante"]],
+    ["TAG", ["bizkaia"]], // y no «Montaje», que contiene esas letras
+    ["enfermera", ["palma"]],
+    ["enfermería", ["palma"]],
+    ["bomberos", ["coruna"]],
+    ["maestro", ["vasca"]],
+    ["trabajadora social", ["valencia"]],
+    ["barrendero", ["zamora"]],
+    ["astronauta", []],
+  ])("%s", (texto, esperado) => expect(refs({ texto })).toEqual(esperado));
+
+  it("sin resultados, dice qué filtro sobra", () => {
+    const r = buscar(datos, { texto: "administrativo", lugar: "Teruel" }, ctx);
+    expect(r.total).toBe(0);
+    expect(r.sugerencia).toContain("sin «lugar» hay 2");
+    expect(buscar(datos, { texto: "administrativo" }, ctx).sugerencia).toBeUndefined();
+  });
+});
+
+describe("respuestas", () => {
+  it("cuenta las correcciones del BOE en el listado y en la ficha", () => {
+    const corregida = conv({
+      observaciones: "El BOE publicó una corrección el 25/11/2026 (BOE-A-2026-2) que abre un nuevo plazo.",
+      disposiciones: [{ id: "BOE-A-2026-2", descripcion: "Corrección", fuente: "BOE", fecha_disposicion: null, fecha_publicacion: "2026-11-25", mas_informacion: "https://www.boe.es/x" }],
+    });
+    const d = { meta, convocatorias: [corregida] };
+    expect(buscar(d, {}, ctx).convocatorias[0].aviso_boe).toContain("nuevo plazo");
+    expect(verConvocatoria(d, "BOE-A-2026-1", ctx)?.correcciones?.[0].referencia).toBe("BOE-A-2026-2");
+  });
+
+  it("los cierres de una semana con 120 convocatorias caben en una respuesta razonable", () => {
+    const muchas = Array.from({ length: 120 }, (_, i) =>
+      conv({ referencia: `BOE-A-2026-${i}`, titulo: "Técnico/a de Administración Especial; ".repeat(8), cierre: `2026-12-${21 + (i % 6)}` }));
+    const r = proximosCierres({ meta, convocatorias: muchas }, { dias: 7 }, ctx);
+    expect(r.total).toBe(120);
+    expect(r.por_dia.every((d) => d.total === 20 && d.convocatorias.length === 5)).toBe(true);
+    expect(r.nota).toContain("5 por día");
+    expect(JSON.stringify(r).length).toBeLessThan(15_000);
+    expect(proximosCierres({ meta, convocatorias: muchas }, { dias: 7, por_dia: 50 }, ctx).por_dia[0].convocatorias).toHaveLength(20);
+  });
+});

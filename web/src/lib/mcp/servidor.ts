@@ -27,6 +27,7 @@ const INSTRUCCIONES = [
   "Las fechas de cierre con «estimado: true» se calculan desde la publicación y pueden variar un día: recomienda presentar antes de «presentar_antes_de» y confirmar en las bases. Si «presentar_antes_de» es null ya no queda margen: transmite el «aviso» del plazo.",
   "Más de la mitad de los anuncios no dicen el grupo de titulación. Si filtras por «grupo», «sin_grupo.total» indica cuántas convocatorias cumplen el resto de filtros sin grupo conocido: díselo siempre al usuario y ofrécele verlas con «incluir_sin_grupo: true».",
   "No es una fuente oficial: cita siempre «Basado en datos de la Agencia Estatal Boletín Oficial del Estado» y remite a la convocatoria oficial (url_oficial) antes de que el usuario presente una solicitud.",
+  "Si una convocatoria trae «aviso_boe», el BOE la corrigió o reabrió su plazo: cuéntalo siempre, porque puede afectar solo a algunas plazas. Si no hay resultados, sigue la «sugerencia» antes de decir que no hay nada.",
   "No incluye convocatorias que solo se publican en boletines autonómicos o provinciales.",
 ].join(" ");
 
@@ -34,7 +35,7 @@ const SOLO_LECTURA = { readOnlyHint: true, destructiveHint: false, idempotentHin
 
 function respuesta(datos: unknown) {
   return {
-    content: [{ type: "text" as const, text: JSON.stringify(datos, null, 2) }],
+    content: [{ type: "text" as const, text: JSON.stringify(datos) }],
     structuredContent: datos as Record<string, unknown>,
   };
 }
@@ -51,7 +52,7 @@ export function crearServidor(datos: Datos, ctx: Contexto): McpServer {
         "Devuelve, para cada una, título, organismo, lugar, plazas, plazo (con margen si la fecha es estimada) y enlaces.",
       inputSchema: {
         texto: z.string().max(200).optional().describe("Puesto u organismo, p. ej. «administrativo», «policía local», «enfermería»"),
-        lugar: z.string().max(100).optional().describe("Comunidad autónoma o provincia, p. ej. «Andalucía», «Sevilla», «Madrid»"),
+        lugar: z.string().max(100).optional().describe("Comunidad autónoma, provincia o municipio, p. ej. «Euskadi», «Sevilla», «Vigo». «León» o «Valencia» son la provincia; para la comunidad, «Castilla y León» o «Comunitat Valenciana»"),
         grupo: z.enum(GRUPOS_MCP).optional().describe("Grupo de titulación: SIN (sin titulación), C2 (ESO), C1 (Bachillerato o FP), B (Técnico Superior), A2 y A1 (grado universitario)"),
         incluir_sin_grupo: z.boolean().optional().describe("Con «grupo»: añade las convocatorias cuyo grupo no se conoce (por defecto no; «sin_grupo.total» dice cuántas son)"),
         administracion: z.enum(AMBITOS_MCP).optional().describe("Tipo de administración que convoca"),
@@ -95,8 +96,9 @@ export function crearServidor(datos: Datos, ctx: Contexto): McpServer {
       title: "Próximos cierres de plazo",
       description: "Convocatorias cuyo plazo de solicitud termina en los próximos días, agrupadas por fecha de cierre.",
       inputSchema: {
+        por_dia: z.number().int().min(1).max(50).optional().describe("Máximo de convocatorias que se detallan cada día (por defecto 5, máximo 50)"),
         dias: z.number().int().min(1).max(60).optional().describe("Cuántos días mirar desde hoy (por defecto 7, máximo 60)"),
-        lugar: z.string().max(100).optional().describe("Comunidad autónoma o provincia"),
+        lugar: z.string().max(100).optional().describe("Comunidad autónoma, provincia o municipio"),
         grupo: z.enum(GRUPOS_MCP).optional().describe("Grupo de titulación"),
         incluir_sin_grupo: z.boolean().optional().describe("Con «grupo»: añade las convocatorias cuyo grupo no se conoce (por defecto no; «sin_grupo.total» dice cuántas son)"),
       },

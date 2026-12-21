@@ -103,6 +103,8 @@ export interface Meta {
     completa: boolean;
     boe_desde: string;
   } | null;
+  /** Nombre normalizado -> comunidad o provincia (ver `geografia.lugares` en el CLI). */
+  lugares: Record<string, { comunidad?: string; provincia?: string; isla?: string }>;
   festivos_nacionales: string[];
   publicadas_por_semana: { semana: string; convocatorias: number }[];
   aviso: string;

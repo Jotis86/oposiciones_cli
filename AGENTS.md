@@ -32,6 +32,9 @@ cambiar comportamiento.
 
 - `src/oposiciones/providers/pag.py`: parser del XML del PAG y normalización.
 - `src/oposiciones/providers/boe.py`: sumario y documento XML del BOE.
+- `src/oposiciones/providers/correcciones.py`: correcciones del BOE posteriores a una convocatoria
+  (otro ayuntamiento, plazo reabierto, sin efecto). Se aplican al construir la ficha; si no está
+  claro a qué anuncio se refieren, solo se avisa.
 - `src/oposiciones/providers/pdf.py`: extracción determinista de requisitos.
 - `src/oposiciones/db.py`: índice SQLite, búsquedas, plazos, estadísticas y favoritos.
 - `src/oposiciones/http.py`: caché, gzip, reintentos limitados y errores tipados.
@@ -41,6 +44,9 @@ cambiar comportamiento.
 - `web/`: web Astro que solo lee esos JSON. Sin parsers ni reglas de negocio en JS.
 - `web/src/lib/mcp/`: servidor MCP remoto de la web (`/mcp`, solo lectura, sin sesión). Tests en
   `web/tests/` (`npm test`). Cada respuesta lleva la cita del BOE y las fechas estimadas con margen.
+- `web/src/lib/mcp/busqueda.ts`: cómo se entienden puestos y lugares. Los nombres de lugar salen de
+  `geografia.lugares()`; si lo cambias, ejecuta `./scripts/lugares-web.sh`. Cada pregunta que falle
+  se añade a `web/tests/preguntas.test.ts`.
 - `.github/workflows/web.yml`: actualización diaria y despliegue en Vercel; no publica si los datos
   no son de hoy o vienen casi vacíos.
 - `tests/fixtures/`: XML/JSON recortados. Los tests live son opt-in con `OPOSICIONES_LIVE=1`.

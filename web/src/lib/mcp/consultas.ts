@@ -1,7 +1,8 @@
 // Consultas del MCP sobre los datos que publica la web (solo BOE). Funciones puras: reciben
 // los datos y «hoy», devuelven objetos listos para serializar. Sin red ni estado.
 import type { Convocatoria, Meta } from "../datos";
-import { GRUPOS, ambito, comunidad, diasEntre, frase, lugar, margen, normalizar, provincia, tokens } from "../formato";
+import { GRUPOS, ambito, comunidad, diasEntre, frase, lugar, margen, provincia } from "../formato";
+import { consultaLugar, consultaTexto } from "./busqueda";
 
 export interface Datos {
   meta: Meta;
@@ -76,17 +77,28 @@ function plazo(c: Convocatoria, ctx: Contexto) {
   };
 }
 
+/** Títulos con muchos puestos: en los listados basta el principio (la ficha los da todos). */
+function corto(titulo: string, maximo = 160): string {
+  if (titulo.length <= maximo) return titulo;
+  const corte = titulo.lastIndexOf(" ", maximo - 1);
+  return `${titulo.slice(0, corte > 0 ? corte : maximo - 1).replace(/[ ,;]+$/, "")}…`;
+}
+
 /** Lo esencial de una convocatoria, para listados. */
 export function resumenConvocatoria(c: Convocatoria, ctx: Contexto) {
   return {
     referencia: c.referencia,
-    titulo: frase(c.titulo) || c.referencia,
+    titulo: corto(frase(c.titulo) || c.referencia),
+    // Convocatorias conjuntas (p. ej. las de la AGE): qué cuerpos incluye.
+    cuerpos: c.cuerpo ? c.cuerpo.split("; ") : undefined,
     organismo: c.organismo,
     lugar: lugar(c),
     administracion: ambito(c.ambito),
     grupo: grupoDe(c),
     plazas: c.plazas,
     plazo: plazo(c, ctx),
+    // Correcciones y reaperturas del BOE: cambian el plazo o las plazas a las que se aplica.
+    aviso_boe: c.observaciones ?? undefined,
     url_ficha: urlFicha(c, ctx),
     url_oficial: c.enlaces?.info ?? c.enlaces?.pdf ?? null,
   };
@@ -102,11 +114,6 @@ function vigentes(datos: Datos, ctx: Contexto): Convocatoria[] {
         a.referencia.localeCompare(b.referencia),
     );
 }
-
-const textoDe = (c: Convocatoria) =>
-  normalizar([c.titulo, c.organismo, c.cuerpo, c.descripcion, c.titulacion, c.referencia].filter(Boolean).join(" "));
-const lugarDe = (c: Convocatoria) =>
-  normalizar([c.comunidad, comunidad(c.comunidad), c.provincia, provincia(c.provincia), lugar(c)].filter(Boolean).join(" "));
 
 type Grupo = (typeof GRUPOS_MCP)[number];
 
@@ -147,13 +154,24 @@ export interface FiltrosBusqueda {
   limite?: number;
 }
 
+/** Sin resultados: qué filtro sobra, para no concluir que no hay nada. */
+function sugerencia(datos: Datos, f: FiltrosBusqueda, ctx: Contexto): string | undefined {
+  const filtros = (["lugar", "grupo", "administracion", "cierra_antes_de", "plazas_minimas"] as const).filter((k) => f[k] != null);
+  const pistas = filtros.flatMap((k) => {
+    const n = buscar(datos, { ...f, [k]: undefined }, ctx).total;
+    return n ? [`sin «${k}» hay ${n}`] : [];
+  });
+  if (pistas.length) return `Con estos filtros no hay ninguna abierta; ${pistas.join(", ")}.`;
+  return f.texto ? "No hay ninguna abierta con ese texto. Prueba con otro nombre del puesto o con una sola palabra." : undefined;
+}
+
 export function buscar(datos: Datos, f: FiltrosBusqueda, ctx: Contexto) {
-  const tks = f.texto ? tokens(f.texto) : [];
-  const lugarTks = f.lugar ? tokens(f.lugar) : [];
+  const texto = consultaTexto(f.texto);
+  const sitio = consultaLugar(f.lugar, datos.meta.lugares);
   const candidatas = vigentes(datos, ctx).filter(
     (c) =>
-      tks.every((t) => textoDe(c).includes(t)) &&
-      lugarTks.every((t) => lugarDe(c).includes(t)) &&
+      texto.coincide(c) &&
+      sitio.coincide(c) &&
       (!f.administracion || c.ambito === AMBITO_CLAVE[f.administracion]) &&
       (!f.cierra_antes_de || (c.cierre != null && c.cierre <= f.cierra_antes_de)) &&
       (f.plazas_minimas == null || (c.plazas ?? 0) >= f.plazas_minimas),
@@ -166,7 +184,10 @@ export function buscar(datos: Datos, f: FiltrosBusqueda, ctx: Contexto) {
   return {
     total: lista.length,
     devueltas: Math.min(limite, lista.length),
+    lugar_entendido: sitio.entendido ?? undefined,
+    tambien_buscado: texto.tambien.length ? texto.tambien : undefined,
     sin_grupo: filtro.sin_grupo,
+    sugerencia: lista.length ? undefined : sugerencia(datos, f, ctx),
     convocatorias: lista.slice(0, limite).map((c) => resumenConvocatoria(c, ctx)),
     fuente: fuente(datos.meta),
   };
@@ -182,7 +203,11 @@ export function verConvocatoria(datos: Datos, referencia: string, ctx: Contexto)
   const basesEn = a?.avisos.find((t) => /bases/.test(t) && /est[aá]n en/.test(t)) ?? null;
   return {
     ...resumenConvocatoria(c, ctx),
+    titulo: frase(c.titulo) || c.referencia,
     descripcion: c.descripcion,
+    correcciones: c.disposiciones.length
+      ? c.disposiciones.map((d) => ({ referencia: d.id, fecha: d.fecha_publicacion, titulo: d.descripcion, url: d.mas_informacion }))
+      : undefined,
     fecha_publicacion: c.fecha_publicacion,
     plazas_detalle: c.plazas_detalle,
     plazos: c.plazos.map((p) => ({ inicio: p.inicio, fin: p.fin, estimado: p.estimado })),
@@ -200,31 +225,51 @@ export function verConvocatoria(datos: Datos, referencia: string, ctx: Contexto)
   };
 }
 
+/** Fila breve: en una lista de cierres puede haber más de cien. */
+function filaCierre(c: Convocatoria, ctx: Contexto) {
+  const r = resumenConvocatoria(c, ctx);
+  return {
+    referencia: r.referencia,
+    titulo: corto(r.titulo, 90),
+    organismo: r.organismo,
+    lugar: r.lugar,
+    grupo: r.grupo?.codigo ?? r.grupo?.varios ?? null,
+    plazas: r.plazas,
+    plazo: { estimado: c.cierre_estimado, presentar_antes_de: r.plazo?.presentar_antes_de ?? null },
+  };
+}
+
 export function proximosCierres(
   datos: Datos,
-  f: { dias?: number; lugar?: string; grupo?: Grupo; incluir_sin_grupo?: boolean },
+  f: { por_dia?: number; dias?: number; lugar?: string; grupo?: Grupo; incluir_sin_grupo?: boolean },
   ctx: Contexto,
 ) {
   const dias = Math.min(Math.max(f.dias ?? 7, 1), 60);
   const hasta = new Date(`${ctx.hoy}T00:00:00Z`);
   hasta.setUTCDate(hasta.getUTCDate() + dias - 1);
   const limite = hasta.toISOString().slice(0, 10);
+  const maximo = Math.min(Math.max(f.por_dia ?? 5, 1), 50);
+  const sitio = consultaLugar(f.lugar, datos.meta.lugares);
   const candidatas = vigentes(datos, ctx).filter(
     (c) =>
       c.cierre != null && c.cierre >= ctx.hoy && c.cierre <= limite &&
-      (!f.lugar || tokens(f.lugar).every((t) => lugarDe(c).includes(t))),
+      sitio.coincide(c),
   );
   const { lista: todas, sin_grupo } = porGrupo(candidatas, f.grupo, f.incluir_sin_grupo);
-  const porDia = new Map<string, ReturnType<typeof resumenConvocatoria>[]>();
-  for (const c of todas) porDia.set(c.cierre!, [...(porDia.get(c.cierre!) ?? []), resumenConvocatoria(c, ctx)]);
+  const porDia = new Map<string, ReturnType<typeof filaCierre>[]>();
+  for (const c of todas) porDia.set(c.cierre!, [...(porDia.get(c.cierre!) ?? []), filaCierre(c, ctx)]);
   return {
     desde: ctx.hoy,
     hasta: limite,
     total: todas.length,
+    lugar_entendido: sitio.entendido ?? undefined,
     sin_grupo,
-    por_dia: [...porDia.entries()].map(([fecha, lista]) => ({ fecha, total: lista.length, convocatorias: lista.slice(0, 20) })),
-    nota: [...porDia.values()].some((l) => l.length > 20)
-      ? "Algunos días tienen más de 20 cierres: se muestran 20; usa buscar_convocatorias con «cierra_antes_de» para ver el resto."
+    por_dia: [...porDia.entries()].map(([fecha, lista]) => ({ fecha, total: lista.length, convocatorias: lista.slice(0, maximo) })),
+    nota: [...porDia.values()].some((l) => l.length > maximo)
+      ? `Se muestran como mucho ${maximo} por día («total» es el número real de cada día). Para verlas todas, filtra por lugar o grupo, sube «por_dia» o usa buscar_convocatorias con «cierra_antes_de».`
+      : undefined,
+    aviso_plazos: todas.some((c) => c.cierre_estimado)
+      ? "Las fechas con «estimado: true» pueden variar un día. Si «presentar_antes_de» es null, el plazo puede terminar hoy o haber terminado ya: hay que confirmarlo en las bases."
       : undefined,
     fuente: fuente(datos.meta),
   };
