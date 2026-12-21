@@ -44,9 +44,9 @@ ARQUITECTO_TECNICO = (
     "Una plaza de Arquitecto/a Técnico/a, perteneciente a la escala de Administración "
     "Especial, subescala Técnica, clase Media, por el sistema de concurso-oposición."
 )
-POLICIA = (
-    "Dos plazas de Policía Local, pertenecientes a la escala de Administración Especial, "
-    "subescala Servicios Especiales, clase Policía Local, por el sistema de oposición."
+OFICIOS = (
+    "Dos plazas de Oficial de Mantenimiento, pertenecientes a la escala de Administración "
+    "Especial, subescala Servicios Especiales, clase Personal de Oficios, por oposición."
 )
 OPERARIO = "Una plaza de Operario/a de Limpieza, personal laboral fijo, por concurso-oposición."
 
@@ -80,10 +80,10 @@ def test_grupo_por_subescala(plaza, grupo):
 @pytest.mark.parametrize(
     "plaza",
     [
-        POLICIA,
+        OFICIOS,
         OPERARIO,
-        # La clase contradice la subescala: el anuncio no es fiable.
-        "Dos plazas de Auxiliar Administrativo/a, pertenecientes a la escala de Administración "
+        # La clase contradice la subescala y el puesto no lo aclara.
+        "Dos plazas de Administrativo/a, pertenecientes a la escala de Administración "
         "General, subescala Administrativa y clase Auxiliar, por el sistema de oposición.",
         # Técnica sin clase, o clase Auxiliar (puede ser B o C1): no se deduce.
         "Una plaza de Técnico/a, perteneciente a la escala de Administración Especial, "
@@ -105,9 +105,9 @@ def test_varias_plazas_de_grupos_distintos():
     assert deducido["grupo"] is None and deducido["grupos"] == ["A1", "A2"]
 
 
-@pytest.mark.parametrize("otra", [POLICIA, OPERARIO])
+@pytest.mark.parametrize("otra", [OFICIOS, OPERARIO])
 def test_plazas_mezcladas_dan_un_grupo_incompleto(otra):
-    # Una plaza de grupo desconocido (Policía Local, laboral) no se lleva el grupo de las
+    # Una plaza de grupo desconocido (oficios, laboral) no se lleva el grupo de las
     # demás, ni las demás pierden el suyo.
     deducido = bc.grupo_por_subescala(_texto(AUXILIAR, otra))
     assert deducido is not None
@@ -186,7 +186,7 @@ def test_registro_con_varios_grupos():
 
 
 def test_registro_sin_grupo():
-    r = _registro("BOE-A-2026-3", POLICIA)
+    r = _registro("BOE-A-2026-3", OFICIOS)
     assert r["grupo_codigo"] is None and "grupo_origen" not in r["raw"]
     assert compact(r)["grupo_origen"] is None
 
@@ -207,7 +207,7 @@ def index_boe(built_index: Index, records_today: list[dict[str, Any]]) -> Index:
             *records_today,
             _registro("BOE-A-2026-10", AUXILIAR),
             _registro("BOE-A-2026-11", INGENIERO, ARQUITECTO_TECNICO),
-            _registro("BOE-A-2026-12", POLICIA),
+            _registro("BOE-A-2026-12", OFICIOS),
             _registro("BOE-A-2026-13", INGENIERO, OPERARIO),
         ],
         {"name": "test"},

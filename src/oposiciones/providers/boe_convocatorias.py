@@ -28,7 +28,7 @@ from ..errors import ApiChangedError, BlockedError, OfflineError, OposicionesErr
 from ..http import Fetcher
 from ..normalize import clean_text, norm, parse_date, search_text
 from ..plazos import PLAZO_ESTIMADO, cierre_estimado, cierre_estimado_meses
-from . import boe
+from . import boe, grupos
 from . import correcciones as corr
 from .pdf import analyze_text
 
@@ -124,15 +124,16 @@ _PUESTO_EN_TEXTO = re.compile(
 # exige en la promoción interna.
 _SUBESCALA = re.compile(
     r"pertenecientes?\s+a\s+la\s+escala:?\s+(?:de\s+)?Administraci[oó]n\s+"
-    r"(General|Especial)[,;]?\s+subescala:?\s+([A-Za-zÁÉÍÓÚáéíóúñÑ ]+?)"
-    r"(?:(?:[,;]|,?\s+y)\s+clase:?\s+([A-Za-zÁÉÍÓÚáéíóúñÑ ]+?))?"
+    r"(General(?:/Especial)?|Especial)[,;]?\s+subescala:?\s+([A-Za-zÁÉÍÓÚáéíóúñÑ/ ]+?)"
+    r"(?:(?:[,;]|,?\s+y)\s+clase:?\s+"
+    r"(Servicios? de Extinci[oó]n de Incendios|[A-Za-zÁÉÍÓÚáéíóúñÑ ]+?))?"
     r"(?=\s*[,;.(]|\s+por\s|\s+y\s|\s+mediante|\s+del?\s|\s+en\s|$)",
     re.IGNORECASE,
 )
 # Grupo de cada subescala de la Administración local (TRRL, RDLeg. 781/1986, arts. 169-172,
 # y EBEP, disp. trans. 3.ª). La subescala Subalterna son agrupaciones profesionales (SIN).
-# Servicios Especiales (Policía Local, cometidos especiales, oficios) no tiene un grupo fijo,
-# y la clase Auxiliar de la subescala Técnica puede ser B o C1: no se deducen.
+# Servicios Especiales (cometidos especiales, oficios) no tiene un grupo fijo (el de Policía
+# Local y bomberos lo da la ley autonómica: ``grupos.por_ley``) y la clase Auxiliar de la subescala Técnica puede ser B o C1: no se deducen.
 _GRUPO_GENERAL = {
     "tecnica": "A1",
     "gestion": "A2",
@@ -155,50 +156,103 @@ _CLASE_COHERENTE = {
 
 def _grupo_de_subescala(escala: str, subescala: str, clase: str | None) -> str | None:
     escala, subescala, clase = norm(escala), norm(subescala), norm(clase)
+    # "Gestión" y "Media" dicen lo mismo, aunque la subescala de Gestión sea de la General.
+    if subescala == "gestion" and clase == "media":
+        return "A2"
+    if escala != "general" and subescala == "tecnica" and clase in _GRUPO_ESPECIAL_TECNICA:
+        return _GRUPO_ESPECIAL_TECNICA[clase]
     if escala == "general":
         if clase and clase not in _CLASE_COHERENTE.get(subescala, set()):
             return None
         return _GRUPO_GENERAL.get(subescala)
-    if escala == "especial" and subescala == "tecnica":
-        return _GRUPO_ESPECIAL_TECNICA.get(clase)
     return None
 
 
-def grupo_por_subescala(texto: str) -> dict[str, Any] | None:
-    """Grupo deducido de la escala y subescala de cada plaza que cita el anuncio.
+_DEDUCIDO = {"subescala": "Deducido de la subescala", "ley": "Fijado por la ley"}
+
+
+def _es_laboral(plaza: str) -> bool:
+    return bool(re.search(r"\bpersonal laboral\b|\blaboral fij[oa]", plaza, re.IGNORECASE))
+
+
+def _grupo_de_plaza(
+    puesto: str, plaza: str, comunidad: str | None
+) -> list[tuple[str, str, str]]:
+    """(grupo, origen, evidencia) de cada subescala que cita una plaza; vacío si no se sabe."""
+    encontrados: list[tuple[str, str, str]] = []
+    coincidencias = list(_SUBESCALA.finditer(plaza))
+    for match in coincidencias:
+        escala, subescala, clase = (norm(match.group(n)) for n in (1, 2, 3))
+        evidencia = clean_text(match.group(0))
+        ley = grupos.por_ley(puesto, comunidad, clase)
+        if ley:
+            encontrados.append((ley[0], "ley", f"{puesto}: {ley[1]}"))
+            continue
+        grupo = _grupo_de_subescala(escala, subescala, clase)
+        if grupo is None and escala.startswith("general"):
+            grupo = grupos.por_nombre(puesto, subescala, clase)
+        if grupo is None and escala == "especial" and subescala == "tecnica" and not clase:
+            grupo = grupos.por_titulo(puesto)
+        if grupo is None:
+            return []
+        encontrados.append((grupo, "subescala", evidencia))
+    if not coincidencias and not _es_laboral(plaza):
+        ley = grupos.por_ley(puesto, comunidad)
+        if ley:
+            encontrados.append((ley[0], "ley", f"{puesto}: {ley[1]}"))
+    return encontrados
+
+
+def grupo_por_subescala(
+    texto: str, comunidad: str | None = None, puesto: str = ""
+) -> dict[str, Any] | None:
+    """Grupo deducido de la escala, subescala y puesto de cada plaza que cita el anuncio.
 
     Se mira plaza por plaza (un párrafo "Dos plazas de…" cada una). Una plaza sin subescala
-    (personal laboral) o con una sin grupo fijo por ley (Servicios Especiales, clase que
-    contradice la subescala) tiene grupo desconocido: no se adivina.
+    (personal laboral) o sin grupo fijado por ley (cometidos especiales, oficios, clase que
+    contradice la subescala) tiene grupo desconocido: no se adivina. ``puesto`` es el del título,
+    para los anuncios sin esos párrafos.
 
     Devuelve ``None`` si no se conoce el grupo de ninguna plaza. Si no, ``grupos`` son los
     conocidos e ``incompleto`` dice si alguna plaza quedó sin grupo; ``grupo`` solo se da
-    cuando todas las plazas son de un único grupo conocido.
+    cuando todas las plazas son de un único grupo conocido. ``origen`` es ``ley`` si alguno lo
+    fija una ley autonómica (Policía Local, bomberos).
     """
-    plazas = [p for p in texto.split("\n\n") if _CATEGORIA.match(p)] or [texto]
-    grupos: list[str] = []
+    plazas = [
+        (clean_text(m.group(2)), p) for p in texto.split("\n\n") if (m := _CATEGORIA.match(p))
+    ] or [(puesto, texto)]
+    conocidos: list[str] = []
     evidencias: list[str] = []
+    origen = "subescala"
     incompleto = False
-    for plaza in plazas:
-        coincidencias = list(_SUBESCALA.finditer(plaza))
-        if not coincidencias:
+    for nombre, plaza in plazas:
+        encontrados = _grupo_de_plaza(nombre, plaza, comunidad)
+        if not encontrados:
             incompleto = True
-        for match in coincidencias:
-            grupo = _grupo_de_subescala(match.group(1), match.group(2), match.group(3))
-            if grupo is None:
-                incompleto = True
-                continue
-            if grupo not in grupos:
-                grupos.append(grupo)
-            evidencias.append(clean_text(match.group(0)))
-    if not grupos:
+        for grupo, de_donde, evidencia in encontrados:
+            if grupo not in conocidos:
+                conocidos.append(grupo)
+            if de_donde == "ley":
+                origen = "ley"
+            evidencias.append(evidencia)
+    if not conocidos:
         return None
     return {
-        "grupo": grupos[0] if len(grupos) == 1 and not incompleto else None,
-        "grupos": grupos,
+        "grupo": conocidos[0] if len(conocidos) == 1 and not incompleto else None,
+        "grupos": conocidos,
         "incompleto": incompleto,
+        "origen": origen,
         "evidencia": "; ".join(dict.fromkeys(evidencias))[:300],
     }
+
+
+def solo_laboral(texto: str, titulo: str) -> bool:
+    """Todas las plazas son de personal laboral: no tienen grupo A1-C2, que es de los
+    funcionarios (EBEP, arts. 76 y 77); las clasifica su convenio."""
+    plazas = [p for p in texto.split("\n\n") if _CATEGORIA.match(p)]
+    if plazas:
+        return all(_es_laboral(p) and not _SUBESCALA.search(p) for p in plazas)
+    return _es_laboral(titulo) and "funcionari" not in norm(titulo)
 
 
 def es_convocatoria_nueva(item: dict[str, Any]) -> bool:
@@ -932,15 +986,34 @@ def registro(item: dict[str, Any], documento: dict[str, Any], publicado: date) -
         }
         grupo_texto = f"Deducido de la promoción interna: {promocion[1]}"[:300]
     elif del_anuncio:
+        # La tasa completa los grupos ("para el subgrupo A2… y para el C2…") y los confirma.
+        de_tasa = grupos.por_tasa(texto) if ambito == "NACIONAL" else []
+        if set(de_tasa) >= set(del_anuncio):
+            confirmado = {"grupo_confirmado": True}
+            del_anuncio += [g for g in de_tasa if g not in del_anuncio]
+        else:
+            confirmado = {}
         grupo = del_anuncio[0] if len(del_anuncio) == 1 else None
-        raw_grupo = {"grupo_origen": "anuncio", "grupos": del_anuncio}
+        raw_grupo = {"grupo_origen": "anuncio", "grupos": del_anuncio, **confirmado}
         grupo_texto = ", ".join(del_anuncio)
     else:
-        deducido = grupo_por_subescala(texto)
-        if deducido:
+        deducido = grupo_por_subescala(texto, comunidad, _titulo(item, categorias, texto))
+        laboral = solo_laboral(texto, titulo_boe)
+        de_tasa = (
+            grupos.por_tasa(texto, "promoción interna" in titulo_boe.lower())
+            if ambito == "NACIONAL" and not deducido and not laboral else []
+        )
+        if laboral:
+            raw_grupo = {"laboral": True}
+            grupo_texto = "Personal laboral: sin grupo de funcionario; lo clasifica su convenio"
+        elif de_tasa:
+            grupo = de_tasa[0] if len(de_tasa) == 1 else None
+            raw_grupo = {"grupo_origen": "tasa", "grupos": de_tasa}
+            grupo_texto = f"Deducido de la tasa de examen: {', '.join(de_tasa)}"
+        elif deducido:
             grupo = deducido["grupo"]
             raw_grupo = {
-                "grupo_origen": "subescala",
+                "grupo_origen": deducido["origen"],
                 "grupos": deducido["grupos"],
                 "grupo_evidencia": deducido["evidencia"],
             }
@@ -949,7 +1022,7 @@ def registro(item: dict[str, Any], documento: dict[str, Any], publicado: date) -
                 raw_grupo["grupo_incompleto"] = True
                 resto = "; otras plazas sin grupo conocido"
             grupo_texto = (
-                f"Deducido de la subescala ({', '.join(deducido['grupos'])}{resto}): "
+                f"{_DEDUCIDO[deducido['origen']]} ({', '.join(deducido['grupos'])}{resto}): "
                 f"{deducido['evidencia']}"
             )[:300]
     titulacion = (extraido.get("titulacion") or {}).get("valor")
@@ -1126,12 +1199,16 @@ def completar_reapertura(
             registro_["raw"]["turnos"] = {
                 t: turnos[t] for t in ("movilidad", "reserva_militar") if t in turnos
             }
-        deducido = grupo_por_subescala(original.get("texto") or "")
+        if solo_laboral(original.get("texto") or "", ""):
+            registro_["raw"]["laboral"] = True
+        deducido = grupo_por_subescala(original.get("texto") or "", registro_["comunidad"] or None)
         if not registro_["grupo_codigo"] and deducido and deducido["grupo"]:
             registro_["grupo_codigo"] = deducido["grupo"]
-            registro_["grupo"] = f"Deducido de la subescala: {deducido['evidencia']}"[:300]
+            registro_["grupo"] = (
+                f"{_DEDUCIDO[deducido['origen']]}: {deducido['evidencia']}"
+            )[:300]
             registro_["raw"].update(
-                grupo_origen="subescala", grupos=deducido["grupos"],
+                grupo_origen=deducido["origen"], grupos=deducido["grupos"],
                 grupo_evidencia=deducido["evidencia"],
             )
     else:

@@ -1,5 +1,5 @@
 {
- "descripcion": "Casos de la auditoría de las fichas que se construyen con los anuncios del BOE (`providers/boe_convocatorias.py`). Solo identificadores del BOE y valores comprobados a mano leyendo cada anuncio: los textos se descargan al auditar. `ajuste`: leídos al corregir el código; `control`: valores anotados a mano antes de ejecutar el código (medida sin sesgo); `revision`: salida del código revisada a mano contra el texto, uno a uno. Semana del 28-11 al 5-12 completa (116) y una muestra al azar de 25 de los 38 días anteriores (control). Segunda tanda de control (2026-12-16): 25 anuncios al azar publicados del 5 al 16 de diciembre, con plazas, grupo y plazo anotados a mano antes de ejecutar el código. Tercera tanda (2026-12-16): otros 25 al azar de todo el índice, con plazas, plazo y grupo (donde la subescala lo permite) anotados a mano antes de ejecutar el código. 2026-12-21: plazas por turno, y el grupo de tres estatales que salía del exigido para la promoción interna, leídos en el anuncio.",
+ "descripcion": "Casos de la auditoría de las fichas que se construyen con los anuncios del BOE (`providers/boe_convocatorias.py`). Solo identificadores del BOE y valores comprobados a mano leyendo cada anuncio: los textos se descargan al auditar. `ajuste`: leídos al corregir el código; `control`: valores anotados a mano antes de ejecutar el código (medida sin sesgo); `revision`: salida del código revisada a mano contra el texto, uno a uno. Semana del 28-11 al 5-12 completa (116) y una muestra al azar de 25 de los 38 días anteriores (control). Segunda tanda de control (2026-12-16): 25 anuncios al azar publicados del 5 al 16 de diciembre, con plazas, grupo y plazo anotados a mano antes de ejecutar el código. Tercera tanda (2026-12-16): otros 25 al azar de todo el índice, con plazas, plazo y grupo (donde la subescala lo permite) anotados a mano antes de ejecutar el código. 2026-12-21: plazas por turno, y el grupo de tres estatales que salía del exigido para la promoción interna, leídos en el anuncio. El 21/12/2026 se revisaron uno a uno los 34 casos cuyo grupo no dice el anuncio, pero lo fija una ley (Policía Local y bomberos), el título de la profesión o el nombre del puesto.",
  "fecha": "2026-12-16",
  "conocidos": [
   {
@@ -294,9 +294,11 @@
     "provincia": "SEVILLA",
     "comunidad": "ANDALUCÍA",
     "plazas": 2,
-    "grupo": null,
-    "grupos": [],
-    "grupo_incompleto": null,
+    "grupo": "C2",
+    "grupos": [
+     "C2"
+    ],
+    "grupo_incompleto": false,
     "plazo": {
      "dias": 20,
      "tipo": "hábiles"
@@ -315,8 +317,10 @@
     "comunidad": "CASTILLA-LA MANCHA",
     "plazas": 2,
     "grupo": null,
-    "grupos": [],
-    "grupo_incompleto": null,
+    "grupos": [
+     "C1"
+    ],
+    "grupo_incompleto": true,
     "plazo": {
      "dias": 20,
      "tipo": "hábiles"
@@ -334,9 +338,11 @@
     "provincia": "BADAJOZ",
     "comunidad": "EXTREMADURA",
     "plazas": 4,
-    "grupo": null,
-    "grupos": [],
-    "grupo_incompleto": null,
+    "grupo": "C1",
+    "grupos": [
+     "C1"
+    ],
+    "grupo_incompleto": false,
     "plazo": {
      "dias": 20,
      "tipo": "hábiles"
@@ -354,9 +360,11 @@
     "provincia": "PALENCIA",
     "comunidad": "CASTILLA Y LEÓN",
     "plazas": 7,
-    "grupo": null,
-    "grupos": [],
-    "grupo_incompleto": null,
+    "grupo": "C1",
+    "grupos": [
+     "C1"
+    ],
+    "grupo_incompleto": false,
     "plazo": {
      "dias": 20,
      "tipo": "hábiles"
@@ -374,9 +382,11 @@
     "provincia": "CÁDIZ",
     "comunidad": "ANDALUCÍA",
     "plazas": 52,
-    "grupo": null,
-    "grupos": [],
-    "grupo_incompleto": null,
+    "grupo": "C1",
+    "grupos": [
+     "C1"
+    ],
+    "grupo_incompleto": false,
     "plazo": {
      "dias": 20,
      "tipo": "hábiles"
@@ -459,9 +469,10 @@
     "plazas": 2,
     "grupo": null,
     "grupos": [
+     "A2",
      "A1"
     ],
-    "grupo_incompleto": true,
+    "grupo_incompleto": false,
     "plazo": {
      "dias": 20,
      "tipo": "hábiles"
@@ -521,9 +532,11 @@
     "provincia": "CUENCA",
     "comunidad": "CASTILLA-LA MANCHA",
     "plazas": 2,
-    "grupo": null,
-    "grupos": [],
-    "grupo_incompleto": null,
+    "grupo": "C2",
+    "grupos": [
+     "C2"
+    ],
+    "grupo_incompleto": false,
     "plazo": {
      "dias": 20,
      "tipo": "hábiles"
@@ -626,8 +639,11 @@
     "comunidad": "MURCIA, REGIÓN DE",
     "plazas": 15,
     "grupo": null,
-    "grupos": [],
-    "grupo_incompleto": null,
+    "grupos": [
+     "A2",
+     "B"
+    ],
+    "grupo_incompleto": false,
     "plazo": {
      "dias": 20,
      "tipo": "hábiles"
@@ -685,9 +701,11 @@
     "provincia": "CIUDAD REAL",
     "comunidad": "CASTILLA-LA MANCHA",
     "plazas": 1,
-    "grupo": null,
-    "grupos": [],
-    "grupo_incompleto": null,
+    "grupo": "A2",
+    "grupos": [
+     "A2"
+    ],
+    "grupo_incompleto": false,
     "plazo": {
      "dias": 20,
      "tipo": "hábiles"
@@ -745,9 +763,11 @@
     "provincia": "TERUEL",
     "comunidad": "ARAGÓN",
     "plazas": 1,
-    "grupo": null,
-    "grupos": [],
-    "grupo_incompleto": null,
+    "grupo": "C2",
+    "grupos": [
+     "C2"
+    ],
+    "grupo_incompleto": false,
     "plazo": {
      "dias": 20,
      "tipo": "hábiles"
@@ -827,9 +847,11 @@
     "provincia": "BIZKAIA",
     "comunidad": "PAÍS VASCO",
     "plazas": 2,
-    "grupo": null,
-    "grupos": [],
-    "grupo_incompleto": null,
+    "grupo": "C1",
+    "grupos": [
+     "C1"
+    ],
+    "grupo_incompleto": false,
     "plazo": {
      "dias": 20,
      "tipo": "hábiles"
@@ -847,9 +869,11 @@
     "provincia": "BADAJOZ",
     "comunidad": "EXTREMADURA",
     "plazas": 3,
-    "grupo": null,
-    "grupos": [],
-    "grupo_incompleto": null,
+    "grupo": "C1",
+    "grupos": [
+     "C1"
+    ],
+    "grupo_incompleto": false,
     "plazo": {
      "dias": 20,
      "tipo": "hábiles"
@@ -867,9 +891,11 @@
     "provincia": "TARRAGONA",
     "comunidad": "CATALUÑA",
     "plazas": 4,
-    "grupo": null,
-    "grupos": [],
-    "grupo_incompleto": null,
+    "grupo": "C1",
+    "grupos": [
+     "C1"
+    ],
+    "grupo_incompleto": false,
     "plazo": {
      "dias": 20,
      "tipo": "hábiles"
@@ -966,9 +992,11 @@
     "provincia": "HUESCA",
     "comunidad": "ARAGÓN",
     "plazas": 1,
-    "grupo": null,
-    "grupos": [],
-    "grupo_incompleto": null,
+    "grupo": "C2",
+    "grupos": [
+     "C2"
+    ],
+    "grupo_incompleto": false,
     "plazo": {
      "dias": 20,
      "tipo": "hábiles"
@@ -1046,9 +1074,11 @@
     "provincia": "MADRID",
     "comunidad": "MADRID, COMUNIDAD DE",
     "plazas": 1,
-    "grupo": null,
-    "grupos": [],
-    "grupo_incompleto": null,
+    "grupo": "C1",
+    "grupos": [
+     "C1"
+    ],
+    "grupo_incompleto": false,
     "plazo": {
      "dias": 20,
      "tipo": "hábiles"
@@ -1231,9 +1261,11 @@
     "provincia": "GIPUZKOA",
     "comunidad": "PAÍS VASCO",
     "plazas": 1,
-    "grupo": null,
-    "grupos": [],
-    "grupo_incompleto": null,
+    "grupo": "C1",
+    "grupos": [
+     "C1"
+    ],
+    "grupo_incompleto": false,
     "plazo": {
      "dias": 20,
      "tipo": "hábiles"
@@ -1312,9 +1344,11 @@
     "provincia": "TARRAGONA",
     "comunidad": "CATALUÑA",
     "plazas": 1,
-    "grupo": null,
-    "grupos": [],
-    "grupo_incompleto": null,
+    "grupo": "C2",
+    "grupos": [
+     "C2"
+    ],
+    "grupo_incompleto": false,
     "plazo": {
      "dias": 20,
      "tipo": "hábiles"
@@ -1331,9 +1365,11 @@
     "provincia": "LA RIOJA",
     "comunidad": "RIOJA, LA",
     "plazas": 1,
-    "grupo": null,
-    "grupos": [],
-    "grupo_incompleto": null,
+    "grupo": "C1",
+    "grupos": [
+     "C1"
+    ],
+    "grupo_incompleto": false,
     "plazo": {
      "dias": 20,
      "tipo": "naturales"
@@ -1490,9 +1526,11 @@
     "provincia": "MADRID",
     "comunidad": "MADRID, COMUNIDAD DE",
     "plazas": 1,
-    "grupo": null,
-    "grupos": [],
-    "grupo_incompleto": null,
+    "grupo": "A2",
+    "grupos": [
+     "A2"
+    ],
+    "grupo_incompleto": false,
     "plazo": {
      "dias": 20,
      "tipo": "hábiles"
@@ -1694,9 +1732,11 @@
     "provincia": "BARCELONA",
     "comunidad": "CATALUÑA",
     "plazas": 3,
-    "grupo": null,
-    "grupos": [],
-    "grupo_incompleto": null,
+    "grupo": "C1",
+    "grupos": [
+     "C1"
+    ],
+    "grupo_incompleto": false,
     "plazo": {
      "dias": 20,
      "tipo": "hábiles"
@@ -1982,9 +2022,11 @@
     "provincia": "JAÉN",
     "comunidad": "ANDALUCÍA",
     "plazas": 1,
-    "grupo": null,
-    "grupos": [],
-    "grupo_incompleto": null,
+    "grupo": "C1",
+    "grupos": [
+     "C1"
+    ],
+    "grupo_incompleto": false,
     "plazo": {
      "dias": 20,
      "tipo": "hábiles"
@@ -2227,9 +2269,11 @@
     "provincia": "ALICANTE",
     "comunidad": "COMUNITAT VALENCIANA",
     "plazas": 1,
-    "grupo": null,
-    "grupos": [],
-    "grupo_incompleto": null,
+    "grupo": "A2",
+    "grupos": [
+     "A2"
+    ],
+    "grupo_incompleto": false,
     "plazo": {
      "dias": 20,
      "tipo": "hábiles"
@@ -2246,9 +2290,11 @@
     "provincia": "HUELVA",
     "comunidad": "ANDALUCÍA",
     "plazas": 1,
-    "grupo": null,
-    "grupos": [],
-    "grupo_incompleto": null,
+    "grupo": "A2",
+    "grupos": [
+     "A2"
+    ],
+    "grupo_incompleto": false,
     "plazo": {
      "dias": 20,
      "tipo": "hábiles"
@@ -2613,9 +2659,11 @@
     "provincia": "ALMERÍA",
     "comunidad": "ANDALUCÍA",
     "plazas": 1,
-    "grupo": null,
-    "grupos": [],
-    "grupo_incompleto": null,
+    "grupo": "C1",
+    "grupos": [
+     "C1"
+    ],
+    "grupo_incompleto": false,
     "plazo": {
      "dias": 20,
      "tipo": "naturales"
@@ -2673,9 +2721,11 @@
     "provincia": "CASTELLÓN",
     "comunidad": "COMUNITAT VALENCIANA",
     "plazas": 1,
-    "grupo": null,
-    "grupos": [],
-    "grupo_incompleto": null,
+    "grupo": "C1",
+    "grupos": [
+     "C1"
+    ],
+    "grupo_incompleto": false,
     "plazo": {
      "dias": 20,
      "tipo": "hábiles"
@@ -2694,8 +2744,11 @@
     "comunidad": "COMUNITAT VALENCIANA",
     "plazas": 12,
     "grupo": null,
-    "grupos": [],
-    "grupo_incompleto": null,
+    "grupos": [
+     "A2",
+     "B"
+    ],
+    "grupo_incompleto": false,
     "plazo": {
      "dias": 20,
      "tipo": "hábiles"
@@ -3208,9 +3261,11 @@
     "provincia": "PONTEVEDRA",
     "comunidad": "GALICIA",
     "plazas": 1,
-    "grupo": null,
-    "grupos": [],
-    "grupo_incompleto": null,
+    "grupo": "A2",
+    "grupos": [
+     "A2"
+    ],
+    "grupo_incompleto": false,
     "plazo": {
      "dias": 20,
      "tipo": "hábiles"
@@ -3371,9 +3426,11 @@
     "provincia": "BALEARS (ILLES)",
     "comunidad": "BALEARS, ILLES",
     "plazas": 3,
-    "grupo": null,
-    "grupos": [],
-    "grupo_incompleto": null,
+    "grupo": "C1",
+    "grupos": [
+     "C1"
+    ],
+    "grupo_incompleto": false,
     "plazo": {
      "dias": 20,
      "tipo": "hábiles"
@@ -3575,9 +3632,11 @@
     "provincia": "VALENCIA",
     "comunidad": "COMUNITAT VALENCIANA",
     "plazas": 1,
-    "grupo": null,
-    "grupos": [],
-    "grupo_incompleto": null,
+    "grupo": "A2",
+    "grupos": [
+     "A2"
+    ],
+    "grupo_incompleto": false,
     "plazo": {
      "dias": 20,
      "tipo": "hábiles"
@@ -3616,9 +3675,11 @@
     "provincia": "CANTABRIA",
     "comunidad": "CANTABRIA",
     "plazas": 2,
-    "grupo": null,
-    "grupos": [],
-    "grupo_incompleto": null,
+    "grupo": "C1",
+    "grupos": [
+     "C1"
+    ],
+    "grupo_incompleto": false,
     "plazo": {
      "dias": 20,
      "tipo": "hábiles"
@@ -3654,9 +3715,11 @@
     "provincia": "CASTELLÓN",
     "comunidad": "COMUNITAT VALENCIANA",
     "plazas": 1,
-    "grupo": null,
-    "grupos": [],
-    "grupo_incompleto": null,
+    "grupo": "A2",
+    "grupos": [
+     "A2"
+    ],
+    "grupo_incompleto": false,
     "plazo": {
      "dias": 10,
      "tipo": "hábiles"
@@ -3780,9 +3843,11 @@
     "provincia": "ALICANTE",
     "comunidad": "COMUNITAT VALENCIANA",
     "plazas": 1,
-    "grupo": null,
-    "grupos": [],
-    "grupo_incompleto": null,
+    "grupo": "A2",
+    "grupos": [
+     "A2"
+    ],
+    "grupo_incompleto": false,
     "plazo": {
      "dias": 10,
      "tipo": "hábiles"
@@ -3802,9 +3867,10 @@
     "grupo": null,
     "grupos": [
      "A1",
-     "C1"
+     "C1",
+     "A2"
     ],
-    "grupo_incompleto": true,
+    "grupo_incompleto": false,
     "plazo": {
      "dias": 20,
      "tipo": "hábiles"
@@ -3985,9 +4051,11 @@
     "provincia": "MÁLAGA",
     "comunidad": "ANDALUCÍA",
     "plazas": 1,
-    "grupo": null,
-    "grupos": [],
-    "grupo_incompleto": null,
+    "grupo": "A2",
+    "grupos": [
+     "A2"
+    ],
+    "grupo_incompleto": false,
     "plazo": {
      "dias": 20,
      "tipo": "hábiles"

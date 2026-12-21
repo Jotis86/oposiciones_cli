@@ -142,12 +142,18 @@ def solo_boe(
             nuevo["plazas"] = dict.fromkeys(nuevo["plazas"])
             nuevo["raw"]["turnos"] = {}
             resumen["plazas_ocultas"] += 1
-        # Lo mismo con el grupo: si el del anuncio no coincide con los del PAG, sin grupo.
+        # Lo mismo con el grupo leído en el texto: si no coincide con los del PAG, sin grupo. El que
+        # fijan la subescala, una ley o la tasa vale más que el del PAG, que a veces se equivoca
+        # (daba C1 a un Técnico de Administración General).
         del_pag = grupos_pag.get(boe_id, set()) - {None}
         nuestros = set((nuevo.get("raw") or {}).get("grupos") or []) or (
             {nuevo["grupo_codigo"]} if nuevo.get("grupo_codigo") else set()
         )
-        if nuestros and del_pag and nuestros != del_pag:
+        raw = nuevo.get("raw") or {}
+        leido = raw.get("grupo_origen") in (None, "anuncio", "promocion") and not raw.get(
+            "grupo_confirmado"
+        )
+        if leido and nuestros and del_pag and nuestros != del_pag:
             nuevo["grupo_codigo"] = None
             nuevo["grupo"] = ""
             for clave in ("grupos", "grupo_origen", "grupo_evidencia", "grupo_incompleto"):

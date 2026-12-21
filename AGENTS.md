@@ -32,6 +32,8 @@ cambiar comportamiento.
 
 - `src/oposiciones/providers/pag.py`: parser del XML del PAG y normalización.
 - `src/oposiciones/providers/boe.py`: sumario y documento XML del BOE.
+- `src/oposiciones/providers/grupos.py`: grupo de una plaza cuando el anuncio no lo dice pero lo fija una
+  norma. Cada tabla cita su ley: no añadas una regla sin leer el artículo en el BOE.
 - `src/oposiciones/providers/correcciones.py`: correcciones del BOE posteriores a una convocatoria
   (otro ayuntamiento, plazo reabierto, sin efecto). Se aplican al construir la ficha; si no está
   claro a qué anuncio se refieren, solo se avisa.

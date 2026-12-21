@@ -272,6 +272,8 @@ def compact(record: dict[str, Any]) -> dict[str, Any]:
         data["grupos"] = raw["grupos"]
     if raw.get("grupo_incompleto"):
         data["grupo_incompleto"] = True
+    if raw.get("laboral"):
+        data["laboral"] = True
     data["cierre_estimado"] = any(
         p.get("plazo_id") == PLAZO_ESTIMADO and p.get("fin") == record.get("cierre")
         for p in record.get("plazos") or []

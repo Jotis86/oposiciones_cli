@@ -157,11 +157,14 @@ Filtros personales (`buscar`, `nuevas`, `abiertas` y `abiertas --calendario`):
   resultados traen `plazas_libres`, `plazas_internas` y `plazas_discapacidad`; en tablas, pídelos
   con `--fields`.
 - `--incluir-sin-grupo`: con `--grupo` o `--mi-nivel`, añade las convocatorias cuyo grupo no
-  se conoce (sobre todo laborales y Policía Local del BOE). Salen con `grupo_codigo` vacío y
+  se conoce (sobre todo personal laboral, que no tiene, y oficios). Salen con `grupo_codigo` vacío y
   un aviso: el grupo hay que mirarlo en las bases.
 
 Cada convocatoria lleva `grupo_origen`: `PAG` (lo declara el PAG), `anuncio` (lo dice el texto
-del BOE), `subescala` (deducido de la subescala, ver abajo) o `null` (no se sabe).
+del BOE), `subescala` (deducido de la subescala, ver abajo), `ley` (lo fija la ley autonómica: Policía Local y
+bomberos), `tasa` (deducido de la tasa de examen del Estado), `promocion` (del grupo que se exige para
+la promoción interna) o `null` (no se sabe). `laboral: true` indica que todas las plazas son de personal
+laboral: no tienen grupo A1-C2, las clasifica su convenio.
 
 ## Ejemplos de JSON
 
@@ -436,10 +439,11 @@ La skill para agentes está en [`skills/oposiciones/SKILL.md`](skills/oposicione
   la Administración local la ley fija su grupo (TRRL, arts. 169-172): Administración General
   Técnica A1, Gestión A2, Administrativa C1, Auxiliar C2 y Subalterna agrupaciones
   profesionales; Administración Especial Técnica, clase Superior A1 y Media A2. Así se
-  clasifica más o menos la mitad (`grupo_origen: "subescala"`). No se deduce en Servicios
-  Especiales (Policía Local, cometidos especiales, oficios), en la clase Auxiliar de la
-  Técnica (puede ser B o C1), cuando la clase contradice la subescala, ni en el personal
-  laboral. Esas quedan sin grupo: para verlas con `--grupo` o `--mi-nivel`, añade
+  clasifica más o menos la mitad (`grupo_origen: "subescala"`). El de Policía Local y bomberos sale
+  de la ley de cada comunidad (`providers/grupos.py`), y el de una plaza Técnica sin clase, del
+  título de la profesión (Médico A1, Trabajador Social A2). No se deduce en cometidos especiales ni
+  oficios, en la clase Auxiliar de la Técnica (puede ser B o C1), cuando la clase contradice la
+  subescala y el nombre del puesto no lo aclara, ni en el personal laboral. Esas quedan sin grupo: para verlas con `--grupo` o `--mi-nivel`, añade
   `--incluir-sin-grupo`. El grupo se mira plaza por plaza: si un anuncio tiene plazas de
   varios grupos, o algunas con grupo y otras sin él (por ejemplo, laborales), `grupo_codigo`
   queda vacío, `grupos` lista los conocidos y `grupo_incompleto: true` avisa de que falta
