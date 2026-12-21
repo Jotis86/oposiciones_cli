@@ -80,8 +80,9 @@ const enviar = document.getElementById("enviar");
 const temas = document.getElementById("temas");
 const nombre = document.getElementById("asistente");
 const plantillaAvatar = document.getElementById("avatar") as HTMLTemplateElement | null;
+const entrada = document.querySelector<HTMLElement>(".entrada");
 
-if (datosDemo && hilo && escribe && enviar && temas && nombre && plantillaAvatar) {
+if (datosDemo && hilo && escribe && enviar && temas && nombre && plantillaAvatar && entrada) {
   const { charlas, asistentes, base } = JSON.parse(datosDemo.textContent || "{}") as {
     charlas: Conversacion[];
     asistentes: string[];
@@ -189,7 +190,16 @@ if (datosDemo && hilo && escribe && enviar && temas && nombre && plantillaAvatar
       alto = Math.max(alto, hilo.offsetHeight);
     }
     hilo.replaceChildren(...guardado);
+    altoHilo = alto;
+    altoEntrada = entrada.offsetHeight;
     hilo.style.height = `${alto}px`;
+  };
+  // Como en un chat real, la caja de escribir crece con la pregunta; el hilo encoge lo mismo
+  // para que la ventana no cambie de tamaño.
+  let altoHilo = 0;
+  let altoEntrada = 0;
+  const encajar = () => {
+    hilo.style.height = `${Math.max(0, altoHilo - (entrada.offsetHeight - altoEntrada))}px`;
   };
 
   const botones = [...temas.querySelectorAll("button")];
@@ -200,6 +210,7 @@ if (datosDemo && hilo && escribe && enviar && temas && nombre && plantillaAvatar
   const placeholder = () => {
     escribe.textContent = "Pregunta lo que quieras…";
     escribe.className = "placeholder";
+    encajar();
   };
   // Verbo de la espera: distinto del anterior.
   let ultimo = -1;
@@ -234,6 +245,7 @@ if (datosDemo && hilo && escribe && enviar && temas && nombre && plantillaAvatar
     enviar!.classList.add("listo");
     for (let n = 1; n <= c.pregunta.length; n++) {
       escribe!.textContent = c.pregunta.slice(0, n);
+      encajar();
       await esperar(22 + Math.random() * 18);
       if (!vivo()) return;
     }

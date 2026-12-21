@@ -12,7 +12,7 @@ const datos: Datos = {
     conv({ referencia: "P1", titulo: "Agente Policía Local", organismo: "Ayuntamiento de Ciudad Rodrigo", comunidad: "CASTILLA Y LEÓN", provincia: "SALAMANCA", cierre: "2026-12-24", plazas: 1 }),
     conv({ referencia: "X1", titulo: "Técnico superior", grupo_codigo: "A1", grupo: "A1", cierre: "2027-02-01", plazas: null }),
     conv({
-      referencia: "T1", titulo: "TÉCNICO SUPERIOR DE PRUEBA", organismo: "Ministerio de Pruebas", ambito: "NACIONAL", comunidad: null, provincia: null,
+      referencia: "T1", titulo: "Ayudantes de Instituciones Penitenciarias", organismo: "Ministerio del Interior", ambito: "NACIONAL", comunidad: null, provincia: null,
       grupo_codigo: "A1", grupo: "A1", cierre: "2027-01-15", plazas: 12,
       plazas_detalle: { convocadas: 12, libres: 10, internas: 2, discapacidad_general: null, discapacidad_intelectual: null },
       analisis: {
@@ -58,9 +58,11 @@ describe("portada", () => {
     // Fecha exacta: sin «presenta antes»; el organismo ya nombra la provincia.
     expect(adm.cuerpo.tipo === "lista" && adm.cuerpo.filas[1]).toMatchObject({ estimado: false, detalle: "Diputación de Sevilla · 1 plaza" });
 
-    // Ficha: la convocatoria con tasa, temario y grupo, buscada por su nombre y vista entera.
-    expect(ficha.llamadas[1].parametros).toBe('referencia: "T1"');
-    expect(ficha.pregunta).toBe("Cuéntame la oposición de «Técnico superior de prueba»: plazas, plazo, tasa y temario");
+    // Ficha: la primera oposición popular con tasa y temario, buscada y vista entera.
+    expect(ficha.corto).toBe("Instituciones Penitenciarias");
+    expect(ficha.pregunta).toBe("¿Qué tasa y temario tiene la de Instituciones Penitenciarias?");
+    expect(ficha.llamadas.map((l) => l.parametros)).toEqual(['texto: "instituciones penitenciarias"', 'referencia: "T1"']);
+    expect(ficha.intro).toBe("Es «Ayudantes de Instituciones Penitenciarias», del Ministerio del Interior. Según el anuncio:");
     expect(ficha.cuerpo.tipo === "ficha" && ficha.cuerpo.datos).toEqual([
       { clave: "Plazas", valor: "12 · 10 libres · 2 promoción interna" },
       { clave: "Plazo", valor: "Hasta hacia el 15 ene (aprox.): presenta antes del 14 ene" },
@@ -81,6 +83,6 @@ describe("portada", () => {
 
   it("omite la ficha si ninguna convocatoria tiene tasa y temario", () => {
     const sin = { ...datos, convocatorias: datos.convocatorias.filter((c) => c.referencia !== "T1") };
-    expect(conversaciones(sin, HOY).map((c) => c.corto)).not.toContain("Tasa y temario de una");
+    expect(conversaciones(sin, HOY).map((c) => c.corto)).not.toContain("Instituciones Penitenciarias");
   });
 });
