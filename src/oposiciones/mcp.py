@@ -17,7 +17,7 @@ import time
 from datetime import timedelta
 from typing import Any
 
-from . import config
+from . import config, package_version
 from .cache import Cache
 from .db import grupo_filtro
 from .errors import (
@@ -146,7 +146,7 @@ def _respond(fn: Any) -> Any:
 def _build() -> Any:
     from mcp.server.mcpserver import MCPServer
 
-    server = MCPServer("oposiciones")
+    server = MCPServer("oposiciones", version=package_version() or "dev")
 
     @server.tool()
     def oposiciones_nuevas(dias: int = 7, limite: int = 20) -> dict[str, Any]:

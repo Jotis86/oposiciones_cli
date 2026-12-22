@@ -500,8 +500,8 @@ La skill para agentes está en [`skills/oposiciones/SKILL.md`](https://github.co
 - Punto de Acceso General (PAG), Administración General del Estado.
 - Boletín Oficial del Estado (BOE), Agencia Estatal Boletín Oficial del Estado.
 
-El CLI no redistribuye los datos: consulta las fuentes en cada ejecución y enlaza a la
-convocatoria oficial. `exportar` genera ficheros locales; si los publicas (por ejemplo, en una
+El CLI no redistribuye los datos: los descarga de las fuentes oficiales a tu equipo, consulta esa
+copia local y enlaza a la convocatoria oficial. `exportar` genera ficheros locales; si los publicas (por ejemplo, en una
 web), cita las fuentes, mantén el aviso de `meta.json` y revisa antes las condiciones de
 reutilización de cada fuente.
 
