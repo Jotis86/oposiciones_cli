@@ -19,7 +19,13 @@ uv tool install 'oposiciones-cli[mcp,pdf]'
 oposiciones actualizar       # prepara los datos (~8-10 min la primera vez)
 ```
 
-Para usarlo con Claude Code:
+Con Homebrew, si solo quieres la terminal (no incluye el servidor MCP ni el análisis de PDF):
+
+```bash
+brew install Jotis86/tap/oposiciones
+```
+
+Para usarlo con Claude Code (instalado con uv):
 
 ```bash
 claude mcp add oposiciones -- oposiciones mcp
