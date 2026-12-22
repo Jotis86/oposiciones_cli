@@ -7,14 +7,13 @@ respuestas lo avisan en `avisos`.
 
 ## Instalación
 
-Desde el repositorio:
-
 ```bash
-uv tool install '.[mcp]'
+uv tool install 'oposiciones-cli[mcp,pdf]'
 oposiciones mcp
 ```
 
-Si el paquete está publicado en PyPI: `uv tool install 'oposiciones-cli[mcp]'`.
+El extra `pdf` sirve para analizar las bases. Desde una copia del repositorio:
+`uv tool install '.[mcp,pdf]'`.
 
 Requiere `mcp` 2.x. `oposiciones estado` indica `"mcp": true` solo si está instalada una
 versión compatible.

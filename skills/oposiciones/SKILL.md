@@ -10,14 +10,12 @@ Todo es de solo lectura y la salida por defecto es JSON.
 
 ## Instalación
 
-Desde el repositorio:
-
 ```bash
-uv tool install '.[mcp,pdf]'
+uv tool install 'oposiciones-cli[mcp,pdf]'
 oposiciones estado
 ```
 
-Si ya está publicado en PyPI: `uv tool install 'oposiciones-cli[mcp,pdf]'`.
+Desde una copia del repositorio: `uv tool install '.[mcp,pdf]'`.
 
 ## Comandos útiles
 
