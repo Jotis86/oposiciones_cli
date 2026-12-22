@@ -10,9 +10,28 @@ plazas, plazos y enlaces oficiales.
 > La convocatoria oficial y sus bases prevalecen siempre sobre lo que devuelve esta herramienta.
 > Basado en datos de la [Agencia Estatal Boletín Oficial del Estado](https://www.boe.es).
 
-## Conéctalo a tu asistente
+## Instalación
 
-Es gratis, de solo lectura y no pide cuenta ni guarda nada. Pega esa dirección como conector:
+Necesitas [uv](https://docs.astral.sh/uv/):
+
+```bash
+uv tool install 'oposiciones-cli[mcp,pdf]'
+oposiciones actualizar       # prepara los datos (~8-10 min la primera vez)
+```
+
+Para usarlo con Claude Code:
+
+```bash
+claude mcp add oposiciones -- oposiciones mcp
+```
+
+La configuración de Claude Desktop está en [«MCP local»](#mcp-local). También puedes usarlo sin IA,
+desde la terminal: `oposiciones buscar administrativo --abiertas`.
+
+## Pruébalo sin instalar nada
+
+El servidor MCP público es gratis, de solo lectura y no pide cuenta ni guarda nada. Pega
+`https://opositai-app.vercel.app/mcp` como conector:
 
 - **Claude**: Ajustes → Conectores → Añadir conector personalizado.
 - **ChatGPT**: Ajustes → Aplicaciones y conectores → Crear (puede pedir el modo desarrollador).
@@ -36,19 +55,19 @@ Qué puedes esperar:
 - **Lo que el anuncio no dice, no se inventa.** El temario, la tasa o el grupo a veces solo están en las
   bases; la respuesta lo avisa y dice en qué boletín buscarlas.
 
-Las herramientas y filtros del servidor están en [`web/README.md`](web/README.md).
+Las herramientas y filtros del servidor están en [`web/README.md`](https://github.com/Jotis86/oposiciones_cli/blob/main/web/README.md).
 
 ## Qué hay en este repositorio
 
 | Parte | Qué es |
 | --- | --- |
-| [`src/oposiciones/`](src/oposiciones) | `oposiciones`, el programa de terminal, que lee el BOE y el PAG. También genera los datos de la web, que son solo del BOE: el PAG no concede licencia expresa y ahí solo sirve de comprobación |
-| [`web/`](web/README.md) | La web y el servidor MCP público. Se actualizan solos cada mañana |
-| [`skills/oposiciones/`](skills/oposiciones/SKILL.md) | Instrucciones para que un agente use el programa de terminal |
-| [`docs/`](docs) | Fuentes, análisis de las bases y MCP local |
+| [`src/oposiciones/`](https://github.com/Jotis86/oposiciones_cli/tree/main/src/oposiciones) | `oposiciones`, el programa de terminal, que lee el BOE y el PAG. También genera los datos de la web, que son solo del BOE: el PAG no concede licencia expresa y ahí solo sirve de comprobación |
+| [`web/`](https://github.com/Jotis86/oposiciones_cli/blob/main/web/README.md) | La web y el servidor MCP público. Se actualizan solos cada mañana |
+| [`skills/oposiciones/`](https://github.com/Jotis86/oposiciones_cli/blob/main/skills/oposiciones/SKILL.md) | Instrucciones para que un agente use el programa de terminal |
+| [`docs/`](https://github.com/Jotis86/oposiciones_cli/tree/main/docs) | Fuentes, análisis de las bases y MCP local |
 
-El resto de este documento es sobre el **programa de terminal**. No hace falta para usar OpositAI: sirve
-si quieres las consultas en tu equipo, con favoritos, agenda y seguimiento. Además del BOE usa el PAG
+El resto de este documento es sobre el **programa de terminal**, que hace las consultas en tu equipo y
+añade favoritos, agenda y seguimiento. Además del BOE usa el PAG
 (Punto de Acceso General).
 
 # El programa de terminal
@@ -60,26 +79,11 @@ si quieres las consultas en tu equipo, con favoritos, agenda y seguimiento. Adem
 - **Comparar** dos convocatorias del mismo cuerpo u organismo.
 - **Analizar** el PDF de las bases con extracción determinista y evidencia.
 
-## Instalación
+## Primeros pasos
 
-Necesitas [uv](https://docs.astral.sh/uv/). Desde el repositorio:
-
-```bash
-uv tool install '.[mcp,pdf]'
-oposiciones estado
-```
-
-Solo terminal, sin MCP ni PDF:
-
-```bash
-uv tool install .
-```
-
-Cuando el paquete esté publicado en PyPI, el comando será:
-
-```bash
-uv tool install 'oposiciones-cli[mcp,pdf]'
-```
+Se instala como se indica en [«Instalación»](#instalación). Si solo quieres la terminal, sin MCP ni
+análisis de PDF, basta con `uv tool install oposiciones-cli`. Para instalarlo desde una copia del
+repositorio: `uv tool install '.[mcp,pdf]'`.
 
 Primera vez:
 
@@ -324,7 +328,7 @@ marcan en `observaciones`; los avisos de rectificación sin plazo nuevo no se in
 
 No cubre lo que no se publica en el BOE ni en el PAG (muchas bolsas y contrataciones
 temporales, que solo salen en boletines provinciales o webs municipales). Más detalles en
-[`docs/fuentes.md`](docs/fuentes.md).
+[`docs/fuentes.md`](https://github.com/Jotis86/oposiciones_cli/blob/main/docs/fuentes.md).
 
 ### Al día sin esperar
 
@@ -405,7 +409,7 @@ oposiciones exportar --out web-data --requisitos  # + lo que extrae `analizar` e
 oposiciones exportar --out web-data --solo-boe     # solo datos del BOE (lo que publica la web)
 ```
 
-La web está en [`web/`](web/README.md) (Astro, desplegada en Vercel): una sola página que
+La web está en [`web/`](https://github.com/Jotis86/oposiciones_cli/blob/main/web/README.md) (Astro, desplegada en Vercel): una sola página que
 explica el proyecto, enseña respuestas reales del servidor MCP y da su dirección para
 conectarlo, más una ficha por convocatoria (a la que enlaza el MCP) y el servidor MCP remoto en
 `/mcp`. Se actualiza cada mañana con `.github/workflows/web.yml`.
@@ -457,17 +461,17 @@ Herramientas: `oposiciones_nuevas`, `oposiciones_buscar`, `oposiciones_detalle`,
 `oposiciones_plazos`, `oposiciones_calendario`, `oposiciones_analizar`,
 `oposiciones_comparar`, `oposiciones_stats`, `oposiciones_favoritos_listar`,
 `oposiciones_seguimiento` y `oposiciones_agenda`.
-Todas son de solo lectura. Más detalles en [`docs/mcp.md`](docs/mcp.md).
+Todas son de solo lectura. Más detalles en [`docs/mcp.md`](https://github.com/Jotis86/oposiciones_cli/blob/main/docs/mcp.md).
 
 Este servidor corre en tu equipo y usa tu índice local (PAG y BOE). El público, sin instalar nada, está
-en [«Conéctalo a tu asistente»](#conéctalo-a-tu-asistente).
+en [«Pruébalo sin instalar nada»](#pruébalo-sin-instalar-nada).
 
 La primera vez no hay datos locales: el servidor los prepara en segundo plano (1-2 minutos) y
 responde `preparing_index` hasta que estén. Para evitarlo, ejecuta antes `oposiciones
 actualizar` una vez. Cada respuesta incluye `cobertura_boe` (cuántos de los 45 días del BOE
 cubre el índice).
 
-La skill para agentes está en [`skills/oposiciones/SKILL.md`](skills/oposiciones/SKILL.md).
+La skill para agentes está en [`skills/oposiciones/SKILL.md`](https://github.com/Jotis86/oposiciones_cli/blob/main/skills/oposiciones/SKILL.md).
 
 ## Limitaciones
 
@@ -480,7 +484,7 @@ La skill para agentes está en [`skills/oposiciones/SKILL.md`](skills/oposicione
   El grupo solo se deduce cuando lo fija una norma (subescala, ley autonómica de Policía Local y
   bomberos, título de la profesión o tasa del Estado). En oficios, cometidos especiales y personal
   laboral no se sabe o no existe: con `--grupo` o `--mi-nivel`, añade `--incluir-sin-grupo` para verlas.
-  Reglas y auditoría, en [`docs/fuentes.md`](docs/fuentes.md#cómo-se-deduce-el-grupo).
+  Reglas y auditoría, en [`docs/fuentes.md`](https://github.com/Jotis86/oposiciones_cli/blob/main/docs/fuentes.md#cómo-se-deduce-el-grupo).
 - **Grupo orientativo**: la conversión a A1/A2/C1/C2 se basa en la titulación declarada por
   el PAG; no es una clasificación oficial. El PAG no distingue el grupo **B**: `--grupo B`
   muestra las de nivel C1 (que incluyen las del grupo B) y lo avisa por stderr.
@@ -496,11 +500,11 @@ La skill para agentes está en [`skills/oposiciones/SKILL.md`](skills/oposicione
 - Punto de Acceso General (PAG), Administración General del Estado.
 - Boletín Oficial del Estado (BOE), Agencia Estatal Boletín Oficial del Estado.
 
-El CLI no redistribuye los datos: consulta las fuentes en cada ejecución y enlaza a la
-convocatoria oficial. `exportar` genera ficheros locales; si los publicas (por ejemplo, en una
+El CLI no redistribuye los datos: los descarga de las fuentes oficiales a tu equipo, consulta esa
+copia local y enlaza a la convocatoria oficial. `exportar` genera ficheros locales; si los publicas (por ejemplo, en una
 web), cita las fuentes, mantén el aviso de `meta.json` y revisa antes las condiciones de
 reutilización de cada fuente.
 
 ## Licencia
 
-MIT. Ver [`LICENSE`](LICENSE).
+MIT. Ver [`LICENSE`](https://github.com/Jotis86/oposiciones_cli/blob/main/LICENSE).
