@@ -4,7 +4,7 @@
 anuncios del BOE y los ofrece por MCP, para que Claude, ChatGPT u otro asistente te responda con
 plazas, plazos y enlaces oficiales.
 
-**Web:** <https://opositai-app.vercel.app> · **Dirección para conectarlo:** `https://opositai-app.vercel.app/mcp`
+**Web:** <https://opositai.es> · **Dirección para conectarlo:** `https://opositai.es/mcp`
 
 > **Proyecto no oficial.** No tiene relación con el Punto de Acceso General ni con el BOE.
 > La convocatoria oficial y sus bases prevalecen siempre sobre lo que devuelve esta herramienta.
@@ -37,11 +37,11 @@ desde la terminal: `oposiciones buscar administrativo --abiertas`.
 ## Pruébalo sin instalar nada
 
 El servidor MCP público es gratis, de solo lectura y no pide cuenta ni guarda nada. Pega
-`https://opositai-app.vercel.app/mcp` como conector:
+`https://opositai.es/mcp` como conector:
 
 - **Claude**: Ajustes → Conectores → Añadir conector personalizado.
 - **ChatGPT**: Ajustes → Aplicaciones y conectores → Crear (puede pedir el modo desarrollador).
-- **Claude Code**: `claude mcp add --transport http oposiciones https://opositai-app.vercel.app/mcp`
+- **Claude Code**: `claude mcp add --transport http oposiciones https://opositai.es/mcp`
 - **Cursor, VS Code y otros**: añádela como servidor MCP remoto (HTTP).
 
 El conector ya le explica al asistente cómo usarlo, sin instalar nada más. Si usas Claude y quieres que te

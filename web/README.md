@@ -1,6 +1,6 @@
 # Web y MCP de OpositAI
 
-Pública en <https://opositai-app.vercel.app>.
+Pública en <https://opositai.es>.
 
 Web (Astro) que pinta los JSON de `oposiciones exportar` y ofrece un servidor MCP remoto en
 `/mcp`. Aquí no hay parsers ni reglas: plazos, grupos y requisitos los calcula el CLI.
