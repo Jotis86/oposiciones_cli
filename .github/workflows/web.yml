@@ -96,7 +96,12 @@ jobs:
           meta = json.load(open("web/data/meta.json"))
           hoy = datetime.now(ZoneInfo("Europe/Madrid")).date().isoformat()
           total = meta["totales"]["convocatorias"]
-          actualizado = (meta.get("indice_actualizado") or "")[:10]
+          # La marca va en UTC: se pasa a hora española para compararla con el día de hoy.
+          marca = meta.get("indice_actualizado")
+          actualizado = (
+              datetime.strptime(marca, "%Y-%m-%dT%H:%M:%S%z").astimezone(ZoneInfo("Europe/Madrid")).date().isoformat()
+              if marca else ""
+          )
           print(f"convocatorias={total} actualizado={actualizado} hoy={hoy} fuentes={meta['seleccion'].get('fuentes')}")
           errores = []
           if actualizado != hoy:
