@@ -181,9 +181,9 @@ def test_sincronizar_aplica_anula_y_recupera(tmp_path):
 
 @pytest.mark.parametrize(("texto", "organismo", "titulo"), [
     ("Una plaza de Agente de la Policía Local, en turno libre.", "Orellana", "Agente de la Policía Local"),
-    ("Una plaza de Peón, x.\n\nUna plaza de Conserje, x.", "Orellana",
+    ("Una plaza de Peón, en turno libre.\n\nUna plaza de Conserje, en turno libre.", "Orellana",
      "Reapertura para algunas de estas plazas: Peón; Conserje"),
-    ("Una plaza de Peón, x.", "Lucena", "Resolución"),  # el BOE cita la de otro ayuntamiento
+    ("Una plaza de Peón, en turno libre.", "Lucena", "Resolución"),  # el BOE cita la de otro ayuntamiento
 ])
 def test_reapertura_toma_el_puesto_de_la_original(monkeypatch, texto, organismo, titulo):
     doc = {"texto": "Se ha publicado (BOE-A-2026-8518) la Resolución.\n\n" + NUEVO_PLAZO}

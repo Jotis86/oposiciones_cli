@@ -451,3 +451,38 @@ def test_errata_tama():
     texto = _boe("Programa", "Tema 1. Uno.", "Tema 2. Dos.", "Tama 3. Tres.", "Tema 4. Cuatro.")
     temario, avisos = extraer_temario(texto)
     assert temario["temas"] == 4 and avisos == []
+
+
+def _temas(n: int) -> list[str]:
+    return [f"Tema {i}. Materia número {i}." for i in range(1, n + 1)]
+
+
+def test_los_subanexos_son_materias_del_mismo_programa():
+    """Inspectores de Hacienda (BOE-A-2026-26951): solo se contaba el primer subanexo, y dos
+    materias con los mismos temas no son alternativas."""
+    texto = "\n\n".join([
+        "ANEXO I", "Programa para el ingreso en el Cuerpo Superior", "ANEXO I.1.1", "Derecho Civil",
+        *_temas(16), "Derecho Mercantil", *_temas(14), "ANEXO I. 3.1", "Sistema Financiero",
+        *_temas(16), "ANEXO II", "Instrucciones", *_temas(5),
+    ])
+    temario, _ = extraer_temario(texto)
+    assert temario is not None and temario["temas"] == 46
+
+
+def test_cada_especialidad_suma_la_parte_comun_y_la_suya():
+    """Instituciones Penitenciarias y Vigilancia Aduanera: se sumaban todas las especialidades."""
+    texto = "\n\n".join([
+        "ANEXO I", "Programa", "Parte común", *_temas(9), "Especialidad Juristas, apartado A)",
+        "Derecho Penal", *_temas(5), "Derecho Procesal", *_temas(3),
+        "Especialidades de Psicólogos y Navegación", "Derecho Marítimo", *_temas(4),
+        "Especialidad Psicólogos/Psicólogas, apartado A)", *_temas(6),
+        "Especialidad de Navegación", *_temas(7),
+    ])
+    temario, avisos = extraer_temario(texto)
+    assert temario is not None and temario["temas"] is None and temario["a_elegir"]
+    assert temario["opciones"] == [
+        {"programa": "Especialidad Juristas", "temas": 17},
+        {"programa": "Especialidad Psicólogos/Psicólogas", "temas": 19},
+        {"programa": "Especialidad de Navegación", "temas": 20},
+    ]
+    assert any("entre 17 y 20 temas" in a for a in avisos)
