@@ -83,6 +83,14 @@ export interface Dato {
   evidencia: string | null;
 }
 
+/** Número de un boletín, tal como lo cita el anuncio. `url` es la página del boletín, no el anuncio. */
+export interface CitaBoletin {
+  boletin: string;
+  numero: string | null;
+  fecha: string | null;
+  url: string;
+}
+
 export interface Analisis {
   titulacion: Dato | null;
   /** Con plazas de varios grupos, `valor` es null y `por_grupo` da la de cada uno. */
@@ -96,6 +104,8 @@ export interface Analisis {
     programa: string | null;
     bloques: { titulo: string | null; desde: number | null; hasta: number | null; temas: number }[] | null;
   } | null;
+  /** Dónde se publicaron las bases, si el BOE solo anuncia la convocatoria. */
+  bases?: (CitaBoletin & { tambien_en: CitaBoletin[]; rectificaciones: CitaBoletin[] }) | null;
   avisos: string[];
   fuente: { tipo: string | null; url: string | null };
 }

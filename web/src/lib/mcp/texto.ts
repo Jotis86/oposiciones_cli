@@ -2,7 +2,7 @@
 // datos de la web). Aquí solo se separa en apartados y se busca: no se interpretan requisitos.
 import type { Convocatoria } from "../datos";
 import { frase, normalizar, raiz } from "../formato";
-import { fuente, plazo, type Contexto, type Datos } from "./consultas";
+import { boletinDeLasBases, fuente, plazo, type Contexto, type Datos } from "./consultas";
 
 const DOCUMENTO = "https://www.boe.es/diario_boe/xml.php?id=";
 const AGENTE = "opositai/1.0 (+https://github.com/Jotis86/oposiciones_cli; public employment convocatorias; contact in the repository)";
@@ -228,6 +228,7 @@ export async function leerConvocatoria(datos: Datos, f: FiltrosTexto, ctx: Conte
         ? `El anuncio no tiene ningún apartado que se llame «${f.apartado}». Elige uno de «indice», o usa «tema» o «buscar». No digas que el anuncio no trata de ello.`
         : `El anuncio del BOE no menciona ${pedido || "nada más"}. Eso no significa que no se pida: ${basesEn ? "hay que mirarlo en las bases." : "puede estar en las bases o en otra norma que cite el anuncio."}`,
     donde_estan_las_bases: basesEn,
+    boletin_de_las_bases: boletinDeLasBases(c),
     pagina,
     paginas: paginas.length,
     texto: paginas[pagina - 1],

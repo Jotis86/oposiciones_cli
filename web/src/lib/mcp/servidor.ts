@@ -27,7 +27,7 @@ const INSTRUCCIONES = [
   "Convocatorias de empleo público en España con el plazo de solicitud abierto, a partir de los anuncios del Boletín Oficial del Estado (BOE).",
   "Usa buscar_convocatorias para encontrar convocatorias (por puesto, lugar, titulación o administración), ver_convocatoria para el detalle de una, proximos_cierres para lo que termina pronto y resumen_convocatorias para cifras agregadas.",
   "Si el usuario dice sus estudios y pregunta a qué puede presentarse, usa a_que_me_puedo_presentar en vez de buscar grupo por grupo. Nunca digas «puedes presentarte»: di que encaja por nivel de estudios y remite a las bases. Cuenta siempre también las «dudosas» y su motivo. Si tiene un título universitario o de FP, pasa también su «carrera».",
-  "Para lo que ver_convocatoria no dice (cómo es el examen, si piden carnet, el temario…), usa leer_convocatoria, que lee el anuncio en el BOE. Si «encontrado» es false, di que el anuncio no lo menciona, nunca que no lo piden, y da «donde_estan_las_bases». En casi todas las de ayuntamientos las bases están en el boletín provincial y aquí no se pueden leer.",
+  "Para lo que ver_convocatoria no dice (cómo es el examen, si piden carnet, el temario…), usa leer_convocatoria, que lee el anuncio en el BOE. Si «encontrado» es false, di que el anuncio no lo menciona, nunca que no lo piden, y da el boletín, el número, la fecha y el enlace de «boletin_de_las_bases» (y las rectificaciones, si las hay). En casi todas las de ayuntamientos las bases están en el boletín provincial y aquí no se pueden leer.",
   "Las fechas de cierre con «estimado: true» se calculan desde la publicación y pueden variar un día: recomienda presentar antes de «presentar_antes_de» y confirmar en las bases. Si «presentar_antes_de» es null ya no queda margen: transmite el «aviso» del plazo.",
   "Muchos anuncios no dicen el grupo, y el personal laboral no tiene (el grupo A1-C2 es de los funcionarios). Si filtras por «grupo», «sin_grupo.total» indica cuántas convocatorias cumplen el resto de filtros sin grupo conocido: díselo siempre al usuario y ofrécele verlas con «incluir_sin_grupo: true».",
   "No es una fuente oficial: cita siempre «Basado en datos de la Agencia Estatal Boletín Oficial del Estado» y remite a la convocatoria oficial (url_oficial) antes de que el usuario presente una solicitud.",
@@ -107,7 +107,7 @@ export function crearServidor(datos: Datos, ctx: Contexto, leer: Lector = leerDe
       title: "Ver una convocatoria",
       description:
         "Detalle de una convocatoria por su referencia del BOE (p. ej. BOE-A-2026-24331): plazos, plazas por turno, " +
-        "grupo y titulación, tasa y temario cuando el anuncio los da, dónde están las bases y enlaces oficiales.",
+        "grupo y titulación, tasa y temario cuando el anuncio los da, en qué boletín, número y fecha están las bases, y enlaces oficiales.",
       inputSchema: {
         referencia: z.string().min(3).max(40).describe("Referencia de la convocatoria, p. ej. BOE-A-2026-24331"),
       },
