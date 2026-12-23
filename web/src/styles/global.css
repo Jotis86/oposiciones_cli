@@ -16,6 +16,7 @@
   --accent: #ff5a00;
   --accent-hover: #e65100;
   --accent-soft: #fff1e8;
+  --lamina: #ffe3d1;
   --accent-ink: #c24300;
   --on-accent: #111111;
   --urgent: #c81e1e;
@@ -51,6 +52,7 @@
     --accent: #ff6a1a;
     --accent-hover: #ff8540;
     --accent-soft: #2a1608;
+  --lamina: #2a1608;
     --accent-ink: #ff8a4d;
     --on-accent: #111111;
     --urgent: #f87171;
@@ -76,6 +78,7 @@
   --accent: #ff6a1a;
   --accent-hover: #ff8540;
   --accent-soft: #2a1608;
+  --lamina: #2a1608;
   --accent-ink: #ff8a4d;
   --on-accent: #111111;
   --urgent: #f87171;

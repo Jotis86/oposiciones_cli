@@ -14,12 +14,10 @@
 .boton:hover { background: var(--naranja); color: #111; }
 .p-accion p { margin: 8px 0 0; font-size: 14px; color: var(--muted); text-align: center; }
 
-/* Lámina: la ilustración a tinta sobre naranja, igual en claro y en oscuro, con las cifras al pie. */
+/* Lámina: la ilustración a tinta sobre un naranja muy suave, con las cifras al pie. */
 .lamina { margin-top: 40px; border: 1.5px solid var(--ink); border-radius: 18px; overflow: hidden; }
-.dibujo { --ink: #111; --bg: #fff; --accent-ink: #c24300; background: var(--naranja); padding: 24px 24px 12px; }
+.dibujo { background: var(--lamina); padding: 24px 24px 12px; }
 .dibujo .escena { max-width: none; }
-.dibujo .luz { fill: #fff; --luz: 0.45; }
-.dibujo .tic { stroke: #111; }
 .cifras { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 16px; padding: 16px 24px; border-top: 1.5px solid var(--ink); }
 .cifras > div { display: flex; align-items: baseline; gap: 8px; }
 .cifras b { font: 700 28px/1 var(--display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
