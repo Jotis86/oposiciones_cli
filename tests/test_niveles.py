@@ -20,8 +20,10 @@ from oposiciones.niveles import (
     NIVELES,
     clausulas,
     exige_doctorado,
+    para_web,
     resolver_nivel,
     resolver_turno,
+    titulacion_generica,
 )
 from oposiciones.normalize import today
 from oposiciones.providers.pag import compact
@@ -170,6 +172,7 @@ CASOS = {
     "a1": ("A1", "Doctor, Licenciado, Ingeniero, Arquitecto o Grado", _plazas(2, 1)),
     "a2": ("A2", "Diplomatura o Grado", _plazas(internas=3)),
     "c1": ("C1", "Bachiller o Técnico", _plazas(general=1)),
+    "b": ("B", "Técnico Superior", _plazas(intelectual=1)),
     "c2": ("C2", "Graduado en ESO", _plazas(libres=1)),
     "sin": ("SIN", "Certificado de escolaridad", _plazas(intelectual=2)),
     "desconocido": (None, "Ver en la convocatoria", _plazas(libres=1)),
@@ -212,10 +215,10 @@ def _refs(index: Index, **filters) -> set[str]:
 @pytest.mark.parametrize(
     ("nivel", "esperadas"),
     [
-        ("doctorado", {"doctor", "a1", "a2", "c1", "c2", "sin"}),
-        ("grado", {"a1", "a2", "c1", "c2", "sin"}),
-        ("diplomatura", {"a2", "c1", "c2", "sin"}),
-        ("tecnico-superior", {"c1", "c2", "sin"}),
+        ("doctorado", {"doctor", "a1", "a2", "b", "c1", "c2", "sin"}),
+        ("grado", {"a1", "a2", "b", "c1", "c2", "sin"}),
+        ("diplomatura", {"a2", "b", "c1", "c2", "sin"}),
+        ("tecnico-superior", {"b", "c1", "c2", "sin"}),
         ("bachillerato", {"c1", "c2", "sin"}),
         ("eso", {"c2", "sin"}),
         ("sin-titulacion", {"sin"}),
@@ -230,7 +233,7 @@ def test_search_mi_nivel(index, nivel, esperadas):
     [
         ("libre", {"doctor", "a1", "c2", "desconocido"}),
         ("interna", {"a1", "a2"}),
-        ("discapacidad", {"c1", "sin"}),
+        ("discapacidad", {"b", "c1", "sin"}),
     ],
 )
 def test_search_turno(index, turno, esperadas):
@@ -240,6 +243,47 @@ def test_search_turno(index, turno, esperadas):
 def test_search_combina_nivel_turno_y_grupo(index):
     assert _refs(index, mi_nivel=resolver_nivel("grado"), turno="interna") == {"a1", "a2"}
     assert _refs(index, mi_nivel=resolver_nivel("grado"), turno="interna", grupo="A2") == {"a2"}
+
+
+def test_grupo_b_del_boe_no_se_pierde(index):
+    assert _refs(index, grupo="B") == {"b", "c1"}
+    assert _refs(index, grupo="C1") == {"c1"}
+    assert {r["referencia"] for r in index.plazos(dias=30, grupo="B")} == {"b", "c1"}
+    assert {r["referencia"] for r in index.calendar(dias=30, grupo="B")} == {"b", "c1"}
+
+
+@pytest.mark.parametrize(
+    ("titulacion", "generica"),
+    [
+        ("el título de Licenciado, Ingeniero, Arquitecto o Grado.", True),
+        ("el título de Diplomado Universitario, Ingeniero Técnico, Arquitecto Técnico o Grado a "
+         "la fecha de fin del plazo de presentación de solicitudes.", True),
+        ("título universitario de grado o bien licenciatura, ingeniería superior o "
+         "arquitectura, o titulación equivalente, o cumplir las condiciones", True),
+        ("el título de Licenciatura o Grado en Medicina a la fecha de fin del plazo", False),
+        ("el título de Ingeniero Técnico de Obras Públicas", False),
+        ("Título de ingeniería o grado más máster que habilite para la profesión", False),
+        ("título de Graduado en Educación Secundaria Obligatoria", False),
+        ("título de Grado", True),
+        ("Ver en la convocatoria", False),
+        (None, False),
+    ],
+)
+def test_titulacion_generica(titulacion, generica):
+    assert titulacion_generica(titulacion) is generica
+
+
+def test_reglas_de_estudios_para_la_web():
+    reglas = para_web()
+    assert set(reglas) == set(NIVELES)
+    assert reglas["grado"]["por_confirmar"] == {
+        "A1": "carrera_concreta", "A2": "carrera_concreta", "B": "tecnico_superior",
+    }
+    assert reglas["bachillerato"]["por_confirmar"] == {}
+    assert reglas["eso"]["interna_sin_titulo"] == ["C1"]
+    # La copia que usan los tests de la web está al día (./scripts/lugares-web.sh).
+    copia = Path(__file__).parent.parent / "web" / "tests" / "estudios.json"
+    assert json.loads(copia.read_text(encoding="utf-8")) == reglas
 
 
 def test_plazos_y_calendario_filtran_y_traen_turnos(index):
@@ -338,7 +382,7 @@ def test_mcp_buscar_mi_nivel(mcp_state):
 
 def test_mcp_plazos_turno(mcp_state):
     result = mcp._safe(lambda: mcp._plazos(30, 20, None, "discapacidad"))
-    assert {p["referencia"] for p in result["plazos"]} == {"c1", "sin"}
+    assert {p["referencia"] for p in result["plazos"]} == {"b", "c1", "sin"}
     assert "avisos" not in result
 
 

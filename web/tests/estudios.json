@@ -1,0 +1,139 @@
+{
+ "doctorado": {
+  "grupos": [
+   "A1",
+   "A2",
+   "B",
+   "C1",
+   "C2",
+   "SIN"
+  ],
+  "por_confirmar": {
+   "A1": "carrera_concreta",
+   "A2": "carrera_concreta",
+   "B": "tecnico_superior"
+  },
+  "interna_sin_titulo": [],
+  "doctorado": true
+ },
+ "master": {
+  "grupos": [
+   "A1",
+   "A2",
+   "B",
+   "C1",
+   "C2",
+   "SIN"
+  ],
+  "por_confirmar": {
+   "A1": "carrera_concreta",
+   "A2": "carrera_concreta",
+   "B": "tecnico_superior"
+  },
+  "interna_sin_titulo": [],
+  "doctorado": false
+ },
+ "grado": {
+  "grupos": [
+   "A1",
+   "A2",
+   "B",
+   "C1",
+   "C2",
+   "SIN"
+  ],
+  "por_confirmar": {
+   "A1": "carrera_concreta",
+   "A2": "carrera_concreta",
+   "B": "tecnico_superior"
+  },
+  "interna_sin_titulo": [],
+  "doctorado": false
+ },
+ "licenciatura": {
+  "grupos": [
+   "A1",
+   "A2",
+   "B",
+   "C1",
+   "C2",
+   "SIN"
+  ],
+  "por_confirmar": {
+   "A1": "carrera_concreta",
+   "A2": "carrera_concreta",
+   "B": "tecnico_superior"
+  },
+  "interna_sin_titulo": [],
+  "doctorado": false
+ },
+ "diplomatura": {
+  "grupos": [
+   "A2",
+   "B",
+   "C1",
+   "C2",
+   "SIN"
+  ],
+  "por_confirmar": {
+   "A2": "carrera_concreta",
+   "B": "tecnico_superior"
+  },
+  "interna_sin_titulo": [],
+  "doctorado": false
+ },
+ "tecnico-superior": {
+  "grupos": [
+   "B",
+   "C1",
+   "C2",
+   "SIN"
+  ],
+  "por_confirmar": {
+   "B": "tecnico_superior"
+  },
+  "interna_sin_titulo": [],
+  "doctorado": false
+ },
+ "bachillerato": {
+  "grupos": [
+   "C1",
+   "C2",
+   "SIN"
+  ],
+  "por_confirmar": {},
+  "interna_sin_titulo": [],
+  "doctorado": false
+ },
+ "tecnico": {
+  "grupos": [
+   "C1",
+   "C2",
+   "SIN"
+  ],
+  "por_confirmar": {},
+  "interna_sin_titulo": [],
+  "doctorado": false
+ },
+ "eso": {
+  "grupos": [
+   "C2",
+   "SIN"
+  ],
+  "por_confirmar": {},
+  "interna_sin_titulo": [
+   "C1"
+  ],
+  "doctorado": false
+ },
+ "sin-titulacion": {
+  "grupos": [
+   "SIN"
+  ],
+  "por_confirmar": {},
+  "interna_sin_titulo": [
+   "C1"
+  ],
+  "doctorado": false
+ }
+}

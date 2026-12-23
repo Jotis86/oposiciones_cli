@@ -57,6 +57,9 @@ export interface Convocatoria {
   fuente: "PAG" | "BOE";
   descripcion: string | null;
   titulacion: string | null;
+  /** A1 o A2 en la que vale cualquier título universitario de ese nivel. */
+  titulacion_generica?: boolean;
+  exige_doctorado?: boolean;
   requisitos: string | null;
   observaciones: string | null;
   nivel_titulacion: string | null;
@@ -95,6 +98,16 @@ export interface Analisis {
   fuente: { tipo: string | null; url: string | null };
 }
 
+/** Qué grupos encajan con un nivel de estudios (ver `niveles.para_web` en el CLI). */
+export interface ReglasEstudios {
+  grupos: string[];
+  /** Encajan por nivel, pero hay que confirmar que el título vale. */
+  por_confirmar: Record<string, "carrera_concreta" | "tecnico_superior">;
+  /** Accesibles por promoción interna sin el título, por antigüedad. */
+  interna_sin_titulo: string[];
+  doctorado: boolean;
+}
+
 export interface Meta {
   schema_version: number;
   indice_actualizado: string | null;
@@ -114,6 +127,7 @@ export interface Meta {
   } | null;
   /** Nombre normalizado -> comunidad o provincia (ver `geografia.lugares` en el CLI). */
   lugares: Record<string, { comunidad?: string; provincia?: string; isla?: string }>;
+  estudios: Record<string, ReglasEstudios>;
   festivos_nacionales: string[];
   publicadas_por_semana: { semana: string; convocatorias: number }[];
   aviso: string;

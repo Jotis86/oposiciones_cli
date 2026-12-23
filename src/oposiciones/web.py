@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any
 
 from . import geografia
+from .niveles import exige_doctorado, para_web, titulacion_generica
 from .normalize import parse_date, today
 from .plazos import PLAZO_ESTIMADO, festivos_nacionales
 from .providers.pag import compact
@@ -127,6 +128,13 @@ def ficha(record: dict[str, Any]) -> dict[str, Any]:
         data[key] = record.get(key)
     raw = record.get("raw") or {}
     data["plazas_detalle"] = {**(record.get("plazas") or {}), **(raw.get("turnos") or {})}
+    # Para «¿a qué me puedo presentar?»: si vale cualquier carrera o si hace falta un doctorado.
+    # Con varios grupos la titulación puede ser solo la de uno, así que no se dice nada.
+    if record.get("grupo_codigo"):
+        if titulacion_generica(record.get("titulacion")):
+            data["titulacion_generica"] = True
+        if exige_doctorado(record.get("titulacion")):
+            data["exige_doctorado"] = True
     # Sin fecha de cierre: la frase del anuncio que da el plazo ("…desde la publicación en el
     # «Diari Oficial de la Generalitat de Catalunya»").
     data["plazo_segun_anuncio"] = None if record.get("plazos") else raw.get("plazo_texto")
@@ -285,6 +293,8 @@ def meta(
         ),
         # Nombres de lugar que entiende la búsqueda ("Euskadi", "Vizcaya", "Gerona").
         "lugares": geografia.lugares(),
+        # Qué grupos encajan con cada nivel de estudios y cuáles hay que confirmar.
+        "estudios": para_web(),
         "aviso": AVISO,
         "atribucion": [a for a in ATRIBUCION if any(f"({f})" in a["nombre"] for f in fuentes)],
     }

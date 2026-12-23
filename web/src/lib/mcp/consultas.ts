@@ -85,7 +85,7 @@ function plazo(c: Convocatoria, ctx: Contexto) {
 }
 
 /** Títulos con muchos puestos: en los listados basta el principio (la ficha los da todos). */
-function corto(titulo: string, maximo = 160): string {
+export function corto(titulo: string, maximo = 160): string {
   if (titulo.length <= maximo) return titulo;
   const corte = titulo.lastIndexOf(" ", maximo - 1);
   return `${titulo.slice(0, corte > 0 ? corte : maximo - 1).replace(/[ ,;]+$/, "")}…`;
@@ -136,7 +136,7 @@ export function resumenConvocatoria(c: Convocatoria, ctx: Contexto) {
   };
 }
 
-function vigentes(datos: Datos, ctx: Contexto): Convocatoria[] {
+export function vigentes(datos: Datos, ctx: Contexto): Convocatoria[] {
   return datos.convocatorias
     .filter((c) => (c.estado === "abierto" || c.estado === "proximo") && (!c.cierre || c.cierre >= ctx.hoy))
     .sort(
@@ -149,9 +149,9 @@ function vigentes(datos: Datos, ctx: Contexto): Convocatoria[] {
 
 /** Convocatorias cuyo anuncio no permite saber cuándo cierran: el plazo cuenta desde otro boletín
  *  y no dice su fecha. Pueden haber cerrado, así que no van con las abiertas, pero se avisa. */
-const sinFecha = (datos: Datos) => datos.convocatorias.filter((c) => c.estado === "desconocido");
+export const sinFecha = (datos: Datos) => datos.convocatorias.filter((c) => c.estado === "desconocido");
 
-function avisoSinFecha(lista: Convocatoria[], ctx: Contexto) {
+export function avisoSinFecha(lista: Convocatoria[], ctx: Contexto) {
   if (!lista.length) return undefined;
   return {
     total: lista.length,
@@ -242,10 +242,10 @@ function filtrarTurno(lista: Convocatoria[], turno: Turno | undefined) {
   };
 }
 
-const esEstatal = (c: Convocatoria) => c.ambito === "NACIONAL" && !c.provincia && !c.comunidad;
+export const esEstatal = (c: Convocatoria) => c.ambito === "NACIONAL" && !c.provincia && !c.comunidad;
 
 /** Al filtrar por lugar, las estatales (sin lugar en el anuncio) no salen: se cuentan y se avisa. */
-function avisoEstatales(n: number, lugar: string | undefined, incluidas = false) {
+export function avisoEstatales(n: number, lugar: string | undefined, incluidas = false) {
   if (!lugar || !n) return undefined;
   return {
     total: n,

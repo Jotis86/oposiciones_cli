@@ -53,6 +53,15 @@ def test_ficha_no_exporta_raw_y_limpia_vacios():
     assert item["plazas_detalle"]["libres"] == 2
 
 
+def test_ficha_dice_si_la_titulacion_es_generica_o_doctorado():
+    generica = {"grupo_codigo": "A1", "titulacion": "título de Licenciado o Grado"}
+    assert web.ficha(_record(**generica))["titulacion_generica"] is True
+    assert "titulacion_generica" not in web.ficha(_record(**{**generica, "grupo_codigo": None}))
+    doctor = web.ficha(_record(grupo_codigo="A1", titulacion="Doctor."))
+    assert doctor["exige_doctorado"] is True
+    assert "titulacion_generica" not in doctor
+
+
 def test_ficha_plazos_y_disposiciones():
     item = web.ficha(_record())
     assert item["plazos"] == [

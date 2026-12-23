@@ -493,7 +493,8 @@ La skill para agentes está en [`skills/oposiciones/SKILL.md`](https://github.co
   Reglas y auditoría, en [`docs/fuentes.md`](https://github.com/Jotis86/oposiciones_cli/blob/main/docs/fuentes.md#cómo-se-deduce-el-grupo).
 - **Grupo orientativo**: la conversión a A1/A2/C1/C2 se basa en la titulación declarada por
   el PAG; no es una clasificación oficial. El PAG no distingue el grupo **B**: `--grupo B`
-  muestra las de nivel C1 (que incluyen las del grupo B) y lo avisa por stderr.
+  muestra las de nivel C1 (que incluyen las del grupo B) y las que el BOE da como B, y lo avisa por
+  stderr.
 - **Fechas**: los plazos, `estado` y `dias_restantes` se calculan con la fecha de
   Europe/Madrid en el momento de la consulta, no al construir el índice.
 - **PDF**: la extracción es determinista y puede fallar en escaneos sin texto. Cuando el BOE

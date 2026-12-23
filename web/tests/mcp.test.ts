@@ -120,12 +120,12 @@ describe("protocolo MCP", () => {
     return cliente;
   };
 
-  it("se presenta, anuncia instrucciones y 4 herramientas de solo lectura", async () => {
+  it("se presenta, anuncia instrucciones y 5 herramientas de solo lectura", async () => {
     const cliente = await conectar();
     expect(cliente.getServerVersion()?.name).toBe("opositai");
     expect(cliente.getInstructions()).toContain("Boletín Oficial del Estado");
     const { tools } = await cliente.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual(["buscar_convocatorias", "proximos_cierres", "resumen_convocatorias", "ver_convocatoria"]);
+    expect(tools.map((t) => t.name).sort()).toEqual(["a_que_me_puedo_presentar", "buscar_convocatorias", "proximos_cierres", "resumen_convocatorias", "ver_convocatoria"]);
     for (const t of tools) expect(t.annotations?.readOnlyHint).toBe(true);
     await cliente.close();
   });
@@ -137,6 +137,14 @@ describe("protocolo MCP", () => {
     expect(estructura.total).toBe(1);
     expect(estructura.fuente.cita).toContain("Agencia Estatal Boletín Oficial del Estado");
     expect(JSON.parse((r.content as { text: string }[])[0].text).total).toBe(1);
+    await cliente.close();
+  });
+
+  it("a_que_me_puedo_presentar valida los estudios y responde", async () => {
+    const cliente = await conectar();
+    const r = await cliente.callTool({ name: "a_que_me_puedo_presentar", arguments: { estudios: "bachillerato" } });
+    expect((r.structuredContent as { encajan: { total: number } }).encajan).toBeDefined();
+    expect((await cliente.callTool({ name: "a_que_me_puedo_presentar", arguments: { estudios: "carnet" } })).isError).toBe(true);
     await cliente.close();
   });
 

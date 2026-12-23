@@ -5,13 +5,15 @@ encaja por nivel en una plaza A1 de Enfermería, aunque no permita presentarse. 
 filtro siempre va acompañado de un aviso.
 
 Reglas (EBEP, art. 76 y disp. trans. 3.ª): un título superior permite los grupos inferiores.
-El PAG no distingue el grupo B, que queda dentro de C1 (ver ``db.GRUPO_EQUIVALENTE``).
+El PAG no distingue el grupo B, que queda dentro de C1 (ver ``db.GRUPO_EQUIVALENTE``); los
+anuncios del BOE sí pueden decirlo.
 """
 
 from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from typing import Any
 
 from .errors import UsageError
 from .normalize import norm, strip_accents
@@ -29,15 +31,15 @@ class Nivel:
     doctorado: bool = False
 
 
-_UNIVERSITARIO = ("A1", "A2", "C1", "C2", "SIN")
+_UNIVERSITARIO = ("A1", "A2", "B", "C1", "C2", "SIN")
 
 NIVELES: dict[str, Nivel] = {
     "doctorado": Nivel("doctorado", _UNIVERSITARIO, doctorado=True),
     "master": Nivel("master", _UNIVERSITARIO),
     "grado": Nivel("grado", _UNIVERSITARIO),
     "licenciatura": Nivel("licenciatura", _UNIVERSITARIO),
-    "diplomatura": Nivel("diplomatura", ("A2", "C1", "C2", "SIN")),
-    "tecnico-superior": Nivel("tecnico-superior", ("C1", "C2", "SIN")),
+    "diplomatura": Nivel("diplomatura", ("A2", "B", "C1", "C2", "SIN")),
+    "tecnico-superior": Nivel("tecnico-superior", ("B", "C1", "C2", "SIN")),
     "bachillerato": Nivel("bachillerato", ("C1", "C2", "SIN")),
     "tecnico": Nivel("tecnico", ("C1", "C2", "SIN")),
     "eso": Nivel("eso", ("C2", "SIN")),
@@ -111,6 +113,62 @@ def exige_doctorado(titulacion: str | None) -> bool:
     if _EXIGE_EXPLICITO.search(text):
         return True
     return not _ALTERNATIVAS.search(_EL_PROPIO_DOCTORADO.sub(" ", text))
+
+
+# Lista de títulos universitarios sin carrera concreta: "título de Licenciado, Ingeniero,
+# Arquitecto o Grado". Solo se acepta si no queda ninguna otra palabra; ante la duda, no.
+_LISTA_DE_TITULOS = re.compile(
+    r"\btitulos?\s+(?:universitari\w+\s+)?(?:oficial\w*\s+)?(?:de\s+)?(?P<lista>.+?)"
+    r"(?=\s+(?:a la fecha|en la fecha|antes de|de conformidad|segun|o tener cumplidas|"
+    r"o cumplir|o en condiciones|para su expedicion)\b|$)"
+)
+_PALABRA_GENERICA = re.compile(
+    r"licenciad[oa]s?|licenciaturas?|ingenier[oa]s?|ingenierias?|arquitect[oa]s?|arquitecturas?|"
+    r"grados?|graduad[oa]s?|diplomad[oa]s?|diplomaturas?|tecnic[oa]s?|superior(?:es)?|"
+    r"universitari[oa]s?|titul(?:o|os|acion)|oficial(?:es)?|equivalentes?|bien|"
+    r"a|o|u|y|de|del|el|la|los|las"
+)
+_TITULO_BASE = re.compile(r"\b(?:licenciad|licenciatura|grado|graduad|diplomad|diplomatura)")
+_PIDE_ALGO_MAS = re.compile(r"\b(?:habilit|master|doctor|especialidad|profesion)")
+
+
+def titulacion_generica(titulacion: str | None) -> bool:
+    """¿Vale cualquier título universitario de ese nivel? ``False`` si no se puede asegurar."""
+    text = norm(titulacion)
+    match = _LISTA_DE_TITULOS.search(text)
+    if match is None or _PIDE_ALGO_MAS.search(text):
+        return False
+    lista = match.group("lista")
+    return bool(_TITULO_BASE.search(lista)) and all(
+        _PALABRA_GENERICA.fullmatch(palabra) for palabra in lista.split()
+    )
+
+
+# Grupos que encajan por nivel pero en los que el nivel no basta para saber si el título vale.
+# EBEP, art. 76: A1 y A2 piden Grado, u otro título universitario si lo exige la ley; B pide
+# Técnico Superior (no dice que valga un título universitario).
+POR_CONFIRMAR: dict[str, str] = {
+    "A1": "carrera_concreta",
+    "A2": "carrera_concreta",
+    "B": "tecnico_superior",
+}
+
+# Grupos a los que se puede llegar por promoción interna sin el título: a C1 desde C2 con diez
+# años de antigüedad, o cinco y un curso (Ley 30/1984, disp. adic. 22.ª).
+_INTERNA_SIN_TITULO: dict[str, tuple[str, ...]] = {"eso": ("C1",), "sin-titulacion": ("C1",)}
+
+
+def para_web() -> dict[str, dict[str, Any]]:
+    """Reglas de estudios para la web y su MCP, que no las repiten en JS."""
+    return {
+        nombre: {
+            "grupos": list(nivel.grupos),
+            "por_confirmar": {g: POR_CONFIRMAR[g] for g in nivel.grupos if g in POR_CONFIRMAR},
+            "interna_sin_titulo": list(_INTERNA_SIN_TITULO.get(nombre, ())),
+            "doctorado": nivel.doctorado,
+        }
+        for nombre, nivel in NIVELES.items()
+    }
 
 
 # Turnos de acceso. El PAG desglosa las plazas convocadas y la suma cuadra siempre.

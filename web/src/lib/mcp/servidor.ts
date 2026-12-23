@@ -17,13 +17,15 @@ import {
   type Contexto,
   type Datos,
 } from "./consultas";
+import { MOTIVOS_MCP, aQueMePuedoPresentar } from "./estudios";
 
 export const NOMBRE = "opositai";
-export const VERSION = "1.0.0";
+export const VERSION = "1.1.0";
 
 const INSTRUCCIONES = [
   "Convocatorias de empleo público en España con el plazo de solicitud abierto, a partir de los anuncios del Boletín Oficial del Estado (BOE).",
   "Usa buscar_convocatorias para encontrar convocatorias (por puesto, lugar, titulación o administración), ver_convocatoria para el detalle de una, proximos_cierres para lo que termina pronto y resumen_convocatorias para cifras agregadas.",
+  "Si el usuario dice sus estudios y pregunta a qué puede presentarse, usa a_que_me_puedo_presentar en vez de buscar grupo por grupo. Nunca digas «puedes presentarte»: di que encaja por nivel de estudios y remite a las bases. Cuenta siempre también las «dudosas» y su motivo.",
   "Las fechas de cierre con «estimado: true» se calculan desde la publicación y pueden variar un día: recomienda presentar antes de «presentar_antes_de» y confirmar en las bases. Si «presentar_antes_de» es null ya no queda margen: transmite el «aviso» del plazo.",
   "Muchos anuncios no dicen el grupo, y el personal laboral no tiene (el grupo A1-C2 es de los funcionarios). Si filtras por «grupo», «sin_grupo.total» indica cuántas convocatorias cumplen el resto de filtros sin grupo conocido: díselo siempre al usuario y ofrécele verlas con «incluir_sin_grupo: true».",
   "No es una fuente oficial: cita siempre «Basado en datos de la Agencia Estatal Boletín Oficial del Estado» y remite a la convocatoria oficial (url_oficial) antes de que el usuario presente una solicitud.",
@@ -71,6 +73,29 @@ export function crearServidor(datos: Datos, ctx: Contexto): McpServer {
       annotations: { title: "Buscar convocatorias abiertas", ...SOLO_LECTURA },
     },
     async (args) => respuesta(buscar(datos, args, ctx)),
+  );
+
+  servidor.registerTool(
+    "a_que_me_puedo_presentar",
+    {
+      title: "¿A qué me puedo presentar?",
+      description:
+        "A partir de los estudios del usuario, reparte las convocatorias abiertas en las que encajan por nivel de estudios y las dudosas, " +
+        "agrupadas por motivo (carrera concreta, personal laboral, grupo desconocido…). Mira todos los grupos a la vez y dice cuántas no encajan. " +
+        "Es orientativo: no comprueba la carrera concreta ni el resto de requisitos.",
+      inputSchema: {
+        estudios: z.enum(Object.keys(datos.meta.estudios) as [string, ...string[]]).describe("Título más alto que ya tiene el usuario. tecnico es FP de grado medio y tecnico-superior, FP de grado superior; diplomatura incluye ingeniería y arquitectura técnicas; licenciatura, ingeniería y arquitectura superiores"),
+        ya_funcionario: z.boolean().optional().describe("true si ya trabaja en la Administración como funcionario de carrera o laboral fijo: añade como dudosas las de promoción interna y movilidad (por defecto no)"),
+        lugar: z.string().max(100).optional().describe("Comunidad autónoma, provincia o municipio, p. ej. «Euskadi», «Sevilla», «Vigo»"),
+        incluir_estatales: z.boolean().optional().describe("Con «lugar»: añade las convocatorias estatales, para toda España (por defecto no; «estatales.total» dice cuántas son)"),
+        texto: z.string().max(200).optional().describe("Puesto u organismo, p. ej. «administrativo», si solo le interesa uno"),
+        motivo: z.enum(MOTIVOS_MCP).optional().describe("Lista solo las dudosas de ese motivo (sin él, salen las que encajan y 3 ejemplos de cada motivo)"),
+        pagina: z.number().int().min(1).optional().describe("Página de la lista (por defecto 1); «paginas» dice cuántas hay"),
+        limite: z.number().int().min(1).max(50).optional().describe("Convocatorias por página (por defecto 20, máximo 50)"),
+      },
+      annotations: { title: "¿A qué me puedo presentar?", ...SOLO_LECTURA },
+    },
+    async (args) => respuesta(aQueMePuedoPresentar(datos, args, ctx)),
   );
 
   servidor.registerTool(
