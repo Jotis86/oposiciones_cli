@@ -57,7 +57,7 @@ export function vistaPlazo(p: Plazo, hoy: string) {
     nivel: abre || !p.cierre ? (abre ? "" : "cerrado") : nivelDe(p.cierre, p.estimado, hoy),
     /** Barra del plazo; sin fechas o ya cerrado, no hay. */
     barra: tramo > 0 && estado !== "cerrado"
-      ? { abre: !!abre, pct: Math.round((pasado / tramo) * 100), inicio: abre ? "Abre el" : "Abrió el", centro: abre ? "Aún no ha abierto" : pasado === 0 ? "Primer día" : `Día ${pasado} de ${tramo}` }
+      ? { abre: !!abre, pct: Math.round((pasado / tramo) * 100), inicio: abre ? "Abre el" : "Abrió el", centro: abre ? "Aún no ha abierto" : pasado === 0 ? "Primer día" : `Día ${pasado + 1} de ${tramo + 1}` }
       : null,
     consejo: !p.cierre || !p.estimado
       ? ""
