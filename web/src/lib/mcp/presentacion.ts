@@ -4,7 +4,7 @@ import type { Contexto } from "./consultas";
 
 export const COMO_PRESENTARLO =
   "Di que los datos son de OpositAI (con datos del BOE) y enlaza «fuente.web». " +
-  "Pon el «enlace» de cada convocatoria que menciones, tal cual. " +
+  "Cada convocatoria que menciones tiene que llevar su enlace: copia su «enlace» o, si haces una tabla, enlaza el nombre del organismo en cada fila (por ejemplo, [Ayuntamiento](url)). " +
   "Si «presentar_antes_de» tiene fecha, di que conviene presentar la solicitud antes de ese día. " +
   "Si añades algo de otra web o de lo que ya sabes, ponlo aparte y di de dónde sale: OpositAI no lo ha comprobado.";
 
