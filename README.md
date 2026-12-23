@@ -498,6 +498,8 @@ La skill para agentes está en [`skills/oposiciones/SKILL.md`](https://github.co
   bomberos, título de la profesión o tasa del Estado). En oficios, cometidos especiales y personal
   laboral no se sabe o no existe: con `--grupo` o `--mi-nivel`, añade `--incluir-sin-grupo` para verlas.
   Reglas y auditoría, en [`docs/fuentes.md`](https://github.com/Jotis86/oposiciones_cli/blob/main/docs/fuentes.md#cómo-se-deduce-el-grupo).
+- **Reserva militar en el PAG**: el PAG cuenta como libres las plazas reservadas a militares de tropa y
+  marinería (algunas convocatorias de Defensa). El reparto exacto está en el anuncio del BOE.
 - **Grupo orientativo**: la conversión a A1/A2/C1/C2 se basa en la titulación declarada por
   el PAG; no es una clasificación oficial. El PAG no distingue el grupo **B**: `--grupo B`
   muestra las de nivel C1 (que incluyen las del grupo B) y las que el BOE da como B, y lo avisa por

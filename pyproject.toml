@@ -1,6 +1,6 @@
 [project]
 name = "oposiciones-cli"
-version = "0.1.0"
+version = "0.2.0"
 description = "CLI en JSON para consultar convocatorias de empleo público en España: plazos, requisitos, estadísticas y MCP"
 readme = "README.md"
 license = "MIT"
