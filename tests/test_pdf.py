@@ -451,3 +451,25 @@ def test_plazo_de_la_ficha_si_el_texto_no_lo_da(sample_records):
     plazo = pdf.analyze_text("Bases sin plazo.", record)["extraido"]["plazo"]
     assert (plazo["dias"], plazo["tipo"], plazo["confianza"]) == (20, "hábiles", 0.75)
     assert plazo["evidencia"].startswith("Ficha del PAG")
+
+
+@pytest.mark.parametrize(
+    ("texto", "esperado"),
+    [
+        # Casos reales del BOE: nombran un título, pero no es el que se exige.
+        ("Bilbao, 26 de noviembre de 2026.–La Jefa del Servicio de Selección y Formación Profesional.",
+         None),
+        ("Cuerpo de profesores especialistas en Sectores Singulares de Formación Profesional.", None),
+        ("Se publicará en la web de la Consejería de Educación, Formación Profesional y Deportes.",
+         None),
+        ("b) Por cada Título de Formación Profesional relacionado, sin contar con el requerido.", None),
+        ("– Por estar en posesión del título de Máster en Gestión Penitenciaria.\n"
+         "Las personas aspirantes deberán estar en posesión del título de Grado en Derecho.",
+         "Las personas aspirantes deberán estar en posesión del título de Grado en Derecho."),
+        # El rótulo queda en la frase anterior.
+        ("Titulación exigida: Bachiller o Técnico.", "Bachiller o Técnico."),
+    ],
+)
+def test_titulacion_no_confunde_firmas_cuerpos_ni_meritos(texto, esperado):
+    campo = pdf._extract_titulacion(pdf._sentences(texto))
+    assert (campo["valor"] if campo else None) == esperado
