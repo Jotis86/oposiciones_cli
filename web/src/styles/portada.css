@@ -1,4 +1,4 @@
-/* Portada: todo alineado a la izquierda de .wrap, tinta negra y el naranja como único acento. */
+/* Portada: todo alineado a la izquierda de .wrap, tinta negra y el melocotón como único acento. */
 .p-hero { padding-top: 32px; }
 .p-hero h1 {
   font: 700 clamp(42px, 9vw, 72px)/0.98 var(--display); letter-spacing: -0.04em;
@@ -14,7 +14,7 @@
 .boton:hover { background: var(--naranja); color: #111; }
 .p-accion p { margin: 8px 0 0; font-size: 14px; color: var(--muted); text-align: center; }
 
-/* Lámina: la ilustración a tinta sobre un naranja muy suave, con las cifras al pie. */
+/* Lámina: la ilustración a tinta sobre melocotón, con las cifras al pie. */
 .lamina { margin-top: 40px; border: 1.5px solid var(--ink); border-radius: 18px; overflow: hidden; }
 .dibujo { background: var(--lamina); padding: 24px 24px 12px; }
 .dibujo .escena { max-width: none; }
@@ -59,8 +59,8 @@ code.s { font: 13.5px var(--mono); background: var(--surface-2); padding: 2px 6p
 .barra .quien { display: inline-flex; align-items: center; gap: 10px; }
 .barra b { font: 700 16px var(--display); }
 .estado { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
-.estado i { width: 8px; height: 8px; border-radius: 50%; background: var(--naranja); animation: late 2s ease-in-out infinite; }
-@keyframes late { 50% { box-shadow: 0 0 0 5px rgb(255 90 0 / 0.18); } }
+.estado i { width: 10px; height: 10px; border-radius: 50%; background: var(--naranja); border: 1.5px solid var(--filo); animation: late 2s ease-in-out infinite; }
+@keyframes late { 50% { box-shadow: 0 0 0 5px rgb(255 217 194 / 0.6); } }
 
 /* Avatar neutro: carita con gafas, como el opositor. */
 .avatar { width: 28px; height: 28px; flex: none; display: block; }
@@ -81,7 +81,7 @@ code.s { font: 13.5px var(--mono); background: var(--surface-2); padding: 2px 6p
 
 /* «Pensando»: punto que palpita y un verbo de opositor que va cambiando. */
 .pensando { display: flex; align-items: center; gap: 10px; color: var(--accent-ink); font: 600 15px var(--font); }
-.pensando i { width: 10px; height: 10px; border-radius: 50%; background: var(--naranja); animation: palpita 1s ease-in-out infinite; flex: none; }
+.pensando i { width: 10px; height: 10px; border-radius: 50%; background: var(--naranja); border: 1.5px solid var(--filo); animation: palpita 1s ease-in-out infinite; flex: none; }
 @keyframes palpita { 0%, 100% { transform: scale(0.7); opacity: 0.5; } 50% { transform: scale(1.1); opacity: 1; } }
 .pensando span { display: inline-block; }
 .pensando span.entra { animation: roll 0.4s var(--ease); }
@@ -95,7 +95,7 @@ code.s { font: 13.5px var(--mono); background: var(--surface-2); padding: 2px 6p
 .herramienta .txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .herramienta code { font: 13px var(--mono); background: none; padding: 0; color: var(--ink); }
 .herramienta .params { display: block; padding: 8px 12px 10px; border-top: 1px dashed var(--line); color: var(--muted); white-space: normal; overflow-wrap: anywhere; }
-.herramienta .gira { width: 12px; height: 12px; border: 2px solid var(--line); border-top-color: var(--naranja); border-radius: 50%; animation: gira 0.7s linear infinite; flex: none; }
+.herramienta .gira { width: 12px; height: 12px; border: 2px solid var(--line); border-top-color: var(--ink); border-radius: 50%; animation: gira 0.7s linear infinite; flex: none; }
 .herramienta .hecho { color: var(--accent-ink); font-weight: 700; flex: none; }
 @keyframes gira { to { transform: rotate(360deg); } }
 
@@ -108,7 +108,7 @@ code.s { font: 13.5px var(--mono); background: var(--surface-2); padding: 2px 6p
 .msg-ia .dia { font: 700 15px/1.35 var(--display); color: var(--accent-ink); }
 .msg-ia .dia small { display: block; font: 500 11px var(--font); color: var(--muted); }
 .msg-ia li a { font-weight: 600; }
-.msg-ia li a:hover { text-decoration: underline; text-decoration-color: var(--naranja); text-underline-offset: 3px; }
+.msg-ia li a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .msg-ia li div small { display: block; color: var(--muted); font-size: 14px; }
 .msg-ia .nota { font-size: 13px; color: var(--muted); animation: sube 0.35s var(--ease); }
 
@@ -118,8 +118,7 @@ code.s { font: 13.5px var(--mono); background: var(--surface-2); padding: 2px 6p
 .msg-ia dl.ficha dt { color: var(--muted); font-size: 14px; }
 .msg-ia dl.ficha dd { margin: 0; font-weight: 600; }
 .msg-ia .enlaces { display: flex; flex-wrap: wrap; gap: 6px 20px; animation: sube 0.35s var(--ease); }
-.msg-ia .enlaces a { font-weight: 600; color: var(--accent-ink); }
-.msg-ia .enlaces a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.msg-ia .enlaces a { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 
 /* Respuesta con cifras (proximos_cierres, resumen_convocatorias): barras que crecen. */
 .msg-ia ul.barras { list-style: none; margin: 6px 0 0; padding: 0; }
@@ -131,7 +130,7 @@ code.s { font: 13.5px var(--mono); background: var(--surface-2); padding: 2px 6p
 .msg-ia ul.barras.cortas li { grid-template-columns: 64px 1fr 36px; }
 .msg-ia ul.barras .etq { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .msg-ia ul.barras .pista { height: 10px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
-.msg-ia ul.barras .relleno { display: block; height: 100%; border-radius: 999px; background: var(--naranja); transform-origin: left; animation: crece 0.7s var(--ease); }
+.msg-ia ul.barras .relleno { display: block; height: 100%; border-radius: 999px; background: var(--naranja); border: 1.5px solid var(--filo); transform-origin: left; animation: crece 0.7s var(--ease); }
 @keyframes crece { from { transform: scaleX(0); } }
 .msg-ia ul.barras b { text-align: right; font: 700 15px var(--display); }
 .msg-ia ul.barras small { grid-column: 2 / -1; color: var(--muted); font-size: 13px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -144,8 +143,8 @@ code.s { font: 13.5px var(--mono); background: var(--surface-2); padding: 2px 6p
 .placeholder { color: var(--muted); }
 /* «Modo empollón»: un interruptor siempre encendido, en broma. */
 .modo { display: inline-flex; align-items: center; gap: 6px; flex: none; font-size: 12.5px; font-weight: 600; color: var(--muted); white-space: nowrap; }
-.modo i { position: relative; width: 26px; height: 15px; border-radius: 999px; background: var(--naranja); }
-.modo i::after { content: ""; position: absolute; top: 2px; right: 2px; width: 11px; height: 11px; border-radius: 50%; background: #fff; }
+.modo i { position: relative; width: 26px; height: 15px; border-radius: 999px; background: var(--naranja); border: 1.5px solid var(--filo); }
+.modo i::after { content: ""; position: absolute; top: 1.5px; right: 1.5px; width: 9px; height: 9px; border-radius: 50%; background: #111; }
 .modo .corto { display: none; }
 .enviar {
   width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; flex: none;
