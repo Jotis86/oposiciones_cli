@@ -1,7 +1,7 @@
 // Portada: cifras, fechas de la ilustración y conversaciones de ejemplo (con el código del MCP).
 import { describe, expect, it } from "vitest";
 import type { Datos } from "../src/lib/mcp/consultas";
-import { cifras, conversaciones, proximasFechas, sumarDias } from "../src/lib/portada";
+import { cifras, conversacionSeguimiento, conversaciones, novedadCorta, proximasFechas, sumarDias, tituloCorto } from "../src/lib/portada";
 import { HOY, conv, meta } from "./datos-prueba";
 
 const datos: Datos = {
@@ -48,8 +48,30 @@ describe("portada", () => {
     expect(sumarDias("2026-12-28", 6)).toBe("2027-01-03");
   });
 
-  it("monta cuatro preguntas de opositor, con datos reales", () => {
-    const cs = conversaciones(conProvincias, HOY);
+  it("bachillerato: dos puestos distintos que encajan y cuántas son dudosas", () => {
+    const libre = { via: "libre", grupo_codigo: "C2", grupo: "C2", cierre: "2026-12-28" } as const;
+    const conEstudios = {
+      ...conProvincias,
+      convocatorias: [
+        ...conProvincias.convocatorias,
+        conv({ ...libre, referencia: "E1", titulo: "Auxiliar administrativo/a" }),
+        conv({ ...libre, referencia: "E2", titulo: "Conductor/a" }),
+        conv({ ...libre, referencia: "E3", titulo: "Auxiliar de biblioteca" }),
+        // Varios grupos: sus plazas no son todas para bachillerato.
+        conv({ ...libre, referencia: "E4", titulo: "Cuerpos generales", grupo_codigo: null, grupos: ["A2", "C1"], plazas: 900 }),
+      ],
+    };
+    const [, , est, cierres] = conversaciones(conEstudios, HOY);
+    expect(est.referencias).toEqual(["E2", "E3"]);
+    expect(est.corto).toBe("Tengo bachillerato");
+    expect(est.llamadas[0]).toMatchObject({ herramienta: "a_que_me_puedo_presentar", parametros: 'estudios: "bachillerato"' });
+    expect(est.cuerpo.tipo === "lista" && est.cuerpo.filas).toHaveLength(2);
+    expect(new Set(est.referencias).size).toBe(2);
+    expect(cierres.cuerpo.tipo).toBe("barras");
+  });
+
+  it("si no hay ejemplo de estudios, sale lo abierto en una provincia", () => {
+    const cs = conversaciones({ ...conProvincias, meta: { ...meta, estudios: undefined } as never }, HOY);
     expect(cs.map((c) => c.corto)).toEqual(["Administrativo en Andalucía", "Policía local", "Abiertas en Barcelona", "Cierres en Alicante"]);
     const [adm, ficha, prov, cierres] = cs;
 
@@ -107,5 +129,57 @@ describe("portada", () => {
       convocatorias: [...sinPolicia.convocatorias, conv({ referencia: "AX", titulo: "Auxiliar Administrativo/a", cierre: "2026-12-23", analisis: { tasa: null, titulacion: null, temario: null, avisos: ["las bases están en el «BOP de Sevilla»"] } } as never)],
     };
     expect(conversaciones(conAux, HOY).map((c) => c.corto)).toContain("Auxiliar administrativo");
+  });
+});
+
+describe("tituloCorto", () => {
+  it("deja igual un título corto de un solo puesto", () => {
+    expect(tituloCorto("Agente de Policía Local")).toBe("Agente de Policía Local");
+  });
+  it("si junta varios, enseña el puesto buscado y avisa de que hay más", () => {
+    expect(tituloCorto("Arquitecto/a; Administrativo/a de Tesorería; Conserje", "administrativo")).toBe("Administrativo/a de Tesorería y otros puestos");
+    expect(tituloCorto("Arquitecto/a; Conserje")).toBe("Arquitecto/a y otros puestos");
+  });
+  it("corta por palabras los que son muy largos", () => {
+    const t = tituloCorto("Técnico/a de gestión de subvenciones europeas y de programas de desarrollo local");
+    expect(t.endsWith("…")).toBe(true);
+    expect(t.length).toBeLessThanOrEqual(65);
+  });
+});
+
+describe("conversacionSeguimiento", () => {
+  const seguibles = [{ referencia: "BOE-A-2026-500", titulo: "Proceso selectivo por el sistema general de acceso libre, en el Cuerpo de Ayudantes de Instituciones Penitenciarias", organismo: "Ministerio del Interior", fecha: "2026-06-18" }];
+  const doc = (id: string, fecha: string, posteriores: [string, string, string][] = []) =>
+    `<documento><metadatos><identificador>${id}</identificador><titulo>T</titulo><fecha_publicacion>${fecha}</fecha_publicacion><seccion>2</seccion></metadatos><analisis><referencias><posteriores>${posteriores
+      .map(([r, p, t]) => `<posterior referencia="${r}" orden=""><palabra codigo="1">${p}</palabra><texto>${t}</texto></posterior>`)
+      .join("")}</posteriores></referencias></analisis><texto><p>Texto.</p></texto></documento>`;
+  const lector = (fecha: string) => async (id: string) =>
+    id === "BOE-A-2026-500"
+      ? doc(id, "20260618", [
+          ["BOE-A-2026-900", "SE PUBLICA", "la relación de personas aprobadas en la fase de oposición"],
+          ["BOE-A-2026-700", "SE APRUEBA", "la relación provisional de personas admitidas y se anuncia fecha, hora y lugar del primer ejercicio"],
+        ])
+      : doc(id, id.endsWith("900") ? fecha : "20260813");
+
+  it("enseña lo último del BOE, con enlace a cada anuncio, y ocupa el cuarto sitio", async () => {
+    const c = await conversacionSeguimiento({ ...datos, seguibles }, HOY, lector("20261218"));
+    expect(c?.pregunta).toBe("¿Cómo va la oposición de Ayudantes de Prisiones?");
+    expect(c?.cuerpo.tipo === "lista" && c.cuerpo.filas.map((f) => [f.dia, f.titulo])).toEqual([
+      ["18 dic", "Aprobados de la fase de oposición"],
+      ["13 ago", "Lista provisional de admitidos y fecha del examen"],
+    ]);
+    expect(c?.cuerpo.tipo === "lista" && c.cuerpo.filas[0].ruta).toBe("https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-900");
+    expect(conversaciones(conProvincias, HOY, c).at(-1)).toBe(c);
+  });
+
+  it("sin novedades recientes, sin convocatoria o con el BOE caído, no hay ejemplo", async () => {
+    expect(await conversacionSeguimiento({ ...datos, seguibles }, "2027-09-01", lector("20261218"))).toBeNull();
+    expect(await conversacionSeguimiento(datos, HOY, lector("20261218"))).toBeNull();
+    expect(await conversacionSeguimiento({ ...datos, seguibles }, HOY, async () => { throw new Error("sin respuesta"); })).toBeNull();
+  });
+
+  it("no resume lo que no reconoce", () => {
+    expect(novedadCorta("los nombramientos, por Resolución de 7 de julio")).toBe("Nombramientos");
+    expect(novedadCorta("errores en la Resolución")).toBeNull();
   });
 });

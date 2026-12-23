@@ -13,7 +13,7 @@ const max = c.cuerpo.tipo === "barras" ? Math.max(...c.cuerpo.barras.map((b) => 
 ---
 
 {
-  c.llamadas.map((l) => (
+  c.llamadas.slice(-1).map((l) => (
     <details class="herramienta">
       <summary><span class="hecho">✓</span><span class="txt">OpositAI › <code>{l.herramienta}</code> · {l.resultado}</span></summary>
       <code class="params">{l.parametros}</code>
@@ -27,12 +27,13 @@ const max = c.cuerpo.tipo === "barras" ? Math.max(...c.cuerpo.barras.map((b) => 
       {c.cuerpo.filas.map((f) => (
         <li>
           <span class="dia">{f.dia}{f.estimado && <small>aprox.</small>}</span>
-          <div><a href={url(f.ruta)}>{f.titulo}</a><small>{f.detalle}</small></div>
+          <div><a href={f.ruta.startsWith("https://") ? f.ruta : url(f.ruta)} rel="noopener" target="_blank">{f.titulo}</a>{f.detalle && <small>{f.detalle}</small>}</div>
         </li>
       ))}
     </ol>
   )
 }
+{c.cuerpo.tipo === "lista" && c.cuerpo.nota && <p class="nota">{c.cuerpo.nota}</p>}
 {
   c.cuerpo.tipo === "ficha" && (
     <>
@@ -43,7 +44,7 @@ const max = c.cuerpo.tipo === "barras" ? Math.max(...c.cuerpo.barras.map((b) => 
       </dl>
       <p class="enlaces">
         {c.cuerpo.enlaces.map((e) => (
-          <a href={e.externo ? e.href : url(e.href)} rel={e.externo ? "noopener" : undefined}>{e.texto}{e.externo ? " ↗" : " →"}</a>
+          <a href={e.externo ? e.href : url(e.href)} rel="noopener" target="_blank">{e.texto}{e.externo ? " ↗" : " →"}</a>
         ))}
       </p>
     </>

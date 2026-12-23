@@ -1,4 +1,4 @@
-// Comportamiento de la portada en el navegador: nombre del asistente que va cambiando, cifras
+// Comportamiento de la portada en el navegador: cifras
 // que cuentan, copiar la dirección del MCP y la demo de conversación. Los textos de las
 // convocatorias se insertan siempre con textContent (nunca como HTML).
 import type { Conversacion, Fila, Llamada } from "./portada";
@@ -11,20 +11,6 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, clase?: string, texto
   if (clase) e.className = clase;
   if (texto != null) e.textContent = texto;
   return e;
-}
-
-// Nombre del asistente que va cambiando en el subtítulo.
-const rota = document.getElementById("rota");
-if (rota && !quieto) {
-  const nombres: string[] = JSON.parse(rota.dataset.nombres || "[]");
-  let i = 0;
-  setInterval(() => {
-    i = (i + 1) % nombres.length;
-    rota.textContent = nombres[i];
-    rota.classList.remove("entra");
-    void rota.offsetWidth;
-    rota.classList.add("entra");
-  }, 2200);
 }
 
 // Cifras que cuentan hasta su valor.
@@ -88,6 +74,11 @@ if (datosDemo && hilo && escribe && enviar && temas && nombre && plantillaAvatar
     asistentes: string[];
     base: string;
   };
+  // Los enlaces del chat abren otra pestaña, también los de las fichas: así no se pierde la demo.
+  const nuevaPestana = (a: HTMLAnchorElement) => {
+    a.target = "_blank";
+    a.rel = "noopener";
+  };
   const enlace = (ruta: string) => base.replace(/\/?$/, "/") + ruta;
   const avatar = () => {
     const a = el("span", "avatar");
@@ -109,8 +100,11 @@ if (datosDemo && hilo && escribe && enviar && temas && nombre && plantillaAvatar
     if (f.estimado) dia.append(el("small", undefined, "aprox."));
     const cuerpo = el("div");
     const a = el("a", undefined, f.titulo);
-    a.href = enlace(f.ruta);
-    cuerpo.append(a, el("small", undefined, f.detalle));
+    const externo = f.ruta.startsWith("https://");
+    a.href = externo ? f.ruta : enlace(f.ruta);
+    nuevaPestana(a);
+    cuerpo.append(a);
+    if (f.detalle) cuerpo.append(el("small", undefined, f.detalle));
     li.append(dia, cuerpo);
     return li;
   };
@@ -131,7 +125,7 @@ if (datosDemo && hilo && escribe && enviar && temas && nombre && plantillaAvatar
   const piezas = (c: Conversacion): { caja: HTMLElement; filas: HTMLElement[]; despues: HTMLElement[] } => {
     const cu = c.cuerpo;
     if (cu.tipo === "lista") {
-      return { caja: el("ol"), filas: cu.filas.map(fila), despues: [] };
+      return { caja: el("ol"), filas: cu.filas.map(fila), despues: cu.nota ? [el("p", "nota", cu.nota)] : [] };
     }
     if (cu.tipo === "ficha") {
       const dl = el("dl", "ficha");
@@ -139,7 +133,7 @@ if (datosDemo && hilo && escribe && enviar && temas && nombre && plantillaAvatar
       for (const e of cu.enlaces) {
         const a = el("a", undefined, e.texto + (e.externo ? " ↗" : " →"));
         a.href = e.externo ? e.href : enlace(e.href);
-        if (e.externo) a.rel = "noopener";
+        nuevaPestana(a);
         p.append(a);
       }
       const filas = cu.datos.map((d) => {
@@ -176,7 +170,7 @@ if (datosDemo && hilo && escribe && enviar && temas && nombre && plantillaAvatar
     const { ia, cuerpo } = turnoIa();
     const { caja, filas, despues } = piezas(c);
     caja.append(...filas);
-    cuerpo.append(...c.llamadas.map((l) => herramienta(l, true)), intro(c), caja, ...despues);
+    cuerpo.append(...c.llamadas.slice(-1).map((l) => herramienta(l, true)), intro(c), caja, ...despues);
     hilo.replaceChildren(el("div", "msg-tu", c.pregunta), ia);
   };
 
@@ -277,13 +271,17 @@ if (datosDemo && hilo && escribe && enviar && temas && nombre && plantillaAvatar
     await esperar(1300);
     if (!vivo()) return parar();
 
-    // Llamadas a las herramientas del MCP, una tras otra (sigue «pensando» mientras tanto).
+    // Llamadas a las herramientas del MCP, una tras otra (sigue «pensando» mientras tanto). Cada una
+    // ocupa el sitio de la anterior: queda a la vista la última y la caja no necesita más alto.
+    let previa: HTMLElement | null = null;
     for (const l of c.llamadas) {
       const h = herramienta(l, false);
-      cuerpo.insertBefore(h, pensando);
+      if (previa) previa.replaceWith(h);
+      else cuerpo.insertBefore(h, pensando);
       await esperar(1400);
       if (!vivo()) return parar();
-      h.replaceWith(herramienta(l, true));
+      previa = herramienta(l, true);
+      h.replaceWith(previa);
       await esperar(450);
       if (!vivo()) return parar();
     }
@@ -328,6 +326,8 @@ if (datosDemo && hilo && escribe && enviar && temas && nombre && plantillaAvatar
   );
 
   ajustar();
+  // Si la letra llega después, los altos se midieron con otra: se vuelve a medir.
+  document.fonts?.ready.then(ajustar);
   let anchoPrevio = innerWidth;
   addEventListener("resize", () => {
     if (innerWidth !== anchoPrevio) {

@@ -42,16 +42,16 @@ const n = conPag() ? "n" : "";
     <section class="block">
       <h2>2. Origen de los datos y condiciones de reutilización</h2>
       <p>
-        <a href={boe.url} rel="noopener" style="text-decoration:underline">{boe.cita}</a>. Los datos
+        <a href={boe.url} rel="noopener" target="_blank" style="text-decoration:underline">{boe.cita}</a>. Los datos
         procedentes del Boletín Oficial del Estado se reutilizan conforme a las{" "}
-        <a href={boe.condiciones} rel="noopener" style="text-decoration:underline">condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado</a>{" "}
+        <a href={boe.condiciones} rel="noopener" target="_blank" style="text-decoration:underline">condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado</a>{" "}
         (licencia tipo aprobada por Resolución de 27 de junio de 2024).
       </p>
       {
         pag && (
           <p>
             {pag.cita}. Se cita su origen conforme a su{" "}
-            <a href={pag.condiciones} rel="noopener" style="text-decoration:underline">aviso legal</a>.
+            <a href={pag.condiciones} rel="noopener" target="_blank" style="text-decoration:underline">aviso legal</a>.
           </p>
         )
       }
@@ -135,6 +135,6 @@ const n = conPag() ? "n" : "";
       </p>
     </section>
 
-    <p class="muted small">Cómo se obtienen y calculan los datos: <a href={REPO} rel="noopener" style="text-decoration:underline">código y documentación en GitHub</a>.</p>
+    <p class="muted small">Cómo se obtienen y calculan los datos: <a href={REPO} rel="noopener" target="_blank" style="text-decoration:underline">código y documentación en GitHub</a>.</p>
   </div>
 </Base>
