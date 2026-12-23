@@ -51,6 +51,8 @@ cambiar comportamiento.
   se añade a `web/tests/preguntas.test.ts`.
 - `web/src/lib/mcp/estudios.ts`: `a_que_me_puedo_presentar`. Las reglas de cada nivel salen de
   `niveles.para_web()`; si las cambias, ejecuta `./scripts/lugares-web.sh`.
+- `web/src/lib/mcp/texto.ts`: `leer_convocatoria`. Pide el anuncio al BOE en el momento; ese texto no se
+  guarda en `web/data` ni en las páginas. Separa apartados y busca, pero no deduce requisitos (eso, en Python).
 - `.github/workflows/web.yml`: actualización diaria y despliegue en Vercel; no publica si los datos
   no son de hoy o vienen casi vacíos.
 - `tests/fixtures/`: XML/JSON recortados. Los tests live son opt-in con `OPOSICIONES_LIVE=1`.

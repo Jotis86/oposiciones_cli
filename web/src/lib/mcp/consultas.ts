@@ -65,7 +65,7 @@ function grupoDe(c: Convocatoria) {
   return null;
 }
 
-function plazo(c: Convocatoria, ctx: Contexto) {
+export function plazo(c: Convocatoria, ctx: Contexto) {
   if (!c.cierre) return null;
   const dias = diasEntre(ctx.hoy, c.cierre);
   const antes = c.cierre_estimado ? margen(c.cierre) : c.cierre;

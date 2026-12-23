@@ -114,18 +114,18 @@ describe("consultas", () => {
 
 describe("protocolo MCP", () => {
   const conectar = async () => {
-    const fetchLocal = (input: string | URL | Request, init?: RequestInit) => manejar(new Request(input, init), datos);
+    const fetchLocal = (input: string | URL | Request, init?: RequestInit) => manejar(new Request(input, init), datos, "/", async () => { throw new Error("sin red"); });
     const cliente = new Client({ name: "test", version: "1.0.0" });
     await cliente.connect(new StreamableHTTPClientTransport(new URL("https://ejemplo.test/mcp"), { fetch: fetchLocal as typeof fetch }));
     return cliente;
   };
 
-  it("se presenta, anuncia instrucciones y 5 herramientas de solo lectura", async () => {
+  it("se presenta, anuncia instrucciones y 6 herramientas de solo lectura", async () => {
     const cliente = await conectar();
     expect(cliente.getServerVersion()?.name).toBe("opositai");
     expect(cliente.getInstructions()).toContain("Boletín Oficial del Estado");
     const { tools } = await cliente.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual(["a_que_me_puedo_presentar", "buscar_convocatorias", "proximos_cierres", "resumen_convocatorias", "ver_convocatoria"]);
+    expect(tools.map((t) => t.name).sort()).toEqual(["a_que_me_puedo_presentar", "buscar_convocatorias", "leer_convocatoria", "proximos_cierres", "resumen_convocatorias", "ver_convocatoria"]);
     for (const t of tools) expect(t.annotations?.readOnlyHint).toBe(true);
     await cliente.close();
   });
@@ -145,6 +145,14 @@ describe("protocolo MCP", () => {
     const r = await cliente.callTool({ name: "a_que_me_puedo_presentar", arguments: { estudios: "bachillerato" } });
     expect((r.structuredContent as { encajan: { total: number } }).encajan).toBeDefined();
     expect((await cliente.callTool({ name: "a_que_me_puedo_presentar", arguments: { estudios: "carnet" } })).isError).toBe(true);
+    await cliente.close();
+  });
+
+  it("si el BOE no responde, leer_convocatoria lo dice sin romperse", async () => {
+    const cliente = await conectar();
+    const r = await cliente.callTool({ name: "leer_convocatoria", arguments: { referencia: "BOE-A-2026-1" } });
+    expect(r.isError).toBe(true);
+    expect((r.content as { text: string }[])[0].text).toContain("no se puede leer");
     await cliente.close();
   });
 

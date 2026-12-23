@@ -59,6 +59,7 @@ la función al construir, así que van siempre a la par.
 | `buscar_convocatorias` | Busca por texto, lugar (comunidad, provincia o municipio), grupo, turno, administración, fecha de cierre o de publicación, plazo reabierto o plazas mínimas |
 | `a_que_me_puedo_presentar` | Según los estudios (y si ya es funcionario), separa las que encajan por nivel de las dudosas, agrupadas por motivo; admite lugar, puesto y carrera |
 | `ver_convocatoria` | Detalle de una convocatoria por su referencia del BOE: plazos, plazas por turno, tasa, temario y dónde están las bases |
+| `leer_convocatoria` | Lee el anuncio en el BOE cuando se pide y devuelve un apartado (requisitos, examen, temario…) o los párrafos que mencionan algo |
 | `proximos_cierres` | Lo que cierra en los próximos días, agrupado por fecha; admite lugar, grupo y turno |
 | `resumen_convocatorias` | Convocatorias y plazas (total, turno libre y promoción interna) por comunidad, provincia, grupo o administración |
 
@@ -72,6 +73,11 @@ cualquier carrera; si no, es dudosa. Con `carrera` salen
 primero las que la nombran, sin descartar ninguna. `no_encajan` cuenta las descartadas, `motivo` lista todas las
 dudosas de un motivo y `pagina` recorre la lista. Las reglas (qué grupos permite cada título) están en
 `niveles.py` y llegan en `meta.json` (`estudios`): aquí no se repiten.
+
+`leer_convocatoria` es la única que sale a la red: pide al BOE el XML de un anuncio que ya está en los
+datos (nunca una dirección de fuera), con un User-Agent identificable, y lo guarda solo en la memoria de la función. El
+texto no se exporta ni se publica. `src/lib/mcp/texto.ts` lo separa por los títulos del propio BOE y busca palabras;
+no interpreta requisitos. Si algo no aparece, responde que el anuncio no lo menciona y dónde están las bases.
 
 Los filtros no esconden lo que no se sabe:
 
