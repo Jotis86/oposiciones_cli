@@ -208,6 +208,7 @@ export async function leerConvocatoria(datos: Datos, f: FiltrosTexto, ctx: Conte
   const paginas = paginar(lista);
   const pagina = Math.min(Math.max(f.pagina ?? 1, 1), paginas.length);
   const basesEn = c.analisis?.avisos.find((t) => /bases/.test(t) && /est[aá]n en/.test(t)) ?? null;
+  const hayApartado = !f.apartado || seleccionar(todos, { apartado: f.apartado }).apartados.length > 0;
   const largo = lista.reduce((t, a) => t + a.parrafos.join("").length, 0);
   const pedido = [f.apartado && `«${f.apartado}»`, f.tema && `«${f.tema}»`, f.buscar && `«${f.buscar}»`].filter(Boolean).join(" con ");
   return {
@@ -223,13 +224,15 @@ export async function leerConvocatoria(datos: Datos, f: FiltrosTexto, ctx: Conte
         : largo < REMITE
           ? "El apartado es muy breve y puede remitir a un anexo: búscalo en «indice» y pídelo con «apartado»."
           : undefined
-      : `El anuncio del BOE no menciona ${pedido || "nada más"}. Eso no significa que no se pida: ${basesEn ? "hay que mirarlo en las bases." : "puede estar en las bases o en otra norma que cite el anuncio."}`,
+      : !hayApartado
+        ? `El anuncio no tiene ningún apartado que se llame «${f.apartado}». Elige uno de «indice», o usa «tema» o «buscar». No digas que el anuncio no trata de ello.`
+        : `El anuncio del BOE no menciona ${pedido || "nada más"}. Eso no significa que no se pida: ${basesEn ? "hay que mirarlo en las bases." : "puede estar en las bases o en otra norma que cite el anuncio."}`,
     donde_estan_las_bases: basesEn,
     pagina,
     paginas: paginas.length,
     texto: paginas[pagina - 1],
     // Para pedir otra cosa: qué apartados tiene el anuncio.
-    indice: pagina === 1 ? [...new Set(todos.map((a) => a.dentro_de ?? a.titulo))].slice(0, 60) : undefined,
+    indice: pagina === 1 || !hayApartado ? [...new Set(todos.map((a) => a.dentro_de ?? a.titulo))].slice(0, 60) : undefined,
     plazo: plazo(c, ctx),
     aviso_boe: c.observaciones ?? undefined,
     url_oficial: c.enlaces?.info ?? c.enlaces?.pdf ?? null,

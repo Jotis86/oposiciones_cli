@@ -2,7 +2,7 @@
 // los datos y «hoy», devuelven objetos listos para serializar. Sin red ni estado.
 import type { Convocatoria, Meta } from "../datos";
 import { GRUPOS, ambito, comunidad, diasEntre, frase, lugar, margen, provincia } from "../formato";
-import { consultaLugar, consultaTexto } from "./busqueda";
+import { consultaLugar, consultaTexto, type ConsultaLugar } from "./busqueda";
 
 export interface Datos {
   meta: Meta;
@@ -244,6 +244,14 @@ function filtrarTurno(lista: Convocatoria[], turno: Turno | undefined) {
 
 export const esEstatal = (c: Convocatoria) => c.ambito === "NACIONAL" && !c.provincia && !c.comunidad;
 
+/** Un lugar que no es comunidad ni provincia y que ningún organismo de los datos nombra: puede estar
+ *  mal escrito o no tener convocatorias. Sin avisar, «0» parecería que no hay nada en la zona. */
+export function avisoLugar(datos: Datos, sitio: ConsultaLugar): string | undefined {
+  const raros = sitio.municipios.filter((m) => !datos.convocatorias.some(m.coincide)).map((m) => `«${m.nombre}»`);
+  if (!raros.length) return undefined;
+  return `No se reconoce ${raros.join(" ni ")} como comunidad o provincia, y ningún organismo con convocatorias abiertas se llama así. Puede estar mal escrito o ser un municipio sin convocatorias ahora: díselo al usuario, no digas que no hay nada en la zona, y repite con la provincia.`;
+}
+
 /** Al filtrar por lugar, las estatales (sin lugar en el anuncio) no salen: se cuentan y se avisa. */
 export function avisoEstatales(n: number, lugar: string | undefined, incluidas = false) {
   if (!lugar || !n) return undefined;
@@ -313,6 +321,7 @@ export function buscar(datos: Datos, f: FiltrosBusqueda, ctx: Contexto) {
     total: lista.length,
     devueltas: Math.min(limite, lista.length),
     lugar_entendido: sitio.entendido ?? undefined,
+    aviso_lugar: avisoLugar(datos, sitio),
     tambien_buscado: texto.tambien.length ? texto.tambien : undefined,
     sin_grupo: filtro.sin_grupo,
     turno_sin_dato,
@@ -402,6 +411,7 @@ export function proximosCierres(
     hasta: limite,
     total: todas.length,
     lugar_entendido: sitio.entendido ?? undefined,
+    aviso_lugar: avisoLugar(datos, sitio),
     sin_grupo,
     turno_sin_dato,
     estatales: avisoEstatales(estatales, f.lugar, f.incluir_estatales),
