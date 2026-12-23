@@ -1,7 +1,7 @@
 /* Portada: todo alineado a la izquierda de .wrap, tinta negra y el melocotón como único acento. */
 .p-hero { padding-top: 32px; }
 .p-hero h1 {
-  font: 700 clamp(42px, 9vw, 72px)/0.98 var(--display); letter-spacing: -0.04em;
+  font: 700 min(8.6vw, 68px)/0.98 var(--display); letter-spacing: -0.04em;
   margin: 0; text-wrap: balance;
 }
 .p-entrada { display: grid; grid-template-columns: minmax(0, 1fr) 232px; gap: 32px; align-items: start; margin-top: 24px; }
@@ -164,6 +164,7 @@ code.s { font: 13.5px var(--mono); background: var(--surface-2); padding: 2px 6p
 
 @media (max-width: 600px) {
   .p-hero { padding-top: 16px; }
+  .p-hero h1 { font-size: min(46px, 13vw); }
   .p-entrada { grid-template-columns: 1fr; gap: 20px; }
   .resumen { font-size: 16px; }
   .lamina { margin-top: 32px; }
