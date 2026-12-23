@@ -34,6 +34,14 @@ const EQUIVALENTES: string[][] = [
   ["socorrista", "salvamento"],
   ["electricista", "electricidad"],
   ["tcae", "auxiliar enfermeria", "cuidados auxiliares enfermeria"],
+  ["funcionario prisiones", "funcionaria prisiones", "prisiones", "instituciones penitenciarias"],
+  ["aparejador", "aparejadora", "arquitecto tecnico"],
+  ["secretario interventor", "secretaria interventora", "interventor", "interventora", "habilitacion nacional"],
+  ["bibliotecario", "bibliotecaria", "biblioteca"],
+  ["archivero", "archivera", "archivo"],
+  ["bedel", "conserje", "ordenanza"],
+  ["chofer", "conductor"],
+  ["enterrador", "enterradora", "sepulturero"],
 ];
 
 /** ¿Empieza alguna palabra del texto por esta raíz? Las siglas y palabras muy cortas, enteras. */

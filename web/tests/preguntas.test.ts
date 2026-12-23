@@ -165,6 +165,29 @@ describe("respuestas", () => {
   });
 });
 
+describe("nombres de la calle que no salen en el anuncio", () => {
+  const puestos = [
+    conv({ referencia: "iipp", titulo: "Cuerpo Superior de Técnicos de Instituciones Penitenciarias, especialidad de Juristas y Psicólogos/Psicólogas" }),
+    conv({ referencia: "aparejador", titulo: "Arquitecto/a Técnico/a" }),
+    conv({ referencia: "habilitado", titulo: "Escala de funcionarios de administración local con habilitación de carácter nacional, Subescala de Secretaría-Intervención" }),
+    conv({ referencia: "biblioteca", titulo: "Auxiliar de Biblioteca" }),
+    conv({ referencia: "conserje", titulo: "Ordenanza de Cultura" }),
+    conv({ referencia: "cementerio", titulo: "Fontanero/a, Sepulturero/a y Servicios Múltiples" }),
+    conv({ referencia: "conductor", titulo: "Conductor/a Notificador/a" }),
+  ].map((c) => ({ ...c, descripcion: "", titulacion: null }));
+  it.each([
+    ["funcionario de prisiones", "iipp"], ["psicólogo prisiones", "iipp"], ["aparejadora", "aparejador"],
+    ["interventor", "habilitado"], ["secretario interventor", "habilitado"], ["bibliotecaria", "biblioteca"],
+    ["bedel", "conserje"], ["enterrador", "cementerio"], ["chófer", "conductor"],
+  ])("%s", (texto, esperado) => {
+    expect(buscar({ meta, convocatorias: puestos }, { texto }, ctx).convocatorias.map((c) => c.referencia)).toEqual([esperado]);
+  });
+  it("tres convocatorias de la misma escala no se titulan igual en el listado", () => {
+    const [c] = buscar({ meta, convocatorias: puestos }, { texto: "interventor" }, ctx).convocatorias;
+    expect(c.titulo).toContain("Subescala de Secretaría-Intervención");
+  });
+});
+
 describe("tasa por grupo, servicio, reaperturas y personal laboral", () => {
   const cabo = conv({ referencia: "cabo", titulo: "Cabo", organismo: "Ayuntamiento de Palencia", descripcion: "Una plaza.", servicios: ["Bomberos y extinción de incendios"], plazo_reabierto: true, plazas: 1, plazas_detalle: { convocadas: 1, libres: 0, internas: 1 } });
   const electricidad = conv({ referencia: "elec", titulo: "Oficial/a de Electricidad", laboral: true, grupo_codigo: null, grupo: null });
