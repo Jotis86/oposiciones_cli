@@ -124,7 +124,7 @@ _PUESTOS = (
         r"(?:,? en la Red Sanitaria Militar)?\.?$", re.IGNORECASE
     ),
     re.compile(r".*\bplazas? de (.+?)(?:,? en la Red Sanitaria Militar)?\.?$", re.IGNORECASE),
-    re.compile(r"\bcomo (personal laboral.+?)(?:,|\.?$)", re.IGNORECASE),
+    re.compile(r"\bcomo (personal laboral.+?)(?:,(?!\s+[A-Z]\d\b)|\.?$)", re.IGNORECASE),
 )
 # "personal laboral" a secas no dice el puesto: se busca al principio del texto.
 _PUESTO_EN_TEXTO = re.compile(

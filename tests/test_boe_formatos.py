@@ -371,6 +371,9 @@ def test_nombre_de_la_plaza_con_comas(parrafo, nombre):
          "Escala de funcionarios con habilitación de carácter nacional, Subescala de Secretaría, "
          "categoría de Entrada"),
         ("proceso selectivo para ingreso en el Cuerpo de Astrónomos.", "Cuerpo de Astrónomos"),
+        ("proceso selectivo para ingreso como personal laboral fijo en los grupos profesionales "
+         "M1, E2 y E1, sujetos al IV Convenio.",
+         "Personal laboral fijo en los grupos profesionales M1, E2 y E1"),
     ],
 )
 def test_titulo_con_especialidad_o_con_comas(titulo, esperado):
