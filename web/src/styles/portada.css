@@ -1,28 +1,31 @@
-/* Portada: una sola columna (.wrap), tinta negra y el naranja como único acento. */
-.naranja { color: var(--accent-ink); }
-
-.p-hero { text-align: center; padding-top: 8px; }
+/* Portada: todo alineado a la izquierda de .wrap, tinta negra y el naranja como único acento. */
+.p-hero { padding-top: 32px; }
 .p-hero h1 {
-  font: 700 clamp(38px, 7.4vw, 62px)/1.02 var(--display); letter-spacing: -0.035em;
-  margin: 8px 0 16px; text-wrap: balance;
+  font: 700 clamp(42px, 9vw, 72px)/0.98 var(--display); letter-spacing: -0.04em;
+  margin: 0; text-wrap: balance;
 }
-.sub { font-size: clamp(18px, 2.6vw, 21px); color: var(--muted); margin: 0; }
-.resumen { margin: 20px 0 0; font-size: 16px; line-height: 1.6; color: var(--muted); text-wrap: pretty; }
+.p-entrada { display: grid; grid-template-columns: minmax(0, 1fr) 232px; gap: 32px; align-items: start; margin-top: 24px; }
+.resumen { margin: 0; font-size: 17px; line-height: 1.55; color: var(--muted); text-wrap: pretty; }
 .resumen b { font-weight: 600; color: var(--ink); }
-.resumen b.naranja { color: var(--accent-ink); }
-.rota { display: inline-block; color: var(--ink); font-weight: 600; }
-.rota.entra { animation: roll 0.5s var(--ease); }
-@keyframes roll { 0% { transform: translateY(0.45em); opacity: 0; } }
-
-.cifras {
-  display: grid; grid-template-columns: repeat(3, 1fr); margin: 48px 0 0;
-  border-top: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink);
+.boton {
+  display: grid; place-items: center; height: 52px; border-radius: 14px; background: var(--ink); color: var(--bg);
+  font-weight: 600; transition: background 0.2s, color 0.2s;
 }
-.cifras > div { padding: 20px 0; text-align: center; }
-.cifras > div + div { border-left: 1px solid var(--line); }
-.cifras b { display: block; font: 700 clamp(30px, 5vw, 44px)/1 var(--display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-.cifras span { font-size: 14px; color: var(--muted); }
-.p-fecha { text-align: center; font-size: 13px; color: var(--muted); margin: 12px 0 0; }
+.boton:hover { background: var(--naranja); color: #111; }
+.p-accion p { margin: 8px 0 0; font-size: 14px; color: var(--muted); text-align: center; }
+
+/* Lámina: la ilustración a tinta sobre naranja, igual en claro y en oscuro, con las cifras al pie. */
+.lamina { margin-top: 40px; border: 1.5px solid var(--ink); border-radius: 18px; overflow: hidden; }
+.dibujo { --ink: #111; --bg: #fff; --accent-ink: #c24300; background: var(--naranja); padding: 24px 24px 12px; }
+.dibujo .escena { max-width: none; }
+.dibujo .luz { fill: #fff; --luz: 0.45; }
+.dibujo .tic { stroke: #111; }
+.cifras { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 16px; padding: 16px 24px; border-top: 1.5px solid var(--ink); }
+.cifras > div { display: flex; align-items: baseline; gap: 8px; }
+.cifras b { font: 700 28px/1 var(--display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.cifras span { font-size: 15px; color: var(--muted); }
+.p-fecha { font-size: 13px; color: var(--muted); margin: 12px 0 0; }
+@keyframes roll { 0% { transform: translateY(0.45em); opacity: 0; } }
 
 .portada section { padding-top: 96px; scroll-margin-top: 16px; }
 .portada h2 { font: 700 32px/1.1 var(--display); letter-spacing: -0.025em; margin: 0 0 8px; }
@@ -163,12 +166,19 @@ code.s { font: 13.5px var(--mono); background: var(--surface-2); padding: 2px 6p
 .temas button[aria-selected="true"] { background: var(--naranja); color: #111; }
 
 @media (max-width: 600px) {
-  .sub-a { display: block; }
+  .p-hero { padding-top: 16px; }
+  .p-entrada { grid-template-columns: 1fr; gap: 20px; }
+  .resumen { font-size: 16px; }
+  .lamina { margin-top: 32px; }
+  .dibujo { padding: 16px 12px 8px; }
+  .cifras { padding: 14px 16px; gap: 8px; }
+  .cifras > div { display: block; }
+  .cifras b { display: block; font-size: 24px; margin-bottom: 4px; }
   .modo { display: none !important; }
   .estado .largo { display: none; }
   .portada section { padding-top: 72px; }
   .portada h2 { font-size: 28px; }
-  .cifras span { font-size: 12.5px; }
+  .cifras span { font-size: 13px; }
   .conecta { padding: 16px; box-shadow: 4px 4px 0 var(--naranja); }
   .clientes > div { grid-template-columns: 1fr; gap: 4px; }
   .hilo { padding: 14px 16px; }

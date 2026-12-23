@@ -1,4 +1,4 @@
-// Comportamiento de la portada en el navegador: nombre del asistente que va cambiando, cifras
+// Comportamiento de la portada en el navegador: cifras
 // que cuentan, copiar la dirección del MCP y la demo de conversación. Los textos de las
 // convocatorias se insertan siempre con textContent (nunca como HTML).
 import type { Conversacion, Fila, Llamada } from "./portada";
@@ -11,20 +11,6 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, clase?: string, texto
   if (clase) e.className = clase;
   if (texto != null) e.textContent = texto;
   return e;
-}
-
-// Nombre del asistente que va cambiando en el subtítulo.
-const rota = document.getElementById("rota");
-if (rota && !quieto) {
-  const nombres: string[] = JSON.parse(rota.dataset.nombres || "[]");
-  let i = 0;
-  setInterval(() => {
-    i = (i + 1) % nombres.length;
-    rota.textContent = nombres[i];
-    rota.classList.remove("entra");
-    void rota.offsetWidth;
-    rota.classList.add("entra");
-  }, 2200);
 }
 
 // Cifras que cuentan hasta su valor.

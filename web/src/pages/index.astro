@@ -33,26 +33,28 @@ const AVATAR = `<svg viewBox="0 0 28 28"><circle class="cara" cx="14" cy="14" r=
 >
   <div class="wrap portada">
     <div class="p-hero">
-      <Escena fechas={fechasEscena} />
-      <h1>Que tu IA <span class="naranja">se empolle el BOE</span> por ti</h1>
-      <p class="sub">
-        {/* En pantallas estrechas va en dos líneas fijas: así el nombre que cambia no mueve la página. */}
-        <span class="sub-a">Pregúntale a <span class="rota" id="rota" data-nombres={JSON.stringify(asistentes)}>{asistentes[0]}</span></span>
-        qué oposiciones hay abiertas. <b class="naranja">Gratis.</b>
-      </p>
-      <p class="resumen">
-        <b>OpositAI</b> lee <b class="naranja">cada mañana</b> el Boletín Oficial del Estado y saca las
-        oposiciones con el plazo abierto: puesto, plazas, lugar, fecha de cierre y <b>dónde están las
-        bases</b>. Conéctalo a tu asistente de IA y pregúntale con tus palabras: te responde con
-        el <b>enlace oficial</b>.
-      </p>
-
-      <div class="cifras">
-        <div><b data-n={n.abiertas}>{numero(n.abiertas)}</b><span>abiertas</span></div>
-        <div><b data-n={n.plazas}>{numero(n.plazas)}</b><span>plazas</span></div>
-        <div><b data-n={n.cierranSemana}>{numero(n.cierranSemana)}</b><span>cierran en 7 días</span></div>
+      <h1>Que tu IA se empolle el&nbsp;BOE por&nbsp;ti</h1>
+      <div class="p-entrada">
+        <p class="resumen">
+          <b>OpositAI</b> lee cada mañana el Boletín Oficial del Estado y saca las oposiciones con el
+          plazo abierto: puesto, plazas, lugar, fecha de cierre y <b>dónde están las bases</b>.
+          Pregúntale con tus palabras y te responde con el <b>enlace oficial</b>.
+        </p>
+        <div class="p-accion">
+          <a class="boton" href="#conectar">Añadir a mi asistente</a>
+          <p>Es gratis y no pide cuenta</p>
+        </div>
       </div>
-      <p class="p-fecha">Datos del BOE del {fecha(d.meta.indice_actualizado)} · se actualizan cada mañana</p>
+
+      <div class="lamina">
+        <div class="dibujo"><Escena fechas={fechasEscena} /></div>
+        <div class="cifras">
+          <div><b data-n={n.abiertas}>{numero(n.abiertas)}</b> <span>abiertas</span></div>
+          <div><b data-n={n.plazas}>{numero(n.plazas)}</b> <span>plazas</span></div>
+          <div><b data-n={n.cierranSemana}>{numero(n.cierranSemana)}</b> <span>cierran en 7 días</span></div>
+        </div>
+      </div>
+      <p class="p-fecha">Datos del BOE del {fecha(d.meta.indice_actualizado)}. Se actualizan cada mañana.</p>
     </div>
 
     {
@@ -88,11 +90,11 @@ const AVATAR = `<svg viewBox="0 0 28 28"><circle class="cara" cx="14" cy="14" r=
     }
 
     <section id="conectar">
-      <h2>Conéctalo</h2>
-      <p class="intro">Un minuto, con el asistente que ya usas. Sin cuenta ni claves.</p>
+      <h2>Ponlo en tu asistente</h2>
+      <p class="intro">Copia esta dirección y añádela como conector. No hay que registrarse ni instalar nada.</p>
       <div class="conecta">
         <div class="url"><code id="mcp-url" data-ruta={ruta}>{completa}</code><button type="button" id="copiar">Copiar</button></div>
-        <p>Añádelo como «conector» o «servidor MCP». Funciona con Claude, ChatGPT, Cursor, Claude Code, VS Code y cualquier cliente MCP.</p>
+        <p>En algunos se llama «servidor MCP». Funciona con Claude, ChatGPT, Cursor, Claude Code, VS Code y cualquier cliente MCP.</p>
         <details>
           <summary>Cómo se añade en cada uno</summary>
           <dl class="clientes">
