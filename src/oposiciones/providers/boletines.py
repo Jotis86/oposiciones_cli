@@ -19,7 +19,8 @@ DIRECTORIO = "https://www.boe.es/legislacion/otros_diarios_oficiales.php"
 
 # Direcciones de esa misma página, comprobadas el 23/12/2026 (Cádiz y Girona, las del directorio
 # de administracion.gob.es, porque la del BOE no lleva al boletín). Cuenca no está: la dirección
-# que dan los dos directorios responde 404.
+# que dan los dos directorios responde 404. La de Castellón que dan los directorios pide usuario:
+# esta es la portada pública, con el buscador en el menú.
 _PROVINCIAS = {
     "a coruna": "https://bop.dacoruna.gal/bopportal/",
     "albacete": "https://bop.dipualba.es/",
@@ -31,7 +32,7 @@ _PROVINCIAS = {
     "burgos": "https://bopbur.diputaciondeburgos.es/",
     "caceres": "https://bop.dip-caceres.es/bop/index.html",
     "cadiz": "https://www.bopcadiz.es/",
-    "castellon": "https://bop.dipcas.es/PortalBOP/boletin.do",
+    "castellon": "https://bop.dipcas.es/PortalBOP/informacion/?application.home=",
     "ciudad real": "https://bop.dipucr.es/",
     "cordoba": "https://bop.dipucordoba.es/",
     "girona": "https://www.ddgi.cat/bop/",
