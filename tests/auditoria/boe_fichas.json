@@ -4211,6 +4211,100 @@
     "grupo": "A1"
    },
    "parcial": true
+  },
+  {
+   "boe_id": "BOE-A-2026-26950",
+   "muestra": "ajuste",
+   "verificado": {
+    "ambito": "NACIONAL",
+    "grupo": "C1",
+    "grupos": [
+     "C1"
+    ]
+   },
+   "parcial": true
+  },
+  {
+   "boe_id": "BOE-A-2025-27144",
+   "muestra": "ajuste",
+   "verificado": {
+    "ambito": "NACIONAL",
+    "grupo": "A1",
+    "grupos": [
+     "A1"
+    ]
+   },
+   "parcial": true
+  },
+  {
+   "boe_id": "BOE-A-2025-27055",
+   "muestra": "ajuste",
+   "verificado": {
+    "ambito": "NACIONAL",
+    "grupo": "A2",
+    "grupos": [
+     "A2"
+    ]
+   },
+   "parcial": true
+  },
+  {
+   "boe_id": "BOE-A-2025-27057",
+   "muestra": "ajuste",
+   "verificado": {
+    "ambito": "NACIONAL",
+    "grupo": "A1",
+    "grupos": [
+     "A1"
+    ]
+   },
+   "parcial": true
+  },
+  {
+   "boe_id": "BOE-A-2025-27060",
+   "muestra": "ajuste",
+   "verificado": {
+    "ambito": "NACIONAL",
+    "grupo": "A2",
+    "grupos": [
+     "A2"
+    ]
+   },
+   "parcial": true
+  },
+  {
+   "boe_id": "BOE-A-2025-27064",
+   "muestra": "ajuste",
+   "verificado": {
+    "ambito": "NACIONAL",
+    "grupo": "A2",
+    "grupos": [
+     "A2"
+    ]
+   },
+   "parcial": true
+  },
+  {
+   "boe_id": "BOE-A-2025-26903",
+   "muestra": "ajuste",
+   "verificado": {
+    "ambito": "NACIONAL",
+    "grupo": "A1",
+    "grupos": [
+     "A1"
+    ]
+   },
+   "parcial": true
+  },
+  {
+   "boe_id": "BOE-A-2026-23196",
+   "muestra": "ajuste",
+   "verificado": {
+    "ambito": "NACIONAL",
+    "grupo": null,
+    "grupos": []
+   },
+   "parcial": true
   }
  ]
 }

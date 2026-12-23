@@ -259,13 +259,22 @@ def _servicios(texto: str, puesto: str = "") -> list[str]:
     return list(dict.fromkeys(s for s in encontrados if s))
 
 
+# «…de dos plazas de oficial tercera de oficios auxiliares, nivel 8, para personal laboral fijo».
+_PLAZAS_LABORALES = re.compile(
+    r"\bplazas?\b[^\n]{0,250}?\bpara personal laboral fijo (?:acogido|incluido|sujeto)", re.IGNORECASE
+)
+
+
 def solo_laboral(texto: str, titulo: str) -> bool:
     """Todas las plazas son de personal laboral: no tienen grupo A1-C2, que es de los
     funcionarios (EBEP, arts. 76 y 77); las clasifica su convenio."""
     plazas = [p for p in texto.split("\n\n") if _CATEGORIA.match(p)]
     if plazas:
         return all(_es_laboral(p) and not _SUBESCALA.search(p) for p in plazas)
-    return _es_laboral(titulo) and "funcionari" not in norm(titulo)
+    plano = norm(titulo)
+    if _PLAZAS_LABORALES.search(texto) and not re.search(r"\b(funcionari|cuerpos?\b|escalas?\b)", plano):
+        return True
+    return _es_laboral(titulo) and "funcionari" not in plano
 
 
 def es_convocatoria_nueva(item: dict[str, Any]) -> bool:
@@ -983,6 +992,12 @@ def registro(item: dict[str, Any], documento: dict[str, Any], publicado: date) -
     )
     plazos, plazo_raw, plazo_desde = _plazos(texto, extraido, publicado, item["boe_id"])
     del_anuncio = _grupos_del_anuncio(extraido)
+    if ambito == "NACIONAL" and del_anuncio:
+        # La tasa depende por ley del grupo de la plaza. Si no coincide en nada con el del texto, la
+        # frase hablaba de otro (quien promociona, los méritos, el tribunal): no vale.
+        segun_tasa = grupos.por_tasa(texto)
+        if segun_tasa and not set(segun_tasa) & set(del_anuncio):
+            del_anuncio = []
     # Los grupos de una tabla "Subgrupo" completan (o corrigen) el del texto: una resolución
     # con varios cuerpos nombra en el texto solo uno ("subgrupo C2") y el resto va en la tabla.
     for codigo in grupos_de_tablas(documento.get("tablas") or []):
