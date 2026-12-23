@@ -29,7 +29,7 @@ const { meta } = datos();
     <meta name="theme-color" content="#0f0f0f" media="(prefers-color-scheme: dark)" />
     {/* «?v=flexo»: los navegadores guardan el icono por su dirección durante días; al cambiarla,
          piden el nuevo. Súbelo (v=…) cada vez que cambie el icono. */}
-    <link rel="icon" href={url("favicon.svg?v=flexo3")} type="image/svg+xml" />
+    <link rel="icon" href={url("favicon.svg?v=flexo4")} type="image/svg+xml" />
     <script is:inline>
       // Modo elegido con el flexo (antes de pintar, para que no parpadee). Sin elección, el del sistema.
       try {
@@ -46,8 +46,8 @@ const { meta } = datos();
           <svg viewBox="0 0 40 40" aria-hidden="true">
             <defs>
               <linearGradient id="haz" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#ff8442" stop-opacity="0.95" />
-                <stop offset="1" stop-color="#ff8442" stop-opacity="0" />
+                <stop offset="0" stop-color="#ffae82" stop-opacity="0.95" />
+                <stop offset="1" stop-color="#ffae82" stop-opacity="0" />
               </linearGradient>
             </defs>
             <path class="luz" d="M33 13 L40 38 L20 38 L26 19 Z" fill="url(#haz)" />
@@ -72,9 +72,9 @@ const { meta } = datos();
         <div class="pie">
           <p class="enlaces-pie">
             {/* Cita exigida por la licencia tipo de la AEBOE (cláusula cuarta.2), con enlace a boe.es. */}
-            {meta.atribucion.map((a, i) => (<>{i > 0 && <span class="sep" aria-hidden="true">·</span>}<a class="cita" href={a.url} rel="noopener">{a.cita}</a></>))}
+            {meta.atribucion.map((a, i) => (<>{i > 0 && <span class="sep" aria-hidden="true">·</span>}<a class="cita" href={a.url} rel="noopener" target="_blank">{a.cita}</a></>))}
             <span class="sep" aria-hidden="true">·</span>
-            <a href={REPO} rel="noopener">
+            <a href={REPO} rel="noopener" target="_blank">
               <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.23 1.87.87 2.33.67.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z" /></svg>
               GitHub
             </a>

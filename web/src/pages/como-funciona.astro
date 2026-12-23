@@ -1,0 +1,85 @@
+---
+// Explicación corta y en lenguaje normal: qué hace, qué se le puede pedir y de qué fiarse.
+// Lo exigible legalmente está en el aviso legal.
+import Base from "../layouts/Base.astro";
+import Migas from "../components/Migas.astro";
+import { url } from "../lib/formato";
+import { REPO } from "../lib/portada";
+---
+
+<Base title="Cómo funciona" seccion="fuentes" description="Qué hace OpositAI, qué le puedes preguntar y de qué te puedes fiar.">
+  <div class="wrap">
+    <Migas pasos={[{ texto: "Cómo funciona" }]} />
+    <div class="results-head">
+      <h1>Cómo funciona</h1>
+    </div>
+
+    <section class="block">
+      <h2>Qué hace</h2>
+      <p>
+        Cada mañana, OpositAI lee el Boletín Oficial del Estado (BOE) y apunta las oposiciones que
+        tienen el plazo abierto. Cuando le preguntas a tu IA (ChatGPT, Claude u otra), ella
+        consulta esos datos y te contesta con el enlace al anuncio oficial.
+      </p>
+      <p>Solo hay que <a class="enlace" href={url("/#conectar")}>añadirlo a tu IA</a> una vez.</p>
+    </section>
+
+    <section class="block">
+      <h2>Qué le puedes preguntar</h2>
+      <ul class="bullets">
+        <li><b>Qué hay abierto:</b> «¿Hay plazas de administrativo en Andalucía?»</li>
+        <li><b>Qué encaja contigo:</b> «Tengo bachillerato, ¿a qué me puedo presentar?»</li>
+        <li><b>Qué cierra pronto:</b> «¿Qué plazos acaban esta semana en Alicante?»</li>
+        <li><b>Los detalles:</b> «¿Qué dice el anuncio sobre la tasa?»</li>
+        <li><b>Cómo va la tuya:</b> «¿Ha salido algo nuevo de mi convocatoria?»</li>
+      </ul>
+    </section>
+
+    <section class="block">
+      <h2>De qué te puedes fiar</h2>
+      <p>
+        Los datos salen del BOE, pero los saca un programa y puede equivocarse. Tu IA también
+        puede explicarlos mal. <b>Antes de apuntarte, mira siempre las bases oficiales.</b>
+      </p>
+      <ul class="bullets">
+        <li>
+          <b>Fecha «aprox.»:</b> el anuncio da el plazo en días y la fecha está calculada. No cuenta
+          los festivos autonómicos ni locales, así que puede variar. Envía la solicitud al menos un día antes.
+        </li>
+        <li>
+          <b>«Falta un dato importante»:</b> el anuncio no lo dice o no queda claro. Preferimos
+          avisarte a inventarlo.
+        </li>
+        <li>
+          <b>Las bases:</b> muchos ayuntamientos publican en el BOE solo un anuncio corto. Los
+          requisitos y el temario están en el boletín de su provincia o comunidad. Si el anuncio dice
+          en cuál, te lo decimos.
+        </li>
+      </ul>
+    </section>
+
+    <section class="block">
+      <h2>Qué no hace</h2>
+      <ul class="bullets">
+        <li>No incluye las oposiciones que solo salen en boletines autonómicos o provinciales.</li>
+        <li>No presenta solicitudes ni paga tasas por ti.</li>
+        <li>No te pide cuenta ni datos personales.</li>
+        <li>No es una web oficial: es un proyecto personal y gratuito.</li>
+      </ul>
+    </section>
+
+    <section class="block">
+      <h2>¿Ves un error o tienes una idea?</h2>
+      <p>
+        <a class="enlace" href={`${REPO}/issues/new`} rel="noopener" target="_blank">Abre una issue en GitHub</a> y cuéntalo. Si es
+        un dato equivocado, pon el enlace de la convocatoria. Hace falta cuenta de GitHub y lo que
+        escribas será público: no pongas datos personales.
+      </p>
+      <p>El código es abierto: puedes verlo en <a class="enlace" href={REPO} rel="noopener" target="_blank">el repositorio de OpositAI</a>.</p>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .enlace { text-decoration: underline; text-underline-offset: 3px; }
+</style>

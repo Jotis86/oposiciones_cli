@@ -1,18 +1,27 @@
 /* Portada: todo alineado a la izquierda de .wrap, tinta negra y el naranja como único acento. */
-.p-hero { padding-top: 32px; }
+.p-hero { padding-top: 32px; container-type: inline-size; }
 .p-hero h1 {
-  font: 700 min(8.6vw, 68px)/0.98 var(--display); letter-spacing: -0.04em;
-  margin: 0; text-wrap: balance;
+  /* 10.45cqi: la frase ocupa justo el ancho de la columna. Si cambia el texto, hay que ajustarlo. */
+  font: 700 10.45cqi/0.98 var(--display); letter-spacing: -0.04em;
+  margin: 0; white-space: nowrap;
 }
+/* Subrayado fino, a mano, bajo la palabra. */
+.marca { position: relative; z-index: 0; white-space: nowrap; }
+.marca svg { position: absolute; z-index: -1; left: 0; bottom: 0.06em; width: 100%; height: 0.14em; fill: var(--naranja); }
 .p-entrada { display: grid; grid-template-columns: minmax(0, 1fr) 232px; gap: 32px; align-items: start; margin-top: 24px; }
 .resumen { margin: 0; font-size: 17px; line-height: 1.55; color: var(--muted); text-wrap: pretty; }
 .resumen b { font-weight: 600; color: var(--ink); }
 .boton {
-  display: grid; place-items: center; height: 52px; border-radius: 14px; background: var(--ink); color: var(--bg);
+  display: grid; place-items: center; height: 52px; border-radius: var(--r); background: var(--ink); color: var(--bg);
   font-weight: 600; transition: background 0.2s, color 0.2s;
 }
 .boton:hover { background: var(--naranja); color: #111; }
 .p-accion p { margin: 8px 0 0; font-size: 14px; color: var(--muted); text-align: center; }
+/* Con sitio para las dos columnas, la nota acaba en la misma línea que el párrafo de al lado. */
+@media (min-width: 760px) {
+  .p-accion { align-self: stretch; display: flex; flex-direction: column; justify-content: space-between; }
+  .p-accion p { margin-bottom: 0.7px; }
+}
 
 /* Lámina: la ilustración a tinta sobre naranja, con las cifras al pie. */
 .lamina { margin-top: 40px; border: 1.5px solid var(--ink); border-radius: 18px; overflow: hidden; }
@@ -22,7 +31,15 @@
 .cifras > div { display: flex; align-items: baseline; gap: 8px; }
 .cifras b { font: 700 28px/1 var(--display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .cifras span { font-size: 15px; color: var(--muted); }
+/* El dibujo y el chat miden lo mismo. Mínimo y no fijo: si un día una respuesta es más larga, crece. */
+@media (min-width: 760px) {
+  .lamina, .ventana { display: flex; flex-direction: column; min-height: 430px; }
+  .dibujo { flex: 1; display: grid; align-items: center; }
+  .hilo { flex: 1 0 auto; }
+}
 .p-fecha { font-size: 13px; color: var(--muted); margin: 12px 0 0; }
+/* El relleno agranda la zona que responde al dedo sin mover nada. */
+.p-fecha a { padding: 14px 8px 14px 0; color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
 @keyframes roll { 0% { transform: translateY(0.45em); opacity: 0; } }
 
 .portada section { padding-top: 96px; scroll-margin-top: 16px; }
@@ -35,7 +52,7 @@
 .url { display: flex; align-items: center; gap: 8px; background: var(--surface-2); border-radius: 12px; padding: 8px 8px 8px 16px; }
 .url code { flex: 1; min-width: 0; font: 15px var(--mono); background: none; padding: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
 .url button {
-  height: 40px; padding: 0 18px; border-radius: 999px; border: 0; background: var(--ink); color: var(--bg);
+  height: 40px; padding: 0 18px; border-radius: 10px; border: 0; background: var(--ink); color: var(--bg);
   font: 600 15px var(--font); cursor: pointer; transition: background 0.2s;
 }
 .url button.ok { background: var(--naranja); color: #111; }
@@ -54,13 +71,15 @@ code.s { font: 13.5px var(--mono); background: var(--surface-2); padding: 2px 6p
 /* Ventana de chat animada */
 /* overflow-anchor: none: el contenido del chat se mueve solo; si Chrome lo usara de ancla al
    hacer scroll, movería la página para compensar (tirones al bajar). */
+/* Safari hace lo mismo con los papeles que vuelan en el dibujo: se apaga ahí y en toda la portada. */
+html:has(.ventana), .lamina { overflow-anchor: none; }
 .ventana { overflow-anchor: none; border: 1.5px solid var(--ink); border-radius: 18px; overflow: hidden; background: var(--bg); box-shadow: 6px 6px 0 var(--ink); text-align: left; }
 .barra { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 20px; border-bottom: 1px solid var(--line); }
 .barra .quien { display: inline-flex; align-items: center; gap: 10px; }
 .barra b { font: 700 16px var(--display); }
 .estado { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
 .estado i { width: 10px; height: 10px; border-radius: 50%; background: var(--naranja); border: 1.5px solid var(--filo); animation: late 2s ease-in-out infinite; }
-@keyframes late { 50% { box-shadow: 0 0 0 5px rgb(255 132 66 / 0.3); } }
+@keyframes late { 50% { box-shadow: 0 0 0 5px rgb(255 174 130 / 0.4); } }
 
 /* Avatar neutro: carita con gafas, como el opositor. */
 .avatar { width: 28px; height: 28px; flex: none; display: block; }
@@ -71,7 +90,7 @@ code.s { font: 13.5px var(--mono); background: var(--surface-2); padding: 2px 6p
 
 /* Sin scroll: la altura (en JS) es la de la respuesta más larga a este ancho, y las respuestas
    son cortas para que quepa. Así la rueda siempre mueve la página. */
-.hilo { padding: 16px 20px; display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; overflow: hidden; transition: opacity 0.4s; }
+.hilo { padding: 14px 20px; display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; overflow: hidden; transition: opacity 0.4s; }
 .hilo.fuera { opacity: 0; }
 @keyframes sube { from { transform: translateY(12px); opacity: 0; } }
 .msg-tu { align-self: flex-end; max-width: 80%; background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 18px 18px 4px 18px; animation: sube 0.4s var(--ease); }
@@ -135,7 +154,7 @@ code.s { font: 13.5px var(--mono); background: var(--surface-2); padding: 2px 6p
 .msg-ia ul.barras b { text-align: right; font: 700 15px var(--display); }
 .msg-ia ul.barras small { grid-column: 2 / -1; color: var(--muted); font-size: 13px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.entrada { display: flex; align-items: flex-end; gap: 10px; margin: 4px 16px 16px; padding: 8px 8px 8px 16px; border: 1.5px solid var(--line); border-radius: 24px; min-height: 48px; }
+.entrada { display: flex; align-items: flex-end; gap: 10px; margin: 0 16px 14px; padding: 8px 8px 8px 16px; border: 1.5px solid var(--line); border-radius: 24px; min-height: 48px; }
 .entrada #escribe { flex: 1; min-width: 0; align-self: center; padding: 2px 0; }
 /* Alto fijo (en JS) = el de la pregunta más larga: la caja no crece ni encoge al escribir. */
 .entrada #escribe.placeholder { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -164,7 +183,7 @@ code.s { font: 13.5px var(--mono); background: var(--surface-2); padding: 2px 6p
 
 @media (max-width: 600px) {
   .p-hero { padding-top: 16px; }
-  .p-hero h1 { font-size: min(46px, 13vw); }
+  .p-hero h1 { font-size: min(46px, 13vw); white-space: normal; text-wrap: balance; }
   .p-entrada { grid-template-columns: 1fr; gap: 20px; }
   .resumen { font-size: 16px; }
   .lamina { margin-top: 32px; }
@@ -182,7 +201,7 @@ code.s { font: 13.5px var(--mono); background: var(--surface-2); padding: 2px 6p
   .hilo { padding: 14px 16px; }
   .entrada { margin: 4px 12px 12px; }
   .barra { padding: 12px 16px; }
-  .temas { grid-template-columns: 1fr 1fr; }
+  .temas { grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; }
   .msg-ia li { grid-template-columns: 56px 1fr; }
   .msg-ia ul.barras li { grid-template-columns: 1fr 32px; column-gap: 8px; }
   .msg-ia ul.barras .etq { grid-column: 1 / -1; }
