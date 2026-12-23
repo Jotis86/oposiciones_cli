@@ -136,6 +136,9 @@ oposiciones analizar --referencia 223601
 `warnings`: puede depender del área que elija el aspirante o de la plaza. Analiza siempre por
 `--referencia` cuando la convocatoria tenga varias plazas, para que se elija su programa.
 
+Si el BOE solo anuncia la convocatoria, `extraido.bases` dice en qué boletín, número y fecha están
+las bases, y sus `rectificaciones`. `url` es la página del boletín, no el anuncio: hay que buscarlo allí.
+
 **Qué tengo esta semana**
 
 ```bash

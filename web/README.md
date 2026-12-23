@@ -58,7 +58,7 @@ la función al construir, así que van siempre a la par.
 | --- | --- |
 | `buscar_convocatorias` | Busca por texto, lugar (comunidad, provincia o municipio), grupo, turno, administración, fecha de cierre o de publicación, plazo reabierto o plazas mínimas |
 | `a_que_me_puedo_presentar` | Según los estudios (y si ya es funcionario), separa las que encajan por nivel de las dudosas, agrupadas por motivo; admite lugar, puesto y carrera |
-| `ver_convocatoria` | Detalle de una convocatoria por su referencia del BOE: plazos, plazas por turno, tasa, temario y dónde están las bases |
+| `ver_convocatoria` | Detalle de una convocatoria por su referencia del BOE: plazos, plazas por turno, tasa, temario y en qué boletín, número y fecha están las bases |
 | `leer_convocatoria` | Lee el anuncio en el BOE cuando se pide y devuelve un apartado (requisitos, examen, temario…) o los párrafos que mencionan algo |
 | `proximos_cierres` | Lo que cierra en los próximos días, agrupado por fecha; admite lugar, grupo y turno |
 | `resumen_convocatorias` | Convocatorias y plazas (total, turno libre y promoción interna) por comunidad, provincia, grupo o administración |

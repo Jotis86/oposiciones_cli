@@ -215,6 +215,8 @@ def analisis_publico(payload: dict[str, Any] | None) -> dict[str, Any] | None:
             "programa": temario.get("programa"),
             "bloques": temario.get("bloques"),
         } if isinstance(temario, dict) else None,
+        # Boletín, número, fecha y enlace de las bases cuando el BOE solo anuncia la convocatoria.
+        "bases": extraido.get("bases") or None,
         "avisos": list(payload.get("warnings") or []),
         "fuente": {"tipo": fuente.get("tipo"), "url": fuente.get("url")},
     })

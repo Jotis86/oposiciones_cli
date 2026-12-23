@@ -38,6 +38,8 @@ cambiar comportamiento.
   (otro ayuntamiento, plazo reabierto, sin efecto). Se aplican al construir la ficha; si no está
   claro a qué anuncio se refieren, solo se avisa.
 - `src/oposiciones/providers/pdf.py`: extracción determinista de requisitos.
+- `src/oposiciones/providers/boletines.py`: en qué boletín, número y fecha están las bases, y la
+  página de cada boletín. No añadas una dirección sin comprobarla; sin ella se enlaza al directorio del BOE.
 - `src/oposiciones/db.py`: índice SQLite, búsquedas, plazos, estadísticas y favoritos.
 - `src/oposiciones/http.py`: caché, gzip, reintentos limitados y errores tipados.
 - `src/oposiciones/commands/`: un módulo por comando.

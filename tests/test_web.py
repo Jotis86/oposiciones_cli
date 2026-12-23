@@ -188,6 +188,7 @@ def test_analisis_publico():
             "titulacion": {"valor": "Grado", "confianza": 0.7, "evidencia": "Estar en posesión…"},
             "tasa": {"valor": 30.5, "confianza": 0.8},
             "plazas": None,
+            "bases": {"boletin": "BOP", "numero": "1", "fecha": None, "url": "https://b.es"},
             "requisitos": ["Tener 16 años"],
             "pruebas": [],
             "temario": {"temas": 60, "programa": None, "bloques": [{"titulo": "General", "desde": 1, "hasta": 60, "temas": 60}]},
@@ -200,6 +201,7 @@ def test_analisis_publico():
     assert analisis["titulacion"] == {"valor": "Grado", "confianza": 0.7, "evidencia": "Estar en posesión…"}
     assert analisis["tasa"]["valor"] == 30.5
     assert analisis["plazas"] is None
+    assert analisis["bases"]["numero"] == "1"
     assert analisis["temario"]["temas"] == 60
     assert analisis["fuente"] == {"tipo": "pdf", "url": "https://x.es/b.pdf"}
     assert "ruta" not in json.dumps(analisis) and "no debe salir" not in json.dumps(analisis)

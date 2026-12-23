@@ -333,6 +333,23 @@ export function buscar(datos: Datos, f: FiltrosBusqueda, ctx: Contexto) {
   };
 }
 
+/** Boletín, número y fecha para encontrar las bases, que aquí no se leen. */
+export function boletinDeLasBases(c: Convocatoria) {
+  const b = c.analisis?.bases;
+  if (!b) return undefined;
+  return {
+    boletin: b.boletin,
+    numero: b.numero,
+    fecha: b.fecha,
+    url: b.url,
+    tambien_en: b.tambien_en.length ? b.tambien_en : undefined,
+    rectificaciones: b.rectificaciones.length ? b.rectificaciones : undefined,
+    nota:
+      `El enlace es a la página del boletín, no a las bases: allí hay que buscar ${b.numero ? "el número y la fecha" : "la fecha"}. Aquí no se han leído.` +
+      (b.rectificaciones.length ? " Las bases se rectificaron después: hay que leer también las rectificaciones." : ""),
+  };
+}
+
 export function verConvocatoria(datos: Datos, referencia: string, ctx: Contexto) {
   const ref = referencia.trim().toUpperCase();
   const c = datos.convocatorias.find((x) => x.referencia.toUpperCase() === ref);
@@ -365,6 +382,7 @@ export function verConvocatoria(datos: Datos, referencia: string, ctx: Contexto)
         ? { temas: a.temario.temas, rango: a.temario.rango, bloques: a.temario.bloques }
         : null,
       donde_estan_las_bases: basesEn,
+      boletin_de_las_bases: boletinDeLasBases(c),
     },
     enlaces_oficiales: Object.fromEntries(Object.entries(c.enlaces ?? {}).filter(([, v]) => v)),
     fuente: fuente(datos.meta),

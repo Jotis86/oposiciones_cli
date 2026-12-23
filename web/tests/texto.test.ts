@@ -1,6 +1,7 @@
 // leer_convocatoria: apartados del XML del BOE (texto inventado con su misma estructura), sin red.
 import { describe, expect, it } from "vitest";
 import { apartados, leerConvocatoria, seleccionar, type FiltrosTexto } from "../src/lib/mcp/texto";
+import { verConvocatoria } from "../src/lib/mcp/consultas";
 import { HOY, conv, meta } from "./datos-prueba";
 
 const ctx = { hoy: HOY, origen: "https://ejemplo.test", base: "/" };
@@ -30,11 +31,12 @@ const ESTADO = xml(
 );
 const LOCAL = xml(p("parrafo", "Se convoca una plaza de Conserje."), p("parrafo", "El plazo de presentación de solicitudes será de veinte días."));
 
+const CITA = { boletin: "BOP de Sevilla", numero: "95", fecha: "2026-05-22", url: "https://bop.test/" };
 const datos = {
   meta,
   convocatorias: [
     conv({}),
-    conv({ referencia: "BOE-A-2026-2", boe_id: "BOE-A-2026-2", analisis: { avisos: ["las bases completas están en el BOP de Sevilla"] } as never }),
+    conv({ referencia: "BOE-A-2026-2", boe_id: "BOE-A-2026-2", analisis: { avisos: ["las bases completas están en el BOP de Sevilla"], bases: { ...CITA, tambien_en: [], rectificaciones: [{ ...CITA, numero: "120" }] } } as never }),
     conv({ referencia: "123", boe_id: "../../otra" }),
   ],
 };
@@ -72,6 +74,11 @@ describe("leer_convocatoria", () => {
     const r = await pide({ referencia: "BOE-A-2026-2", buscar: "carnet" });
     expect(r).toMatchObject({ encontrado: false, texto: [], donde_estan_las_bases: expect.stringContaining("BOP de Sevilla") });
     expect(r!.nota).toContain("no significa que no se pida");
+    expect(r!.boletin_de_las_bases).toMatchObject({ boletin: "BOP de Sevilla", numero: "95", fecha: "2026-05-22", url: "https://bop.test/", tambien_en: undefined });
+    expect(r!.boletin_de_las_bases!.nota).toContain("rectificaron");
+    const ficha = verConvocatoria(datos, "BOE-A-2026-2", ctx)!;
+    expect(ficha.requisitos.boletin_de_las_bases).toEqual(r!.boletin_de_las_bases);
+    expect(verConvocatoria(datos, "BOE-A-2026-1", ctx)!.requisitos.boletin_de_las_bases).toBeUndefined();
   });
   it("sin títulos en el anuncio, los párrafos que hablan del tema", async () => {
     expect(textoDe(await pide({ referencia: "BOE-A-2026-2", tema: "solicitud" }))).toContain("veinte días");

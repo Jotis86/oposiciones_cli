@@ -17,6 +17,7 @@ from .. import config
 from ..errors import UsageError
 from ..normalize import clean_text, group_from_titulacion, norm
 from . import grupos
+from .boletines import extraer_bases
 from .temario import extraer_temario, tokens_titulo
 
 _SENTENCE_SPLIT = re.compile(r"(?<=[.;:])\s+|\n+")
@@ -640,6 +641,7 @@ def analyze_text(text: str, record: dict[str, Any] | None = None) -> dict[str, A
     }
     # El temario usa el texto sin aplanar: necesita los párrafos o las líneas.
     extraido["temario"], avisos_temario = extraer_temario(text, record)
+    extraido["bases"] = extraer_bases(text)
 
     warnings: list[str] = []
     if not extraido["plazas"]:
