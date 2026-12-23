@@ -328,6 +328,32 @@ def test_la_reserva_militar_que_la_tabla_da_como_acceso_general_se_descuenta():
     }
 
 
+@pytest.mark.parametrize(("texto", "total", "esperado"), [
+    # Salamanca (BOE-A-2026-25890)
+    ("se distribuyen del siguiente modo:\n\na) Turno de acceso libre: 31 puestos.\n\nb) Turno de "
+     "reserva para personas con discapacidad: 4 puestos.", 35,
+     {"libres": 31, "discapacidad_general": 4}),
+    # Cataluña (BOE-A-2026-26814): la reserva de la promoción interna va con las internas
+    ("– Plazas del contingente general por el turno de libre acceso: 97 plazas.\n\n– Plazas del "
+     "contingente de reserva para personas con discapacidad por el turno de libre acceso: 11 plazas."
+     "\n\n– Plazas del contingente general por el turno de promoción interna: 22 plazas.\n\n– Plazas "
+     "del contingente de reserva para personas con discapacidad por el turno de promoción interna: "
+     "2 plazas.", 132, {"libres": 97, "discapacidad_general": 11, "internas": 24}),
+    # Valladolid (BOE-A-2026-24977)
+    ("a) Cuatro (4) plazas para el turno de acceso libre.\n\nb) Una (1) plaza para el turno de "
+     "acceso para personas con discapacidad, considerándose como tales…", 5,
+     {"libres": 4, "discapacidad_general": 1}),
+    # Granada (BOE-A-2026-25528)
+    ("Se convoca proceso selectivo de acceso libre para la cobertura de once plazas de personal "
+     "funcionario.\n\n1.2 Del total de plazas convocadas, se reserva una plaza para su cobertura por "
+     "personas con discapacidad por enfermedad mental.", 11,
+     {"libres": 10, "discapacidad_general": 1}),
+])
+def test_reparto_por_turno_en_lista_o_con_reserva_aparte(texto, total, esperado):
+    assert bc.plazas_por_turno(texto, [], "", total) == esperado
+    assert bc.plazas_por_turno(texto, [], "", total + 1) == {}  # no cuadra: no se da
+
+
 def test_tabla_de_personal_laboral_con_total_turno_libre():
     tabla = {
         "cabecera": ["Grupo profesional", "Especialidad", "Acceso general",
