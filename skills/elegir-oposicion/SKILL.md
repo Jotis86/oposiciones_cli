@@ -6,7 +6,7 @@ description: Ayuda a elegir una oposición en España y a organizarse para prese
 # Elegir oposición
 
 Acompaña a la persona de «no sé a qué presentarme» a una o dos convocatorias concretas y un plan
-con fechas. Los datos salen del conector MCP **OpositAI** (`https://opositai-app.vercel.app/mcp`).
+con fechas. Los datos salen del conector MCP **OpositAI** (`https://opositai.es/mcp`).
 Si no están sus herramientas (`buscar_convocatorias`, `a_que_me_puedo_presentar`…), dilo y explica
 que hay que añadir esa dirección como conector. No sigas de memoria: los plazos y las plazas cambian
 cada día.
