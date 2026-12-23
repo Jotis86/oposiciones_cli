@@ -23,7 +23,7 @@ import { comoVa } from "./seguimiento";
 import { TEMAS_MCP, leerConvocatoria, leerDelBoe, type Lector } from "./texto";
 
 export const NOMBRE = "opositai";
-export const VERSION = "1.5.1";
+export const VERSION = "1.5.2";
 
 const INSTRUCCIONES = [
   "Oposiciones y convocatorias de empleo público en España con el plazo de solicitud abierto, a partir de los anuncios del Boletín Oficial del Estado (BOE).",
