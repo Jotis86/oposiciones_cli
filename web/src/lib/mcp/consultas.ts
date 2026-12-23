@@ -448,6 +448,7 @@ function filaCierre(c: Convocatoria, ctx: Contexto) {
     plazas: r.plazas,
     libres: c.plazas == null ? undefined : (c.plazas_detalle?.libres ?? null),
     plazo: { estimado: c.cierre_estimado, presentar_antes_de: r.plazo?.presentar_antes_de ?? null },
+    url_ficha: r.url_ficha,
   };
 }
 
