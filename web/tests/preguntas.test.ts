@@ -114,7 +114,7 @@ describe("estatales", () => {
 
 describe("turnos, plazos desconocidos y recuentos", () => {
   const bombero = conv({ referencia: "bombero", titulo: "Bombero/a", plazas: 140, plazas_detalle: { convocadas: 140, libres: 93, internas: 0, movilidad: 47 } });
-  const interna = conv({ referencia: "interna", titulo: "Administrativo/a", plazas: 4, plazas_detalle: { convocadas: 4, libres: 0, internas: 4 }, estado: "proximo" });
+  const interna = conv({ referencia: "interna", titulo: "Administrativo/a", plazas: 4, plazas_detalle: { convocadas: 4, libres: 0, internas: 4 }, estado: "proximo", plazos: [{ inicio: "2026-12-22", fin: "2026-12-29", estimado: true, mas_informacion: null }] as never });
   const dogc = conv({ referencia: "dogc", titulo: "Bombero/a", cierre: null, cierre_estimado: false, estado: "desconocido", plazos: [], plazo_segun_anuncio: "Veinte días desde la publicación en el «Diari Oficial de la Generalitat de Catalunya»." });
   const d = { meta, convocatorias: [bombero, interna, dogc] };
 

@@ -1,6 +1,7 @@
 @import "@fontsource-variable/instrument-sans";
 @import "@fontsource-variable/gabarito";
 
+/* Letra pequeña, solo tres tamaños: 12 etiquetas, 14 datos secundarios y 15 textos de apoyo. */
 /* Identidad: tinta negra sobre blanco y un único naranja: solo para fondos, nunca para letras. Las variables antiguas (--surface,
    --accent…) se mantienen para la ficha y el aviso legal. */
 :root {
@@ -127,7 +128,7 @@ h1, h2, h3 { font-family: var(--display); letter-spacing: -0.025em; line-height:
 
 /* ---------- Cabecera ---------- */
 .topbar .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 72px; }
-.logo { display: inline-flex; align-items: center; gap: 8px; font: 700 20px/1 var(--display); letter-spacing: -0.02em; }
+.logo { display: inline-flex; align-items: center; gap: 8px; font: 700 20px/1 var(--display); letter-spacing: -0.02em; padding: 12px 8px; margin: -12px -8px; }
 .logo-punto { width: 10px; height: 10px; border-radius: 50%; background: var(--naranja); border: 1.5px solid var(--filo); }
 /* Flexo: cambia entre modo claro y oscuro. Apagado en claro; encendido (luz naranja) en oscuro. */
 .flexo {
@@ -154,61 +155,79 @@ h1, h2, h3 { font-family: var(--display); letter-spacing: -0.025em; line-height:
 }
 .tag-soon { background: var(--soon-soft); color: var(--soon); border-color: transparent; }
 
-.deadline { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.deadline[data-nivel="urgente"] { color: var(--urgent); }
-.deadline[data-nivel="pronto"] { color: var(--ink); }
-.deadline[data-nivel="cerrado"] { color: var(--subtle); font-weight: 500; }
-.deadline .fecha { color: var(--subtle); font-weight: 400; }
-
 /* ---------- Resultados ---------- */
 .results-head { padding: 0 0 8px; }
-.results-head h1 { font-size: 28px; font-weight: 700; }
+/* Mismo título en la ficha y en las páginas de texto. */
+.results-head h1, .detail-head h1 { font-size: clamp(26px, 6.7vw, 32px); font-weight: 700; letter-spacing: -0.03em; }
 
 /* ---------- Ficha ---------- */
-.crumbs { padding: 24px 0 12px; font-size: 13.5px; line-height: 20px; color: var(--muted); }
+.crumbs { padding: 24px 0 16px; font-size: 16px; line-height: 24px; color: var(--muted); }
 .crumbs ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
 .crumbs li { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
-.crumbs a { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+.crumbs a { display: inline-flex; align-items: center; gap: 6px; padding: 10px 4px; margin: -10px -4px; color: var(--muted); }
 .crumbs a:hover { color: var(--ink); }
+/* La casita, como el punto del logo: naranja con el filo en tinta. */
+.crumbs svg { color: var(--ink); }
+.crumbs svg path:first-child { fill: var(--naranja); }
+.crumbs svg path:last-child { fill: var(--bg); }
+:root[data-theme="dark"] .crumbs svg { color: var(--naranja); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .crumbs svg { color: var(--naranja); } }
 .crumbs .sep { color: var(--line-strong); }
 .crumbs [aria-current] { color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .detail-head { padding: 0 0 16px; }
-.detail-head h1 { font-size: clamp(24px, 3.6vw, 32px); font-weight: 700; letter-spacing: -0.03em; }
 .detail-head .row-tags { margin-top: 12px; }
 
 .facts {
   display: grid; grid-template-columns: repeat(4, 1fr);
-  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow);
+  background: var(--bg); border: 1.5px solid var(--ink); border-radius: 18px; box-shadow: 6px 6px 0 var(--naranja);
 }
 .fact { padding: 16px var(--pad); border-left: 1px solid var(--line); min-width: 0; }
 .fact:first-child { border-left: 0; }
 .fact-label { font-size: 12px; font-weight: 550; color: var(--subtle); text-transform: uppercase; letter-spacing: .04em; }
 .fact-value { font-size: 20px; font-weight: 650; letter-spacing: -0.02em; margin-top: 4px; line-height: 1.25; overflow-wrap: anywhere; }
-.fact-note { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.fact-note { font-size: 14px; color: var(--muted); margin-top: 2px; }
 @media (max-width: 760px) {
   .facts { grid-template-columns: 1fr 1fr; }
   .fact:nth-child(3) { border-left: 0; }
-  .fact:nth-child(n+3) { border-top: 1px solid var(--line); }
 }
 
 /* Ficha: 16 px entre bloques seguidos y 12 px dentro de la cabecera y de cada apartado. */
 .actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; }
+/* Ancho fijo: al pasar a «Copiado» no se mueve nada. */
+.actions .enviar { width: 136px; padding: 0 12px; }
+.actions .enviar .i-hecho, .actions .enviar.hecho .i-enviar { display: none; }
+.actions .enviar.hecho .i-hecho { display: block; }
+@media (max-width: 480px) { .actions .btn { padding: 0 12px; } .actions .btn-primary { flex: 1 1 auto; } .actions .enviar { flex: 1 0 114px; width: auto; } }
 
 .block { margin: 36px 0; }
 .block h2 { font-size: 18px; font-weight: 650; margin-bottom: 12px; }
 .block p { margin: 0 0 10px; }
 .panel {
-  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r);
-  padding: 4px var(--pad); box-shadow: var(--shadow);
+  background: var(--bg); border: 1.5px solid var(--ink); border-radius: var(--r);
+  padding: 4px var(--pad);
 }
 .kv { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
 .kv:first-child { border-top: 0; }
 .kv dt { color: var(--muted); font-size: 14px; }
 .kv dd { margin: 0; overflow-wrap: anywhere; }
 @media (max-width: 560px) { .kv { grid-template-columns: 1fr; gap: 2px; } }
-.quote { color: var(--muted); font-size: 13.5px; border-left: 2px solid var(--line-strong); padding-left: 10px; margin: 6px 0 0; }
+.bases { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; padding: 16px var(--pad); margin: 16px 0; }
+.bases b { font-weight: 600; }
+.bases p { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
+.bases .btn { flex: none; }
+@media (max-width: 560px) { .bases { flex-direction: column; align-items: stretch; } }
+.nombre-entero { margin-top: 8px; font-size: 15px; }
+.nombre-entero summary { display: inline-block; padding: 6px 0; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; list-style: none; }
+.nombre-entero summary::-webkit-details-marker { display: none; }
+.nombre-entero p { margin: 4px 0 0; color: var(--muted); }
+/* Nota centrada bajo una caja: piezas sueltas con el mismo hueco entre todas, en fila o apiladas. */
+.nota-caja { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 32px; margin: 28px 0 0; font-size: 16px; line-height: 24px; color: var(--muted); text-align: center; text-wrap: balance; }
+.nota-caja a { padding: 10px 0; margin: -10px 0; color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+/* Apiladas en cuanto no caben en fila: nunca dos arriba y una suelta debajo. */
+@media (max-width: 640px) { .nota-caja { flex-direction: column; font-size: 15px; } }
+.quote { color: var(--muted); font-size: 14px; border-left: 2px solid var(--line-strong); padding-left: 10px; margin: 6px 0 0; }
 .muted { color: var(--muted); }
-.small { font-size: 13.5px; }
+.small { font-size: 14px; }
 .callout {
   display: flex; gap: 10px; align-items: flex-start;
   background: var(--surface-2); color: var(--ink); border-radius: var(--r);
@@ -230,7 +249,7 @@ h1, h2, h3 { font-family: var(--display); letter-spacing: -0.025em; line-height:
 
 /* ---------- Pie ---------- */
 /* Antes del pie, la misma separación que entre secciones de la portada (96 / 72 px). */
-.footer { margin-top: 96px; padding: 0 0 64px; color: var(--muted); font-size: 13px; }
+.footer { margin-top: 96px; padding: 0 0 64px; color: var(--muted); font-size: 14px; }
 .footer .pie { border-top: 1px solid var(--line); padding-top: 32px; display: grid; gap: 12px; text-align: center; }
 .footer p { margin: 0; }
 .footer a { color: var(--muted); text-decoration: none; transition: color .2s; }
@@ -242,7 +261,10 @@ h1, h2, h3 { font-family: var(--display); letter-spacing: -0.025em; line-height:
 .enlaces-pie .sep { color: var(--muted); }
 @media (max-width: 600px) {
   .footer { margin-top: 72px; }
-  .enlaces-pie { gap: 8px 20px; }
+  /* Más alto para el dedo, sin separar más las líneas. */
+  .enlaces-pie { gap: 0 20px; }
+  .enlaces-pie a { padding: 10px 4px; }
+  .footer .pie { padding-top: 22px; gap: 2px; }
   .enlaces-pie .sep { display: none; }
   .enlaces-pie a.cita { flex-basis: 100%; justify-content: center; }
 }
@@ -258,23 +280,18 @@ h1, h2, h3 { font-family: var(--display); letter-spacing: -0.025em; line-height:
   color: #111; background: var(--naranja);
 }
 
-/* Plazo como píldora */
-.deadline .rel { display: inline-block; }
-.deadline[data-nivel="urgente"] .rel, .deadline[data-nivel="pronto"] .rel {
-  padding: 1px 8px; border-radius: 999px;
-}
-.deadline[data-nivel="urgente"] .rel { background: var(--urgent-soft); }
-.deadline[data-nivel="pronto"] .rel { background: var(--soon-soft); color: var(--soon); }
-
 /* Ficha: iconos en los datos clave y línea de tiempo del plazo */
 .fact-label { display: flex; align-items: center; gap: 6px; }
 .fact-label svg { color: var(--accent); }
-.timeline { margin: 16px 0; }
+.timeline { margin: 28px 0 20px; }
+.facts + .actions, .facts + .callout { margin-top: 28px; }
 .timeline-track { position: relative; height: 8px; border-radius: 4px; background: var(--surface-2); border: 1px solid var(--line); }
-.timeline-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--naranja); border: 1px solid var(--filo); }
-.timeline-fill[data-nivel="urgente"] { background: var(--urgent); border-color: var(--urgent); }
-.timeline-hoy { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--surface); border: 3px solid var(--ink); }
-.timeline-labels { display: flex; justify-content: space-between; gap: 12px; font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+.timeline-fill { position: absolute; left: 0; width: var(--pct); top: 0; bottom: 0; border-radius: 4px; background: var(--naranja); border: 1px solid var(--filo); }
+.timeline[data-nivel="urgente"] .timeline-fill { background: var(--urgent); border-color: var(--urgent); }
+.sin-abrir .timeline-fill, .sin-abrir .timeline-hoy { display: none; }
+.timeline-hoy { position: absolute; left: var(--pct); top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--surface); border: 3px solid var(--ink); }
+.timeline-labels { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--muted); margin-top: 8px; }
+@media (max-width: 374px) { .timeline-labels { font-size: 12px; gap: 6px; } }
 .timeline-labels b { color: var(--ink); font-weight: 600; }
 .org-line { display: flex; align-items: center; gap: 10px; margin-top: 12px; color: var(--muted); font-size: 16px; }
 .org-line .row-icon { width: 32px; height: 32px; border-radius: 8px; }
@@ -290,33 +307,16 @@ h1, h2, h3 { font-family: var(--display); letter-spacing: -0.025em; line-height:
 .btn-primary { background: var(--naranja); color: #111; }
 @media (prefers-reduced-motion: reduce) { .btn { transition: none; } .btn:hover { transform: none; } }
 
-.deadline .rel { padding: 1px 8px; border-radius: 999px; background: var(--surface-2); line-height: 20px; }
-.deadline[data-nivel="cerrado"] .rel { background: none; padding-left: 0; }
-
 /* Resumen de la ficha: 2×2 para que los textos largos quepan sin descuadrar. */
 .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .fact { border-left: 0; border-top: 0; padding: 16px var(--pad); }
-.fact:nth-child(2n) { border-left: 1px solid var(--line); }
-.fact:nth-child(n+3) { border-top: 1px solid var(--line); }
+.fact:nth-child(2n) { border-left: 1.5px solid var(--ink); }
+.fact:nth-child(n+3) { border-top: 1.5px solid var(--ink); }
 .fact-value { font-size: 20px; }
 .fact-note { line-height: 1.45; }
-/* En el resumen, el plazo es solo texto en color (la píldora es para las listas). */
-.fact-value .deadline .rel { padding: 0; background: none; border-radius: 0; line-height: inherit; }
-@media (max-width: 760px) {
-  .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .fact:nth-child(3) { border-left: 0; }
-}
-@media (max-width: 420px) {
-  .fact-value { font-size: 17px; }
-}
-@media (max-width: 480px) {
-  .facts { grid-template-columns: 1fr; }
-  .fact:nth-child(n) { border-left: 0; }
-  .fact:nth-child(n+2) { border-top: 1px solid var(--line); }
-}
+.plazo[data-nivel="urgente"] { color: var(--urgent); }
+.plazo[data-nivel="cerrado"] { color: var(--muted); }
+@media (max-width: 480px) { .fact { padding: 14px 12px; } .fact-value { font-size: 17px; } }
 
-/* Fechas estimadas: borde discontinuo para no confundirlas con una fecha oficial. */
-.deadline.estimado .rel { outline: 1px dashed currentColor; outline-offset: -1px; }
-.fact-value .deadline.estimado .rel { outline: none; }
 code { font-family: inherit; font-size: inherit; background: var(--surface-2); border-radius: 4px; padding: 1px 5px; overflow-wrap: anywhere; }
 

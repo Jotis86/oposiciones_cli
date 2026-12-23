@@ -5,7 +5,8 @@ import { buscar, proximosCierres, verConvocatoria, type Contexto, type Datos, ty
 import { aQueMePuedoPresentar } from "./mcp/estudios";
 import { comoVa } from "./mcp/seguimiento";
 import { masReciente, type Lector } from "./mcp/texto";
-import { diasEntre, fecha, normalizar, plural } from "./formato";
+import { estadoEn, plazoDe } from "./plazo";
+import { abreviar, diasEntre, fecha, normalizar, plural } from "./formato";
 
 export const REPO = "https://github.com/Jotis86/oposiciones_cli";
 
@@ -26,7 +27,7 @@ export interface Cifras {
 }
 
 export function cifras(convocatorias: Convocatoria[], hoy: string): Cifras {
-  const abiertas = convocatorias.filter((c) => c.estado === "abierto");
+  const abiertas = convocatorias.filter((c) => estadoEn(plazoDe(c), hoy) === "abierto");
   return {
     abiertas: abiertas.length,
     plazas: abiertas.reduce((t, c) => t + (c.plazas ?? 0), 0),
@@ -38,7 +39,7 @@ export function cifras(convocatorias: Convocatoria[], hoy: string): Cifras {
 export function proximasFechas(convocatorias: Convocatoria[], hoy: string, n = 3): string[] {
   const fechas = new Set(
     convocatorias
-      .filter((c) => c.estado === "abierto" && c.cierre && c.cierre >= hoy)
+      .filter((c) => c.cierre && estadoEn(plazoDe(c), hoy) === "abierto")
       .map((c) => c.cierre!)
       .sort(),
   );
@@ -78,8 +79,6 @@ export interface Conversacion {
   /** Convocatorias que enseña (para no repetirlas entre ejemplos). */
   referencias: string[];
 }
-
-const abreviar = (organismo: string) => organismo.replace(/^Ayuntamiento de /i, "Ayto. de ").replace(/^Universidad /i, "Univ. ");
 
 /** Consejo para una fecha estimada; sin margen (cierra hoy o mañana) no hay fecha que dar. */
 const consejo = (antes: string | null) => (antes ? `presenta antes del ${diaCorto(antes)}` : "presenta cuanto antes");

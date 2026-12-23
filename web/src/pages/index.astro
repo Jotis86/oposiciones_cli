@@ -7,17 +7,20 @@ import { datos } from "../lib/datos";
 import { fecha, numero, url } from "../lib/formato";
 import type { Seguible } from "../lib/mcp/consultas";
 import { leerDelBoe } from "../lib/mcp/texto";
-import { cifras, conversacionSeguimiento, conversaciones, proximasFechas } from "../lib/portada";
+import { cifras, conversacionSeguimiento, conversaciones, proximasFechas, sumarDias } from "../lib/portada";
 
 const d = datos();
 const hoy = d.meta.estados_a_fecha;
-const n = cifras(d.convocatorias, hoy);
-const fechasEscena = proximasFechas(d.convocatorias, hoy);
+// Hoy y los días siguientes: hasta la próxima actualización, el navegador enseña los del día que sea.
+const dias = Array.from({ length: 4 }, (_, i) => sumarDias(hoy, i)).map((dia) => ({ dia, ...cifras(d.convocatorias, dia), fechas: proximasFechas(d.convocatorias, dia) }));
+const n = dias[0];
 // Puede faltar en datos exportados con una versión anterior del CLI.
 const pasadas = Object.values(import.meta.glob<{ convocatorias: Seguible[] }>("../../data/seguibles.json", { eager: true, import: "default" }))[0];
 const seguimiento = await conversacionSeguimiento({ ...d, seguibles: pasadas?.convocatorias ?? [] }, hoy, leerDelBoe);
 const charlas = conversaciones(d, hoy, seguimiento);
 const primera = charlas[0];
+// Las mismas preguntas contestadas mañana, para la madrugada.
+const manana = conversaciones(d, sumarDias(hoy, 1), seguimiento);
 
 // Dirección del servidor MCP. Con SITE_URL (en el despliegue) sale completa al construir; si no,
 // el script de abajo la completa con el dominio desde el que se visita la página.
@@ -43,23 +46,23 @@ const AVATAR = `<svg viewBox="0 0 28 28"><circle class="cara" cx="14" cy="14" r=
         <p class="resumen">
           <b>OpositAI</b> lee cada mañana el Boletín Oficial del Estado y saca las oposiciones con el
           plazo abierto: puesto, plazas, lugar, fecha de cierre y <b>dónde están las bases</b>.
-          Pregúntale con tus palabras y te responde con el <b>enlace oficial</b>.
+          Pregunta a tu IA o búscalas aquí, siempre con el <b>enlace oficial</b>.
         </p>
         <div class="p-accion">
           <a class="boton" href="#conectar">Añadir a mi IA</a>
-          <p>Gratis y sin cuenta. Vale para ChatGPT, Claude y otros</p>
+          <a class="boton claro" href={url("buscar/")}>Buscar sin IA</a>
         </div>
       </div>
 
       <div class="lamina">
-        <div class="dibujo"><Escena fechas={fechasEscena} /></div>
-        <div class="cifras">
-          <div><b data-n={n.abiertas}>{numero(n.abiertas)}</b> <span>abiertas</span></div>
-          <div><b data-n={n.plazas}>{numero(n.plazas)}</b> <span>plazas</span></div>
-          <div><b data-n={n.cierranSemana}>{numero(n.cierranSemana)}</b> <span>cierran en 7 días</span></div>
+        <div class="dibujo"><Escena fechas={n.fechas} /></div>
+        <div class="cifras" data-dias={JSON.stringify(dias)}>
+          <div><b data-c="abiertas" data-n={n.abiertas}>{numero(n.abiertas)}</b> <span>abiertas</span></div>
+          <div><b data-c="plazas" data-n={n.plazas}>{numero(n.plazas)}</b> <span>plazas</span></div>
+          <div><b data-c="cierranSemana" data-n={n.cierranSemana}>{numero(n.cierranSemana)}</b> <span>cierran en 7 días</span></div>
         </div>
       </div>
-      <p class="p-fecha">Datos del BOE del {fecha(d.meta.indice_actualizado)}. Se actualizan cada mañana. <a href={url("como-funciona/")}>Cómo funciona</a></p>
+      <p class="nota-caja"><span>Gratis y sin cuenta</span> <span>Actualizado con el BOE el {fecha(d.meta.indice_actualizado)}</span> <a href={url("como-funciona/")}>Cómo funciona</a></p>
     </div>
 
     {
@@ -89,7 +92,7 @@ const AVATAR = `<svg viewBox="0 0 28 28"><circle class="cara" cx="14" cy="14" r=
           <div class="temas" id="temas" role="tablist" aria-label="Preguntas de ejemplo">
             {charlas.map((c, i) => <button type="button" role="tab" aria-selected={String(i === 0)}>{c.corto}</button>)}
           </div>
-          <script type="application/json" id="charlas" set:html={JSON.stringify({ charlas, asistentes: ASISTENTES, base: url("/") }).replace(/</g, "\\u003c")} />
+          <script type="application/json" id="charlas" set:html={JSON.stringify({ hoy, charlas, manana, asistentes: ASISTENTES, base: url("/") }).replace(/</g, "\\u003c")} />
         </section>
       )
     }

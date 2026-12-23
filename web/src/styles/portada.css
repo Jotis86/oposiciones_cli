@@ -16,15 +16,21 @@
   font-weight: 600; transition: background 0.2s, color 0.2s;
 }
 .boton:hover { background: var(--naranja); color: #111; }
-.p-accion p { margin: 8px 0 0; font-size: 14px; color: var(--muted); text-align: center; }
-/* Con sitio para las dos columnas, la nota acaba en la misma línea que el párrafo de al lado. */
-@media (min-width: 760px) {
-  .p-accion { align-self: stretch; display: flex; flex-direction: column; justify-content: space-between; }
-  .p-accion p { margin-bottom: 0.7px; }
-}
+/* La segunda puerta: mismo botón, sin relleno. */
+.boton.claro { border: 1.5px solid var(--ink); background: var(--bg); color: var(--ink); }
+.boton.claro:hover { background: var(--naranja); color: #111; }
+/* Con dos columnas, los dos botones miden lo que el párrafo de al lado; en el móvil van a la par. */
+.p-accion { align-self: stretch; display: grid; gap: 10px; }
+.p-accion .boton { height: auto; min-height: 47px; }
+
+.perdida { padding-top: 56px; }
+.perdida h1 { font: 700 clamp(34px, 9vw, 56px)/1.02 var(--display); letter-spacing: -0.04em; text-wrap: balance; }
+.perdida p { margin: 16px 0 24px; font-size: 17px; color: var(--muted); }
+.perdida .p-accion { grid-template-columns: 1fr 1fr; max-width: 420px; }
 
 /* Lámina: la ilustración a tinta sobre naranja, con las cifras al pie. */
-.lamina { margin-top: 40px; border: 1.5px solid var(--ink); border-radius: 18px; overflow: hidden; }
+/* Sombra de las cajas: negra bajo las naranjas y el chat, naranja bajo las blancas. */
+.lamina { margin-top: 40px; border: 1.5px solid var(--ink); border-radius: 18px; overflow: hidden; box-shadow: 6px 6px 0 var(--ink); }
 .dibujo { background: var(--lamina); padding: 24px 24px 12px; }
 .dibujo .escena { max-width: none; }
 .cifras { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 16px; padding: 16px 24px; border-top: 1.5px solid var(--ink); }
@@ -37,9 +43,6 @@
   .dibujo { flex: 1; display: grid; align-items: center; }
   .hilo { flex: 1 0 auto; }
 }
-.p-fecha { font-size: 13px; color: var(--muted); margin: 12px 0 0; }
-/* El relleno agranda la zona que responde al dedo sin mover nada. */
-.p-fecha a { padding: 14px 8px 14px 0; color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
 @keyframes roll { 0% { transform: translateY(0.45em); opacity: 0; } }
 
 .portada section { padding-top: 96px; scroll-margin-top: 16px; }
@@ -66,7 +69,7 @@
 .clientes > div { display: grid; grid-template-columns: 130px 1fr; gap: 16px; padding: 8px 0; }
 .clientes dt { font-weight: 600; }
 .clientes dd { margin: 0; min-width: 0; color: var(--muted); }
-code.s { font: 13.5px var(--mono); background: var(--surface-2); padding: 2px 6px; border-radius: 6px; overflow-wrap: anywhere; color: var(--ink); }
+code.s { font: 14px var(--mono); background: var(--surface-2); padding: 2px 6px; border-radius: 6px; overflow-wrap: anywhere; color: var(--ink); }
 
 /* Ventana de chat animada */
 /* overflow-anchor: none: el contenido del chat se mueve solo; si Chrome lo usara de ancla al
@@ -77,7 +80,7 @@ html:has(.ventana), .lamina { overflow-anchor: none; }
 .barra { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 20px; border-bottom: 1px solid var(--line); }
 .barra .quien { display: inline-flex; align-items: center; gap: 10px; }
 .barra b { font: 700 16px var(--display); }
-.estado { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+.estado { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; }
 .estado i { width: 10px; height: 10px; border-radius: 50%; background: var(--naranja); border: 1.5px solid var(--filo); animation: late 2s ease-in-out infinite; }
 @keyframes late { 50% { box-shadow: 0 0 0 5px rgb(255 174 130 / 0.4); } }
 
@@ -106,13 +109,13 @@ html:has(.ventana), .lamina { overflow-anchor: none; }
 .pensando span.entra { animation: roll 0.4s var(--ease); }
 
 /* Llamada a la herramienta del MCP, plegable. */
-.herramienta { border: 1px solid var(--line); border-radius: 10px; font-size: 13.5px; color: var(--muted); animation: sube 0.4s var(--ease); max-width: 100%; }
+.herramienta { border: 1px solid var(--line); border-radius: 10px; font-size: 14px; color: var(--muted); animation: sube 0.4s var(--ease); max-width: 100%; }
 .herramienta summary { display: flex; align-items: center; gap: 8px; padding: 7px 12px; cursor: pointer; list-style: none; min-width: 0; }
 .herramienta summary::-webkit-details-marker { display: none; }
 .herramienta summary::after { content: "›"; margin-left: auto; padding-left: 8px; transition: transform 0.2s; }
 .herramienta[open] summary::after { transform: rotate(90deg); }
 .herramienta .txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.herramienta code { font: 13px var(--mono); background: none; padding: 0; color: var(--ink); }
+.herramienta code { font: 14px var(--mono); background: none; padding: 0; color: var(--ink); }
 .herramienta .params { display: block; padding: 8px 12px 10px; border-top: 1px dashed var(--line); color: var(--muted); white-space: normal; overflow-wrap: anywhere; }
 .herramienta .gira { width: 12px; height: 12px; border: 2px solid var(--line); border-top-color: var(--ink); border-radius: 50%; animation: gira 0.7s linear infinite; flex: none; }
 .herramienta .hecho { color: var(--accent-ink); font-weight: 700; flex: none; }
@@ -125,11 +128,11 @@ html:has(.ventana), .lamina { overflow-anchor: none; }
 .msg-ia ol { list-style: none; margin: 0; padding: 0; }
 .msg-ia li { display: grid; grid-template-columns: 64px 1fr; gap: 12px; padding: 6px 0; border-top: 1px dashed var(--line); animation: sube 0.35s var(--ease); }
 .msg-ia .dia { font: 700 15px/1.35 var(--display); color: var(--accent-ink); }
-.msg-ia .dia small { display: block; font: 500 11px var(--font); color: var(--muted); }
+.msg-ia .dia small { display: block; font: 500 12px var(--font); color: var(--muted); }
 .msg-ia li a { font-weight: 600; }
 .msg-ia li a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .msg-ia li div small { display: block; color: var(--muted); font-size: 14px; }
-.msg-ia .nota { font-size: 13px; color: var(--muted); animation: sube 0.35s var(--ease); }
+.msg-ia .nota { font-size: 14px; color: var(--muted); animation: sube 0.35s var(--ease); }
 
 /* Respuesta con la ficha de una convocatoria (ver_convocatoria). */
 .msg-ia dl.ficha { margin: 6px 0 0; }
@@ -152,7 +155,7 @@ html:has(.ventana), .lamina { overflow-anchor: none; }
 .msg-ia ul.barras .relleno { display: block; height: 100%; border-radius: 999px; background: var(--naranja); border: 1.5px solid var(--filo); transform-origin: left; animation: crece 0.7s var(--ease); }
 @keyframes crece { from { transform: scaleX(0); } }
 .msg-ia ul.barras b { text-align: right; font: 700 15px var(--display); }
-.msg-ia ul.barras small { grid-column: 2 / -1; color: var(--muted); font-size: 13px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.msg-ia ul.barras small { grid-column: 2 / -1; color: var(--muted); font-size: 14px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .entrada { display: flex; align-items: flex-end; gap: 10px; margin: 0 16px 14px; padding: 8px 8px 8px 16px; border: 1.5px solid var(--line); border-radius: 24px; min-height: 48px; }
 .entrada #escribe { flex: 1; min-width: 0; align-self: center; padding: 2px 0; }
@@ -161,7 +164,7 @@ html:has(.ventana), .lamina { overflow-anchor: none; }
 .entrada .modo { align-self: flex-end; margin-bottom: 8.5px; }
 .placeholder { color: var(--muted); }
 /* «Modo empollón»: un interruptor siempre encendido, en broma. */
-.modo { display: inline-flex; align-items: center; gap: 6px; flex: none; font-size: 12.5px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.modo { display: inline-flex; align-items: center; gap: 6px; flex: none; font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
 .modo i { position: relative; width: 26px; height: 15px; border-radius: 999px; background: var(--naranja); border: 1.5px solid var(--filo); }
 .modo i::after { content: ""; position: absolute; top: 1.5px; right: 1.5px; width: 9px; height: 9px; border-radius: 50%; background: #111; }
 .modo .corto { display: none; }
@@ -185,6 +188,11 @@ html:has(.ventana), .lamina { overflow-anchor: none; }
   .p-hero { padding-top: 16px; }
   .p-hero h1 { font-size: min(46px, 13vw); white-space: normal; text-wrap: balance; }
   .p-entrada { grid-template-columns: 1fr; gap: 20px; }
+  .p-accion { grid-template-columns: 1fr 1fr; }
+  .p-accion .boton { min-height: 52px; }
+  .url { padding-left: 12px; }
+  .url code { font-size: clamp(11.5px, 3.45vw, 15px); }
+  .url button { padding: 0 14px; }
   .resumen { font-size: 16px; }
   .lamina { margin-top: 32px; }
   .dibujo { padding: 16px 12px 8px; }
@@ -195,7 +203,7 @@ html:has(.ventana), .lamina { overflow-anchor: none; }
   .estado .largo { display: none; }
   .portada section { padding-top: 72px; }
   .portada h2 { font-size: 28px; }
-  .cifras span { font-size: 13px; }
+  .cifras span { font-size: 14px; }
   .conecta { padding: 16px; box-shadow: 4px 4px 0 var(--naranja); }
   .clientes > div { grid-template-columns: 1fr; gap: 4px; }
   .hilo { padding: 14px 16px; }

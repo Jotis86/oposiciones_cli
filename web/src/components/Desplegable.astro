@@ -1,0 +1,35 @@
+---
+// Botón con menú propio. Con `filtro` el menú lleva arriba una caja para acortar la lista.
+interface Props {
+  id: string;
+  etiqueta: string;
+  /** Lo que pone el botón sin elegir nada. */
+  vacio: string;
+  /** Cómo se llama esa opción dentro del menú, si no es igual. */
+  vacioEnMenu?: string;
+  opciones: { valor: string; nombre: string; detalle: string; alias?: string }[];
+  filtro?: string;
+  sinResultados?: string;
+}
+
+const { id, etiqueta, vacio, vacioEnMenu = vacio, opciones, filtro, sinResultados } = Astro.props;
+---
+
+<div class="elige" id={id}>
+  <button type="button" class="ajuste" aria-haspopup="listbox" aria-expanded="false" aria-controls={`${id}-lista`} aria-label={`${etiqueta}: ${vacio}`} data-etiqueta={etiqueta}>
+    <span class="texto">{vacio}</span>
+    <svg class="flecha" viewBox="0 0 18 18" width="18" height="18" aria-hidden="true"><path d="M4 6.5l5 5 5-5" /></svg>
+  </button>
+  <div class="menu" hidden>
+    {filtro && <input class="filtro" type="text" placeholder={filtro} aria-label={filtro} aria-controls={`${id}-lista`} autocomplete="off" autocapitalize="off" spellcheck="false" />}
+    <ul id={`${id}-lista`} role="listbox" aria-label={etiqueta} tabindex="-1">
+      {[{ valor: "", nombre: vacio, detalle: "" }, ...opciones].map((o, i) => (
+        <li role="option" id={`${id}-${i}`} data-valor={o.valor} data-nombre={o.nombre} data-alias={"alias" in o ? o.alias : undefined} aria-selected={String(!o.valor)}>
+          {o.valor ? o.nombre : vacioEnMenu}
+          {o.detalle && <span>{o.detalle}</span>}
+        </li>
+      ))}
+      {sinResultados && <li class="nada" role="presentation" hidden>{sinResultados}</li>}
+    </ul>
+  </div>
+</div>

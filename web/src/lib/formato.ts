@@ -207,3 +207,17 @@ export function textoMargen(cierre: string, hoy: string): string {
   if (diasEntre(hoy, m) <= 0) return "Presenta cuanto antes";
   return `Presenta antes del ${fecha(m, false)}`;
 }
+
+/** «Ayuntamiento de Lugo» → «Ayto. de Lugo»: en poco sitio, que se lea el nombre. */
+export const abreviar = (organismo: string) => organismo.replace(/^Ayuntamiento de /i, "Ayto. de ").replace(/^Universidad /i, "Univ. ");
+
+/** Numeración del anuncio delante de una frase: «Titulación 3.7 Las personas…» → «Las personas…». */
+export function sinNumeral(texto: string): string {
+  const t = texto.trim().replace(/^(?:(?:Titulación(?: y otros requisitos)?|Pago de las tasas) )?(?:\d+(?:\.\d+)+\.?|[a-z]\)) (?=\p{Lu})/u, "");
+  return t.charAt(0).toLocaleUpperCase("es") + t.slice(1);
+}
+
+const REAPERTURA = /^Reapertura para algunas de estas plazas: /;
+/** Con «Reapertura para algunas de estas plazas: …» delante no se veía el puesto: va aparte. */
+export const reabierta = (c: { titulo: string | null }) => REAPERTURA.test(c.titulo ?? "");
+export const puesto = (c: { titulo: string | null; referencia: string }) => frase((c.titulo ?? "").replace(REAPERTURA, "")) || c.referencia;
