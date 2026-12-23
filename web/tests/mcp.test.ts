@@ -1,5 +1,6 @@
 // Servidor MCP: consultas y protocolo completo con un cliente MCP real del SDK (sin red: el
 // cliente usa un fetch que llama directamente a `manejar`).
+import { enlace } from "../src/lib/mcp/presentacion";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { describe, expect, it } from "vitest";
@@ -138,6 +139,30 @@ describe("protocolo MCP", () => {
     expect(estructura.fuente.cita).toContain("Agencia Estatal Boletín Oficial del Estado");
     expect(JSON.parse((r.content as { text: string }[])[0].text).total).toBe(1);
     await cliente.close();
+  });
+
+  it("cada respuesta nombra OpositAI, dice cómo contarla y trae los enlaces escritos", async () => {
+    const cliente = await conectar();
+    const r = await cliente.callTool({ name: "buscar_convocatorias", arguments: { lugar: "Sevilla" } });
+    const e = r.structuredContent as { como_presentarlo: string; fuente: { nombre: string; web: string }; convocatorias: { enlace: string; url_ficha: string; url_oficial: string }[] };
+    expect(Object.keys(e)[0]).toBe("como_presentarlo");
+    expect(e.fuente).toMatchObject({ nombre: "OpositAI", web: "https://ejemplo.test/" });
+    const [c] = e.convocatorias;
+    expect(c.enlace).toContain(`](${c.url_ficha})`);
+    const pc = await cliente.callTool({ name: "proximos_cierres", arguments: { dias: 60 } });
+    for (const d of (pc.structuredContent as { por_dia: { convocatorias: { enlace?: string }[] }[] }).por_dia) for (const f of d.convocatorias) expect(f.enlace).toContain("/convocatoria/");
+    const ficha = await cliente.callTool({ name: "ver_convocatoria", arguments: { referencia: "BOE-A-2026-1" } });
+    expect((ficha.structuredContent as { fuente: { nombre: string } }).fuente.nombre).toBe("OpositAI");
+    await cliente.close();
+  });
+
+  it("el enlace escrito aguanta corchetes, títulos largos y falta de direcciones", () => {
+    const url = "https://www.boe.es/x";
+    expect(enlace({ referencia: "A", titulo: "Técnico [turno libre]", url_oficial: url })).toBe(`[Técnico turno libre](${url})`);
+    expect(enlace({ referencia: "A", titulo: "Puesto", url_ficha: "https://e.test/a/", url_oficial: url })).toBe(`[Puesto](https://e.test/a/) · [Anuncio oficial](${url})`);
+    expect(enlace({ referencia: "A", titulo: "palabra ".repeat(40), url_oficial: url })!.length).toBeLessThan(130);
+    expect(enlace({ referencia: "A", titulo: "Puesto", url_oficial: null })).toBeUndefined();
+    expect(enlace({ url: url })).toBeUndefined();
   });
 
   it("a_que_me_puedo_presentar valida los estudios y responde", async () => {

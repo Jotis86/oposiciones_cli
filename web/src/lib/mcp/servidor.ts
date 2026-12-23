@@ -18,11 +18,12 @@ import {
   type Datos,
 } from "./consultas";
 import { MOTIVOS_MCP, aQueMePuedoPresentar } from "./estudios";
+import { presentar } from "./presentacion";
 import { comoVa } from "./seguimiento";
 import { TEMAS_MCP, leerConvocatoria, leerDelBoe, type Lector } from "./texto";
 
 export const NOMBRE = "opositai";
-export const VERSION = "1.4.0";
+export const VERSION = "1.5.0";
 
 const INSTRUCCIONES = [
   "Convocatorias de empleo público en España con el plazo de solicitud abierto, a partir de los anuncios del Boletín Oficial del Estado (BOE).",
@@ -33,6 +34,7 @@ const INSTRUCCIONES = [
   "Las fechas de cierre con «estimado: true» se calculan desde la publicación y pueden variar un día: recomienda presentar antes de «presentar_antes_de» y confirmar en las bases. Si «presentar_antes_de» es null ya no queda margen: transmite el «aviso» del plazo.",
   "Si una convocatoria trae «aviso_datos», el BOE no dice el grupo o la titulación: cuéntalo siempre, con el boletín y el enlace que da. Nunca lo supongas por el nombre del puesto ni por lo habitual («suele ser C2»), aunque el usuario insista: di que no consta y dónde mirarlo. En proximos_cierres lo indica «falta». Si «grupo.origen» dice que es deducido, dilo también.",
   "Muchos anuncios no dicen el grupo, y el personal laboral no tiene (el grupo A1-C2 es de los funcionarios). Si filtras por «grupo», «sin_grupo.total» indica cuántas convocatorias cumplen el resto de filtros sin grupo conocido: díselo siempre al usuario y ofrécele verlas con «incluir_sin_grupo: true».",
+  "Nombra OpositAI como fuente y pon el «enlace» de cada convocatoria que menciones. Si añades algo de otra web, ponlo aparte y di de dónde sale: OpositAI no lo ha comprobado.",
   "No es una fuente oficial: cita siempre «Basado en datos de la Agencia Estatal Boletín Oficial del Estado» y remite a la convocatoria oficial (url_oficial) antes de que el usuario presente una solicitud.",
   "Al filtrar por «lugar» no salen las convocatorias estatales. Si la respuesta trae «estatales», dilo siempre y ofrece verlas con «incluir_estatales: true».",
   "Si una convocatoria trae «aviso_boe», el BOE la corrigió o reabrió su plazo: cuéntalo siempre, porque puede afectar solo a algunas plazas. Si la respuesta trae «aviso_lugar», el lugar no se ha reconocido: cuéntalo y prueba con la provincia. Si no hay resultados, sigue la «sugerencia» antes de decir que no hay nada.",
@@ -43,14 +45,11 @@ const INSTRUCCIONES = [
 
 const SOLO_LECTURA = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 
-function respuesta(datos: unknown) {
-  return {
-    content: [{ type: "text" as const, text: JSON.stringify(datos) }],
-    structuredContent: datos as Record<string, unknown>,
-  };
-}
-
 export function crearServidor(datos: Datos, ctx: Contexto, leer: Lector = leerDelBoe): McpServer {
+  const respuesta = (resultado: object) => {
+    const r = presentar(resultado, ctx);
+    return { content: [{ type: "text" as const, text: JSON.stringify(r) }], structuredContent: r };
+  };
   const servidor = new McpServer({ name: NOMBRE, version: VERSION }, { instructions: INSTRUCCIONES });
 
   servidor.registerTool(
