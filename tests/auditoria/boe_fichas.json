@@ -2498,16 +2498,18 @@
     "provincia": "VALLADOLID",
     "comunidad": "CASTILLA Y LEÓN",
     "plazas": 6,
-    "grupo": null,
-    "grupos": [],
-    "grupo_incompleto": null,
+    "grupo": "A2",
+    "grupos": [
+     "A2"
+    ],
+    "grupo_incompleto": false,
     "plazo": {
      "dias": 15,
      "tipo": "hábiles"
     },
     "plazo_desde": "BOE"
    },
-   "nota": "extinción de incendios"
+   "nota": "extinción de incendios; suboficial es A2 (Ley 4/2007 de Castilla y León, leída el 23/12/2026)"
   },
   {
    "boe_id": "BOE-A-2026-21990",
@@ -4386,6 +4388,72 @@
     "provincia": "SANTA CRUZ DE TENERIFE",
     "comunidad": "CANARIAS",
     "plazas": 1
+   },
+   "parcial": true
+  },
+  {
+   "boe_id": "BOE-A-2026-26957",
+   "muestra": "ajuste",
+   "verificado": {
+    "grupo": "A1",
+    "grupos": [
+     "A1"
+    ]
+   },
+   "parcial": true
+  },
+  {
+   "boe_id": "BOE-A-2026-26807",
+   "muestra": "ajuste",
+   "verificado": {
+    "grupo": "A1",
+    "grupos": [
+     "A1"
+    ]
+   },
+   "parcial": true
+  },
+  {
+   "boe_id": "BOE-A-2026-26814",
+   "muestra": "ajuste",
+   "verificado": {
+    "grupo": "A1",
+    "grupos": [
+     "A1"
+    ]
+   },
+   "parcial": true
+  },
+  {
+   "boe_id": "BOE-A-2026-26815",
+   "muestra": "ajuste",
+   "verificado": {
+    "grupo": "A1",
+    "grupos": [
+     "A1"
+    ]
+   },
+   "parcial": true
+  },
+  {
+   "boe_id": "BOE-A-2026-26816",
+   "muestra": "ajuste",
+   "verificado": {
+    "grupo": "A1",
+    "grupos": [
+     "A1"
+    ]
+   },
+   "parcial": true
+  },
+  {
+   "boe_id": "BOE-A-2026-26431",
+   "muestra": "ajuste",
+   "verificado": {
+    "grupo": "A1",
+    "grupos": [
+     "A1"
+    ]
    },
    "parcial": true
   }

@@ -186,6 +186,14 @@ def _grupo_de_subescala(escala: str, subescala: str, clase: str | None) -> str |
 _DEDUCIDO = {"subescala": "Deducido de la subescala", "ley": "Fijado por la ley"}
 
 
+def _texto_deducido(deducido: dict[str, Any]) -> str:
+    resto = "; otras plazas sin grupo conocido" if deducido["incompleto"] else ""
+    return (
+        f"{_DEDUCIDO[deducido['origen']]} ({', '.join(deducido['grupos'])}{resto}): "
+        f"{deducido['evidencia']}"
+    )[:300]
+
+
 def _es_laboral(plaza: str) -> bool:
     return bool(re.search(r"\bpersonal laboral\b|\blaboral fij[oa]", plaza, re.IGNORECASE))
 
@@ -1122,6 +1130,12 @@ def registro(item: dict[str, Any], documento: dict[str, Any], publicado: date) -
         grupo_texto = ", ".join(del_anuncio)
     else:
         deducido = grupo_por_subescala(texto, comunidad, _titulo(item, categorias, texto))
+        norma = grupos.por_norma(
+            _titulo({"titulo": titulo_boe}, categorias, texto), f"{titulo_boe} {texto}"
+        )
+        if not deducido and norma:
+            deducido = {"grupo": norma[0], "grupos": [norma[0]], "incompleto": False,
+                        "origen": "ley", "evidencia": norma[1]}
         laboral = solo_laboral(texto, titulo_boe)
         de_tasa = (
             grupos.por_tasa(texto, "promoción interna" in titulo_boe.lower())
@@ -1141,14 +1155,9 @@ def registro(item: dict[str, Any], documento: dict[str, Any], publicado: date) -
                 "grupos": deducido["grupos"],
                 "grupo_evidencia": deducido["evidencia"],
             }
-            resto = ""
             if deducido["incompleto"]:
                 raw_grupo["grupo_incompleto"] = True
-                resto = "; otras plazas sin grupo conocido"
-            grupo_texto = (
-                f"{_DEDUCIDO[deducido['origen']]} ({', '.join(deducido['grupos'])}{resto}): "
-                f"{deducido['evidencia']}"
-            )[:300]
+            grupo_texto = _texto_deducido(deducido)
     titulacion = (extraido.get("titulacion") or {}).get("valor")
     boe_id = item["boe_id"]
     turnos = plazas_por_turno(texto, documento.get("tablas") or [], titulo_boe, plazas)
@@ -1343,6 +1352,17 @@ def completar_reapertura(
     else:
         # No se sabe cuáles se rectificaron.
         registro_["titulo"] = _recorta(f"Reapertura para algunas de estas plazas: {puestos}")
+        # Los grupos posibles son los de la original. Si todas son del mismo, es ese.
+        deducido = grupo_por_subescala(original.get("texto") or "", registro_["comunidad"] or None)
+        if not registro_["grupo_codigo"] and not registro_["raw"].get("grupos") and deducido:
+            registro_["grupo_codigo"] = deducido["grupo"]
+            registro_["grupo"] = _texto_deducido(deducido)
+            registro_["raw"].update(
+                grupo_origen=deducido["origen"], grupos=deducido["grupos"],
+                grupo_evidencia=deducido["evidencia"],
+            )
+            if deducido["incompleto"]:
+                registro_["raw"]["grupo_incompleto"] = True
     registro_["search_text"] = search_text(registro_)
 
 
