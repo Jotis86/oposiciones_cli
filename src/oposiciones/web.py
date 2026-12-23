@@ -10,6 +10,7 @@ Ficheros (``SCHEMA_VERSION`` cambia si se rompe la forma):
 - ``convocatorias.json``: fichas completas, para generar una página por convocatoria. Con
   ``--requisitos`` llevan ``analisis`` (lo que extrae ``analizar``).
 - ``indice.json``: filas ligeras para buscar y filtrar en el navegador.
+- ``seguibles.json``: convocatorias pasadas que se pueden seguir (ver ``seguibles``).
 """
 
 from __future__ import annotations

@@ -18,16 +18,18 @@ import {
   type Datos,
 } from "./consultas";
 import { MOTIVOS_MCP, aQueMePuedoPresentar } from "./estudios";
+import { comoVa } from "./seguimiento";
 import { TEMAS_MCP, leerConvocatoria, leerDelBoe, type Lector } from "./texto";
 
 export const NOMBRE = "opositai";
-export const VERSION = "1.2.0";
+export const VERSION = "1.3.0";
 
 const INSTRUCCIONES = [
   "Convocatorias de empleo público en España con el plazo de solicitud abierto, a partir de los anuncios del Boletín Oficial del Estado (BOE).",
   "Usa buscar_convocatorias para encontrar convocatorias (por puesto, lugar, titulación o administración), ver_convocatoria para el detalle de una, proximos_cierres para lo que termina pronto y resumen_convocatorias para cifras agregadas.",
   "Si el usuario dice sus estudios y pregunta a qué puede presentarse, usa a_que_me_puedo_presentar en vez de buscar grupo por grupo. Nunca digas «puedes presentarte»: di que encaja por nivel de estudios y remite a las bases. Cuenta siempre también las «dudosas» y su motivo. Si tiene un título universitario o de FP, pasa también su «carrera».",
   "Para lo que ver_convocatoria no dice (cómo es el examen, si piden carnet, el temario…), usa leer_convocatoria, que lee el anuncio en el BOE. Si «encontrado» es false, di que el anuncio no lo menciona, nunca que no lo piden, y da el boletín, el número, la fecha y el enlace de «boletin_de_las_bases» (y las rectificaciones, si las hay), y di que allí puede haber solo un anuncio que remita a la web del organismo. En casi todas las de ayuntamientos las bases están en el boletín provincial y aquí no se pueden leer.",
+  "Si el usuario ya se presentó o pregunta cómo va un proceso (listas de admitidos, fecha del examen, aprobados, nombramientos), usa como_va_mi_convocatoria, que también encuentra las cerradas. Si devuelve «candidatas», pregunta cuál es la suya antes de seguir. Sin novedades, di que el BOE no ha publicado nada más, nunca que no hay novedades: remite a la web del organismo. Da la fecha del examen solo si está en «sobre_el_examen», di si ya ha pasado y, si hay varias, a qué ejercicio, turno o especialidad corresponde cada una. Si lo último es una lista de aprobados o un nombramiento, léelo con leer_convocatoria (su referencia, sin «tema») y cuenta qué documentos piden y en qué plazo. No se buscan personas: para saber si alguien está en una lista hay que abrirla. Si es de un ayuntamiento o universidad y no sale a la primera, no repitas la búsqueda: el BOE no suele publicar nada más; remite al boletín provincial y a la web del organismo.",
   "Las fechas de cierre con «estimado: true» se calculan desde la publicación y pueden variar un día: recomienda presentar antes de «presentar_antes_de» y confirmar en las bases. Si «presentar_antes_de» es null ya no queda margen: transmite el «aviso» del plazo.",
   "Muchos anuncios no dicen el grupo, y el personal laboral no tiene (el grupo A1-C2 es de los funcionarios). Si filtras por «grupo», «sin_grupo.total» indica cuántas convocatorias cumplen el resto de filtros sin grupo conocido: díselo siempre al usuario y ofrécele verlas con «incluir_sin_grupo: true».",
   "No es una fuente oficial: cita siempre «Basado en datos de la Agencia Estatal Boletín Oficial del Estado» y remite a la convocatoria oficial (url_oficial) antes de que el usuario presente una solicitud.",
@@ -131,6 +133,7 @@ export function crearServidor(datos: Datos, ctx: Contexto, leer: Lector = leerDe
       title: "Leer el texto de una convocatoria",
       description:
         "Lee en el BOE el anuncio de una convocatoria y devuelve el apartado que se pida o los párrafos que mencionan algo. " +
+        "También lee los anuncios posteriores que da como_va_mi_convocatoria (admitidos, aprobados, nombramientos) y convocatorias ya cerradas, sin las listas de personas. " +
         "En las del Estado suele estar todo (requisitos, ejercicios, temario); en las de ayuntamientos el anuncio solo remite al boletín provincial.",
       inputSchema: {
         referencia: z.string().min(3).max(40).describe("Referencia de la convocatoria, p. ej. BOE-A-2026-24331"),
@@ -145,9 +148,36 @@ export function crearServidor(datos: Datos, ctx: Contexto, leer: Lector = leerDe
       const error = (text: string) => ({ isError: true, content: [{ type: "text" as const, text }] });
       try {
         const r = await leerConvocatoria(datos, args, ctx, leer);
-        return r ? respuesta(r) : error(`No hay ninguna convocatoria abierta con la referencia «${args.referencia}». Usa buscar_convocatorias para encontrarla.`);
+        return r ? respuesta(r) : error(`«${args.referencia}» no es un anuncio de empleo público del BOE. Usa buscar_convocatorias para las abiertas o como_va_mi_convocatoria para las ya cerradas.`);
       } catch {
         return error("Ahora mismo no se puede leer el anuncio en el BOE. Prueba en unos minutos o abre «url_oficial» de ver_convocatoria.");
+      }
+    },
+  );
+
+  servidor.registerTool(
+    "como_va_mi_convocatoria",
+    {
+      title: "¿Cómo va mi convocatoria?",
+      description:
+        "Qué ha publicado el BOE después de una convocatoria, abierta o ya cerrada: correcciones, admitidos, tribunal, fecha del examen, " +
+        "aprobados y nombramientos. Sirve sobre todo para las del Estado; en las de ayuntamientos y universidades el BOE casi nunca publica nada más. " +
+        "Con «referencia» responde directamente; con «texto», busca la convocatoria por su nombre.",
+      inputSchema: {
+        referencia: z.string().min(3).max(40).optional().describe("Referencia de la convocatoria en el BOE, p. ej. BOE-A-2026-13226"),
+        texto: z.string().max(200).optional().describe("Si no se sabe la referencia: cuerpo o puesto y, si ayuda, organismo, p. ej. «inspectores de hacienda» o «ingenieros aeronáuticos»"),
+        anio: z.number().int().min(2000).max(2100).optional().describe("Con «texto»: año en que se publicó la convocatoria"),
+      },
+      annotations: { title: "¿Cómo va mi convocatoria?", ...SOLO_LECTURA, openWorldHint: true },
+    },
+    async (args) => {
+      const error = (text: string) => ({ isError: true, content: [{ type: "text" as const, text }] });
+      if (!args.referencia && !args.texto) return error("Hace falta la «referencia» del BOE o el nombre del cuerpo o puesto en «texto».");
+      try {
+        const r = await comoVa(datos, args, ctx, leer);
+        return r ? respuesta(r) : error(`«${args.referencia}» no es una convocatoria del BOE. La referencia tiene la forma BOE-A-2026-13226; si no la sabes, busca con «texto».`);
+      } catch {
+        return error("Ahora mismo no se puede consultar el BOE. Prueba en unos minutos; no significa que no haya novedades.");
       }
     },
   );

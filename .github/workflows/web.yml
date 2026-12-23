@@ -84,7 +84,7 @@ jobs:
         run: uv run --no-sync oposiciones actualizar
 
       - name: Exportar para la web (solo BOE)
-        run: uv run --no-sync oposiciones exportar --out web/data --requisitos --solo-boe
+        run: uv run --no-sync oposiciones exportar --out web/data --requisitos --solo-boe --seguibles 540
 
       # No publicar datos viejos ni una exportación sospechosamente pequeña.
       - name: Comprobar los datos antes de publicar

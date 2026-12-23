@@ -22,7 +22,7 @@ Páginas:
 
 ```bash
 npm install
-npm run datos        # oposiciones exportar --out web/data --requisitos --solo-boe
+npm run datos        # oposiciones exportar --out web/data --requisitos --solo-boe --seguibles 540
 npm run dev          # http://localhost:4321 (páginas y /mcp)
 npm test             # tests del MCP y de la portada (vitest, sin red)
 npm run build        # salida para Vercel en .vercel/output/
@@ -60,6 +60,7 @@ la función al construir, así que van siempre a la par.
 | `a_que_me_puedo_presentar` | Según los estudios (y si ya es funcionario), separa las que encajan por nivel de las dudosas, agrupadas por motivo; admite lugar, puesto y carrera |
 | `ver_convocatoria` | Detalle de una convocatoria por su referencia del BOE: plazos, plazas por turno, tasa, temario y en qué boletín, número y fecha están las bases |
 | `leer_convocatoria` | Lee el anuncio en el BOE cuando se pide y devuelve un apartado (requisitos, examen, temario…) o los párrafos que mencionan algo |
+| `como_va_mi_convocatoria` | Lo que el BOE ha publicado después de una convocatoria, también si ya cerró: admitidos, tribunal, fecha del examen, aprobados y nombramientos. Por referencia o por nombre |
 | `proximos_cierres` | Lo que cierra en los próximos días, agrupado por fecha; admite lugar, grupo y turno |
 | `resumen_convocatorias` | Convocatorias y plazas (total, turno libre y promoción interna) por comunidad, provincia, grupo o administración |
 
@@ -74,9 +75,15 @@ primero las que la nombran, sin descartar ninguna. `no_encajan` cuenta las desca
 dudosas de un motivo y `pagina` recorre la lista. Las reglas (qué grupos permite cada título) están en
 `niveles.py` y llegan en `meta.json` (`estudios`): aquí no se repiten.
 
-`leer_convocatoria` es la única que sale a la red: pide al BOE el XML de un anuncio que ya está en los
+`como_va_mi_convocatoria` lee las «referencias posteriores» que el propio BOE anota en el XML de cada anuncio: no enlaza
+nada por parecido. Abre los tres últimos anuncios y el último que habla de los ejercicios, y copia los párrafos con el día o
+la hora del examen; nunca las listas de personas. Para encontrar por su nombre las ya cerradas usa `data/seguibles.json`
+(18 meses, sin ayuntamientos ni universidades, de las que el BOE casi nunca publica nada más). No guarda qué sigue nadie.
+
+`leer_convocatoria` y `como_va_mi_convocatoria` son las únicas que salen a la red. La primera pide al BOE el XML de un anuncio que ya está en los
 datos (nunca una dirección de fuera), con un User-Agent identificable, y lo guarda solo en la memoria de la función. El
-texto no se exporta ni se publica. `src/lib/mcp/texto.ts` lo separa por los títulos del propio BOE y busca palabras;
+texto no se exporta ni se publica. También lee anuncios de empleo del BOE que no están en los datos (aprobados,
+nombramientos, convocatorias cerradas): solo por referencia, y sin las tablas ni los párrafos con nombres o DNI. `src/lib/mcp/texto.ts` lo separa por los títulos del propio BOE y busca palabras;
 no interpreta requisitos. Si algo no aparece, responde que el anuncio no lo menciona y dónde están las bases.
 
 Los filtros no esconden lo que no se sabe:
@@ -99,7 +106,7 @@ filtro sobra. Al filtrar por lugar, `estatales` cuenta las que son para toda Esp
 reservas; si el anuncio no lo dice, lo avisa. `sin_fecha_de_cierre` lista aparte las que no dicen cuándo
 cierran: no cuentan como abiertas. `resumen_convocatorias` cuenta las mismas que `buscar_convocatorias`.
 
-Código: `src/lib/mcp/busqueda.ts` (puestos y lugares), `src/lib/mcp/estudios.ts` (a qué encajan unos estudios), `src/lib/mcp/consultas.ts` (consultas puras), `src/lib/mcp/servidor.ts` (herramientas y
+Código: `src/lib/mcp/busqueda.ts` (puestos y lugares), `src/lib/mcp/estudios.ts` (a qué encajan unos estudios), `src/lib/mcp/seguimiento.ts` (cómo va una convocatoria), `src/lib/mcp/consultas.ts` (consultas puras), `src/lib/mcp/servidor.ts` (herramientas y
 HTTP) y `src/pages/mcp.ts` (la ruta, que Vercel ejecuta como función).
 
 ## Despliegue en Vercel

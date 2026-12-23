@@ -44,6 +44,11 @@ El servidor MCP público es gratis, de solo lectura y no pide cuenta ni guarda n
 - **Claude Code**: `claude mcp add --transport http oposiciones https://opositai-app.vercel.app/mcp`
 - **Cursor, VS Code y otros**: añádela como servidor MCP remoto (HTTP).
 
+El conector ya le explica al asistente cómo usarlo, sin instalar nada más. Si usas Claude y quieres que te
+acompañe a elegir oposición y te prepare un plan, añade también la skill
+[`elegir-oposicion`](https://github.com/Jotis86/oposiciones_cli/blob/main/skills/elegir-oposicion/SKILL.md)
+(en Claude Code, copia su carpeta en `~/.claude/skills/`).
+
 Y pregunta con tus palabras:
 
 - «Tengo la ESO y no soy funcionario, ¿a qué me puedo presentar en Galicia?»
@@ -70,6 +75,7 @@ Las herramientas y filtros del servidor están en [`web/README.md`](https://gith
 | [`src/oposiciones/`](https://github.com/Jotis86/oposiciones_cli/tree/main/src/oposiciones) | `oposiciones`, el programa de terminal, que lee el BOE y el PAG. También genera los datos de la web, que son solo del BOE: el PAG no concede licencia expresa y ahí solo sirve de comprobación |
 | [`web/`](https://github.com/Jotis86/oposiciones_cli/blob/main/web/README.md) | La web y el servidor MCP público. Se actualizan solos cada mañana |
 | [`skills/oposiciones/`](https://github.com/Jotis86/oposiciones_cli/blob/main/skills/oposiciones/SKILL.md) | Instrucciones para que un agente use el programa de terminal |
+| [`skills/elegir-oposicion/`](https://github.com/Jotis86/oposiciones_cli/blob/main/skills/elegir-oposicion/SKILL.md) | Skill opcional para el MCP público: ayuda a elegir oposición y a hacer un plan |
 | [`docs/`](https://github.com/Jotis86/oposiciones_cli/tree/main/docs) | Fuentes, análisis de las bases y MCP local |
 
 El resto de este documento es sobre el **programa de terminal**, que hace las consultas en tu equipo y
@@ -413,6 +419,7 @@ oposiciones exportar --out web-data       # solo vigentes (~1 MB)
 oposiciones exportar --out web-data --historico --incluir-bolsas   # todo (~28 MB)
 oposiciones exportar --out web-data --requisitos  # + lo que extrae `analizar` en cada ficha
 oposiciones exportar --out web-data --solo-boe     # solo datos del BOE (lo que publica la web)
+oposiciones exportar --out web-data --seguibles 540   # + convocatorias pasadas del BOE que se pueden seguir
 ```
 
 La web está en [`web/`](https://github.com/Jotis86/oposiciones_cli/blob/main/web/README.md) (Astro, desplegada en Vercel): una sola página que

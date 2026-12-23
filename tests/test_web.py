@@ -163,7 +163,10 @@ def test_cli_exportar(built_index, tmp_path):
         "meta.json",
         "convocatorias.json",
         "indice.json",
+        "seguibles.json",
     }
+    # Sin --seguibles no se descarga ningún sumario.
+    assert json.loads((out / "seguibles.json").read_text(encoding="utf-8"))["convocatorias"] == []
     meta = json.loads((out / "meta.json").read_text(encoding="utf-8"))
     fichas = json.loads((out / "convocatorias.json").read_text(encoding="utf-8"))
     assert meta["seleccion"] == {

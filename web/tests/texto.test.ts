@@ -113,10 +113,9 @@ describe("leer_convocatoria", () => {
     expect(paginas).toBeGreaterThan(2);
     expect(vistos).toEqual(parrafos);
   });
-  it("solo lee anuncios del BOE que están en los datos", async () => {
+  it("solo pide al BOE referencias con su forma exacta", async () => {
     leido.length = 0;
-    expect(await pide({ referencia: "BOE-A-9999-9" })).toBeNull();
-    expect(await pide({ referencia: "123" })).toBeNull();
+    for (const referencia of ["123", "BOE-A-2026-1&x=1", "https://ejemplo.test/BOE-A-2026-1"]) expect(await pide({ referencia })).toBeNull();
     expect(leido).toEqual([]);
   });
 });

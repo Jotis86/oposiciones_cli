@@ -53,8 +53,15 @@ cambiar comportamiento.
   se añade a `web/tests/preguntas.test.ts`.
 - `web/src/lib/mcp/estudios.ts`: `a_que_me_puedo_presentar`. Las reglas de cada nivel salen de
   `niveles.para_web()`; si las cambias, ejecuta `./scripts/lugares-web.sh`.
+- `src/oposiciones/seguibles.py`: convocatorias pasadas del BOE que se pueden seguir (`seguibles.json`): del
+  sumario, y los cuerpos del anuncio si el título no los nombra.
+- `web/src/lib/mcp/seguimiento.ts`: `como_va_mi_convocatoria`. Usa las referencias posteriores que anota el BOE; no
+  enlaza por parecido ni devuelve listas de personas.
+- `skills/elegir-oposicion/`: skill opcional para el MCP público. Lo que valga para todos los asistentes va en
+  `INSTRUCCIONES` (`servidor.ts`), no aquí. Si la cambias, compara respuestas con y sin ella.
 - `web/src/lib/mcp/texto.ts`: `leer_convocatoria`. Pide el anuncio al BOE en el momento; ese texto no se
   guarda en `web/data` ni en las páginas. Separa apartados y busca, pero no deduce requisitos (eso, en Python).
+  También lee aprobados, nombramientos y convocatorias cerradas: `sinPersonas` quita nombres y DNI, y no se debe saltar.
 - `.github/workflows/web.yml`: actualización diaria y despliegue en Vercel; no publica si los datos
   no son de hoy o vienen casi vacíos.
 - `tests/fixtures/`: XML/JSON recortados. Los tests live son opt-in con `OPOSICIONES_LIVE=1`.

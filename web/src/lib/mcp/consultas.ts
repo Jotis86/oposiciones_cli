@@ -7,6 +7,17 @@ import { consultaLugar, consultaTexto, type ConsultaLugar } from "./busqueda";
 export interface Datos {
   meta: Meta;
   convocatorias: Convocatoria[];
+  /** Convocatorias no locales de los últimos meses, también cerradas (seguibles.json). */
+  seguibles?: Seguible[];
+}
+
+export interface Seguible {
+  referencia: string;
+  titulo: string;
+  organismo: string;
+  fecha: string;
+  /** Si el título habla de varios cuerpos: cuáles, según las tablas del anuncio. */
+  cuerpos?: string;
 }
 
 export interface Contexto {

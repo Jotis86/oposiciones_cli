@@ -120,12 +120,12 @@ describe("protocolo MCP", () => {
     return cliente;
   };
 
-  it("se presenta, anuncia instrucciones y 6 herramientas de solo lectura", async () => {
+  it("se presenta, anuncia instrucciones y 7 herramientas de solo lectura", async () => {
     const cliente = await conectar();
     expect(cliente.getServerVersion()?.name).toBe("opositai");
     expect(cliente.getInstructions()).toContain("Boletín Oficial del Estado");
     const { tools } = await cliente.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual(["a_que_me_puedo_presentar", "buscar_convocatorias", "leer_convocatoria", "proximos_cierres", "resumen_convocatorias", "ver_convocatoria"]);
+    expect(tools.map((t) => t.name).sort()).toEqual(["a_que_me_puedo_presentar", "buscar_convocatorias", "como_va_mi_convocatoria", "leer_convocatoria", "proximos_cierres", "resumen_convocatorias", "ver_convocatoria"]);
     for (const t of tools) expect(t.annotations?.readOnlyHint).toBe(true);
     await cliente.close();
   });
