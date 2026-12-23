@@ -3,11 +3,14 @@
 import type { APIRoute } from "astro";
 import convocatorias from "../../data/convocatorias.json";
 import meta from "../../data/meta.json";
-import type { Datos } from "../lib/mcp/consultas";
+import type { Datos, Seguible } from "../lib/mcp/consultas";
 import { manejar } from "../lib/mcp/servidor";
 
 export const prerender = false;
 
-const datos = { meta, convocatorias: convocatorias.convocatorias } as unknown as Datos;
+// Puede faltar en datos exportados con una versión anterior del CLI.
+const pasadas = Object.values(import.meta.glob<{ convocatorias: Seguible[] }>("../../data/seguibles.json", { eager: true, import: "default" }))[0];
+
+const datos = { meta, convocatorias: convocatorias.convocatorias, seguibles: pasadas?.convocatorias ?? [] } as unknown as Datos;
 
 export const ALL: APIRoute = ({ request }) => manejar(request, datos, import.meta.env.BASE_URL);

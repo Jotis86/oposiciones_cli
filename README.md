@@ -413,6 +413,7 @@ oposiciones exportar --out web-data       # solo vigentes (~1 MB)
 oposiciones exportar --out web-data --historico --incluir-bolsas   # todo (~28 MB)
 oposiciones exportar --out web-data --requisitos  # + lo que extrae `analizar` en cada ficha
 oposiciones exportar --out web-data --solo-boe     # solo datos del BOE (lo que publica la web)
+oposiciones exportar --out web-data --seguibles 540   # + convocatorias pasadas del BOE que se pueden seguir
 ```
 
 La web está en [`web/`](https://github.com/Jotis86/oposiciones_cli/blob/main/web/README.md) (Astro, desplegada en Vercel): una sola página que

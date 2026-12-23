@@ -9,7 +9,7 @@ from typing import Annotated, Any
 
 import typer
 
-from .. import config, progreso, web
+from .. import config, progreso, seguibles, web
 from ..db import refresh_states
 from ..errors import OposicionesError
 from ..normalize import parse_date, today
@@ -192,8 +192,8 @@ def register(app: typer.Typer) -> None:
         "exportar",
         rich_help_panel="Avanzado",
         help=(
-            "Exporta el índice a JSON para una web estática: meta.json, convocatorias.json "
-            "e indice.json. No descarga nada si ya hay índice; ejecuta antes `actualizar`. "
+            "Exporta el índice a JSON para una web estática: meta.json, convocatorias.json, "
+            "indice.json y seguibles.json. No descarga nada si ya hay índice; ejecuta antes `actualizar`. "
             "--requisitos sí lee los anuncios del BOE y los PDF de las bases (con caché)."
         ),
     )
@@ -228,6 +228,17 @@ def register(app: typer.Typer) -> None:
                 "del PAG se rehacen desde su anuncio del BOE y las que no tienen anuncio se omiten.",
             ),
         ] = False,
+        seguibles_: Annotated[
+            int,
+            typer.Option(
+                "--seguibles",
+                min=0,
+                metavar="DIAS",
+                help="Lista también las convocatorias no locales del BOE de los últimos DIAS, "
+                "abiertas o cerradas, para poder seguirlas (la web usa 540; 0: ninguna). La "
+                "primera vez descarga el sumario de cada día.",
+            ),
+        ] = 0,
         output_format: Annotated[
             str | None, typer.Option("--format", help="json (defecto), table, text o csv.")
         ] = None,
@@ -277,6 +288,12 @@ def register(app: typer.Typer) -> None:
                     desde=parse_date(index.boe_desde()),
                 ),
             )
+            pasadas, avisos = seguibles.listar(state.fetcher, base, seguibles_)
+            state.warnings.extend(avisos)
+            documentos["seguibles.json"] = {
+                "schema_version": web.SCHEMA_VERSION,
+                "convocatorias": pasadas,
+            }
             ficheros = web.escribir(out, documentos)
             meta = documentos["meta.json"]
             return {

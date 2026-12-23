@@ -22,7 +22,7 @@ export interface Apartado {
 
 const ENTIDADES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 
-function limpiar(xml: string): string {
+export function limpiar(xml: string): string {
   return xml
     .replace(/<[^>]+>/g, "")
     .replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (todo, e: string) => {
@@ -163,9 +163,10 @@ function paginar(lista: Apartado[]): Apartado[][] {
   return paginas;
 }
 
-export type Lector = (boeId: string) => Promise<string>;
+/** `maximoMs`: edad máxima de la copia en memoria, para lo que el BOE añade después al anuncio. */
+export type Lector = (boeId: string, maximoMs?: number) => Promise<string>;
 
-const memoria = new Map<string, Promise<string>>();
+const memoria = new Map<string, { texto: Promise<string>; hora: number }>();
 
 async function descargar(boeId: string): Promise<string> {
   const pedir = () => fetch(DOCUMENTO + boeId, { headers: { "User-Agent": AGENTE, Accept: "application/xml" }, signal: AbortSignal.timeout(ESPERA_MS) });
@@ -176,15 +177,14 @@ async function descargar(boeId: string): Promise<string> {
 }
 
 /** Lee del BOE con copia en memoria: un anuncio publicado no cambia. Los fallos no se guardan. */
-export const leerDelBoe: Lector = (boeId) => {
-  let texto = memoria.get(boeId);
-  if (!texto) {
-    texto = descargar(boeId);
-    memoria.set(boeId, texto);
-    texto.catch(() => memoria.delete(boeId));
-    if (memoria.size > EN_MEMORIA) memoria.delete(memoria.keys().next().value!);
-  }
-  return texto;
+export const leerDelBoe: Lector = (boeId, maximoMs = Infinity) => {
+  const copia = memoria.get(boeId);
+  if (copia && Date.now() - copia.hora <= maximoMs) return copia.texto;
+  const nueva = { texto: descargar(boeId), hora: Date.now() };
+  memoria.set(boeId, nueva);
+  nueva.texto.catch(() => memoria.get(boeId) === nueva && memoria.delete(boeId));
+  if (memoria.size > EN_MEMORIA) memoria.delete(memoria.keys().next().value!);
+  return nueva.texto;
 };
 
 export interface FiltrosTexto {
