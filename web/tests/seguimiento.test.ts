@@ -1,7 +1,7 @@
 // como_va_mi_convocatoria: referencias posteriores del XML del BOE (inventadas, con su misma forma), sin red.
 import { describe, expect, it } from "vitest";
-import { candidatas, comoVa, referencias } from "../src/lib/mcp/seguimiento";
-import type { Lector } from "../src/lib/mcp/texto";
+import { candidatas, comoVa } from "../src/lib/mcp/seguimiento";
+import { LISTA_OMITIDA, PERSONA_OMITIDA, leerConvocatoria, referencias, sinPersonas, type Lector } from "../src/lib/mcp/texto";
 import { HOY, conv, meta } from "./datos-prueba";
 
 const ctx = { hoy: HOY, origen: "https://ejemplo.test", base: "/" };
@@ -136,5 +136,44 @@ describe("como_va_mi_convocatoria", () => {
   it("junta las referencias repetidas", () => {
     const xml = doc("BOE-A-2026-5", { posteriores: [["BOE-A-2026-6", "SE CORRIGEN", "errores"], ["BOE-A-2026-6", "SE AMPLÍA", "el plazo"]] });
     expect(referencias(xml, "posterior")).toEqual([{ referencia: "BOE-A-2026-6", que: "SE CORRIGEN errores; SE AMPLÍA el plazo" }]);
+  });
+});
+
+describe("leer un anuncio posterior", () => {
+  const aprobados = doc("BOE-A-2026-9000", {
+    fecha: "20260505",
+    anteriores: [["BOE-A-2025-900", "PUBLICA", "la relación de aprobados"]],
+    texto: `<p class="articulo">Segundo.</p><p>Las personas aprobadas disponen de diez días hábiles para presentar el título.</p>
+<p>Declarar decaída a doña Vera Ruiz Sanz, con DNI ****4250*.</p><p>GARCÍA PÉREZ, ANA MARÍA</p>
+<p class="anexo_num">ANEXO I</p><table><tr><td>DNI</td><td>Apellidos y nombre</td></tr><tr><td>***1234**</td><td>LÓPEZ GIL, EVA</td></tr></table>
+<table><tr><td>Sede</td><td>Hora</td></tr><tr><td>Madrid</td><td>9:00</td></tr></table><p>Madrid, 4 de mayo de 2026.–La Subsecretaria, Susana Crisóstomo Sanz.</p>`,
+  });
+  const lector: Lector = async (id) => (id === "BOE-A-2026-9000" ? aprobados : BOE[id] ?? "<error/>");
+  it("da qué hay que presentar y en qué plazo, sin nombres ni DNI", async () => {
+    const r = (await leerConvocatoria(datos, { referencia: "boe-a-2026-9000" }, ctx, lector)) as any;
+    const todo = JSON.stringify(r);
+    expect(r).toMatchObject({ abierta: false, fecha_publicacion: "2026-05-05", encontrado: true, se_refiere_a: [{ referencia: "BOE-A-2025-900" }] });
+    expect(todo).toContain("diez días hábiles para presentar el título");
+    expect(todo).toContain("Madrid | 9:00");
+    expect(todo).toContain(LISTA_OMITIDA);
+    expect(todo).toContain(PERSONA_OMITIDA);
+    expect(todo).not.toMatch(/Vera|GARCÍA|LÓPEZ|4250|1234\*/);
+  });
+  it("buscar un nombre no revela si está, ni dice que no esté", async () => {
+    for (const buscar of ["López Gil", "Nadie Inventado"]) {
+      const r = (await leerConvocatoria(datos, { referencia: "BOE-A-2026-9000", buscar }, ctx, lector)) as any;
+      expect(r.encontrado).toBe(false);
+      expect(r.nota).toContain("no digas que alguien no está");
+    }
+  });
+  it("solo anuncios de empleo del BOE", async () => {
+    for (const referencia of ["BOE-A-2026-88", "BOE-A-2026-999", "../otra", "BOE-B-2026-1"]) expect(await leerConvocatoria(datos, { referencia }, ctx, lector)).toBeNull();
+  });
+  it("quita también a los miembros del tribunal", () => {
+    expect(sinPersonas("<p>Secretario suplente: Bruno Gil Mora, Cuerpo Superior.</p>")).toContain(PERSONA_OMITIDA);
+    expect(sinPersonas("<p>Secretario: funcionario del grupo A1.</p>")).toContain("funcionario");
+  });
+  it("no confunde con personas lugares ni requisitos", () => {
+    for (const p of ["Sedes: Madrid, Las Palmas y Sevilla.", "Madrid, Sevilla", "D) Certificado de antecedentes.", "El título de Bachiller, Técnico o equivalente."]) expect(sinPersonas(`<p>${p}</p>`)).toBe(`<p>${p}</p>`);
   });
 });

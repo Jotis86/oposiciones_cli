@@ -5,39 +5,13 @@ import type { Convocatoria } from "../datos";
 import { frase } from "../formato";
 import { consultaTexto } from "./busqueda";
 import { boletinDeLasBases, fuente, type Contexto, type Datos } from "./consultas";
-import { apartados, limpiar, type Lector } from "./texto";
+import { RECIENTE_MS, apartados, campo, esDeEmpleo, fecha, masReciente, referencias, sinPersonas, urlBoe, type Lector } from "./texto";
 
-/** Las referencias posteriores crecen con el tiempo: la copia en memoria vale poco rato. */
-const RECIENTE_MS = 10 * 60_000;
 /** Anuncios posteriores que se abren para dar su fecha y lo que dicen del examen. */
 const ABIERTOS = 3;
 const CANDIDATAS = 10;
 const PARRAFOS = 8;
 const LARGO = 700;
-
-const urlBoe = (id: string) => `https://www.boe.es/diario_boe/txt.php?id=${id}`;
-/** «BOE-A-2026-3659» → [2026, 3659]: el número crece con la fecha de publicación. */
-const orden = (id: string) => id.split("-").slice(2).map(Number);
-const masReciente = (a: string, b: string) => orden(b)[0] - orden(a)[0] || orden(b)[1] - orden(a)[1];
-
-const campo = (xml: string, etiqueta: string) => limpiar(new RegExp(`<${etiqueta}\\b[^>]*>([\\s\\S]*?)</${etiqueta}>`).exec(xml)?.[1] ?? "");
-const fecha = (aaaammdd: string) => (/^\d{8}$/.test(aaaammdd) ? `${aaaammdd.slice(0, 4)}-${aaaammdd.slice(4, 6)}-${aaaammdd.slice(6)}` : null);
-
-export interface Referencia {
-  referencia: string;
-  que: string;
-}
-
-/** Referencias que el BOE ha anotado en un anuncio, de la más reciente a la más antigua. */
-export function referencias(xml: string, cuales: "anterior" | "posterior"): Referencia[] {
-  const salida = new Map<string, Referencia>();
-  for (const m of xml.matchAll(new RegExp(`<${cuales}\\b[^>]*referencia="(BOE-A-\\d{4}-\\d+)"[^>]*>([\\s\\S]*?)</${cuales}>`, "g"))) {
-    const que = `${campo(m[2], "palabra")} ${campo(m[2], "texto")}`.replace(/\s+([,.])/g, "$1").trim();
-    const previa = salida.get(m[1]);
-    salida.set(m[1], { referencia: m[1], que: previa ? `${previa.que}; ${que}` : que });
-  }
-  return [...salida.values()].sort((a, b) => masReciente(a.referencia, b.referencia));
-}
 
 const EXAMEN = /ejercicio|\bprueba|\bexamen/i;
 const MES = "(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)";
@@ -60,7 +34,7 @@ function recortar(p: string): string {
  *  («Convocar a los aspirantes al primer ejercicio:»). Sin tablas: son listas de personas. */
 function sobreElExamen(xml: string): string[] | undefined {
   // Los títulos también presentan: «Fecha, hora y sede del primer ejercicio» de un anexo.
-  const todos = apartados(xml).flatMap((a) => [`${a.titulo.replace(/[.:]$/, "")}:`, ...a.parrafos.filter((p) => !p.includes(" | "))]);
+  const todos = apartados(sinPersonas(xml)).flatMap((a) => [`${a.titulo.replace(/[.:]$/, "")}:`, ...a.parrafos.filter((p) => !p.includes(" | "))]);
   const elegidos = new Set<number>();
   let presenta = -1;
   todos.forEach((p, i) => {
@@ -132,7 +106,7 @@ export async function comoVa(datos: Datos, f: FiltrosSeguimiento, ctx: Contexto,
   if (!/^BOE-A-\d{4}-\d{1,6}$/.test(referencia)) return null;
   const xml = await leer(referencia, RECIENTE_MS);
   // Solo oposiciones y concursos (sección II.B): de una ley no se sigue nada aquí.
-  if (campo(xml, "identificador") !== referencia || !/^2/.test(campo(xml, "seccion"))) return null;
+  if (!esDeEmpleo(xml, referencia)) return null;
   const posteriores = referencias(xml, "posterior");
   // Los últimos y, si no está entre ellos, el último que habla de los ejercicios.
   const abrir = new Set(posteriores.slice(0, ABIERTOS).map((p) => p.referencia));

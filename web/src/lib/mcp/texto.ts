@@ -34,6 +34,61 @@ export function limpiar(xml: string): string {
     .trim();
 }
 
+/** Las referencias posteriores crecen con el tiempo: la copia en memoria vale poco rato. */
+export const RECIENTE_MS = 10 * 60_000;
+
+export const urlBoe = (id: string) => `https://www.boe.es/diario_boe/txt.php?id=${id}`;
+/** «BOE-A-2026-3659» → [2026, 3659]: el número crece con la fecha de publicación. */
+const orden = (id: string) => id.split("-").slice(2).map(Number);
+export const masReciente = (a: string, b: string) => orden(b)[0] - orden(a)[0] || orden(b)[1] - orden(a)[1];
+
+export const campo = (xml: string, etiqueta: string) => limpiar(new RegExp(`<${etiqueta}\\b[^>]*>([\\s\\S]*?)</${etiqueta}>`).exec(xml)?.[1] ?? "");
+export const fecha = (aaaammdd: string) => (/^\d{8}$/.test(aaaammdd) ? `${aaaammdd.slice(0, 4)}-${aaaammdd.slice(4, 6)}-${aaaammdd.slice(6)}` : null);
+
+export interface Referencia {
+  referencia: string;
+  que: string;
+}
+
+/** Referencias que el BOE ha anotado en un anuncio, de la más reciente a la más antigua. */
+export function referencias(xml: string, cuales: "anterior" | "posterior"): Referencia[] {
+  const salida = new Map<string, Referencia>();
+  for (const m of xml.matchAll(new RegExp(`<${cuales}\\b[^>]*referencia="(BOE-A-\\d{4}-\\d+)"[^>]*>([\\s\\S]*?)</${cuales}>`, "g"))) {
+    const que = `${campo(m[2], "palabra")} ${campo(m[2], "texto")}`.replace(/\s+([,.])/g, "$1").trim();
+    const previa = salida.get(m[1]);
+    salida.set(m[1], { referencia: m[1], que: previa ? `${previa.que}; ${que}` : que });
+  }
+  return [...salida.values()].sort((a, b) => masReciente(a.referencia, b.referencia));
+}
+
+/** Es ese anuncio y es de oposiciones, concursos o nombramientos (sección II): no una ley. */
+export const esDeEmpleo = (xml: string, id: string) => campo(xml, "identificador") === id && /^2/.test(campo(xml, "seccion"));
+
+export const LISTA_OMITIDA = "[Lista de personas: no se copia aquí; está en url_oficial]";
+export const PERSONA_OMITIDA = "[Párrafo sobre personas concretas: no se copia aquí; está en url_oficial]";
+const CABECERA_PERSONAS = /apellidos|\bnombre y|\bd\.?n\.?i\b|\bn\.?i\.?f\b|doc\. iden/i;
+const DNI = /\*{2,}\s?\d|\d\s?\*{2,}|\b\d{8}-?[A-Z]\b/;
+const TRATAMIENTO = /\b[Dd]o(?:n|ña) [A-ZÁÉÍÓÚÑ]|\bD(?:\.ª|\.a|ª|ña\.|\.) ?[A-ZÁÉÍÓÚÑ][a-záéíóúñ]/;
+const NOMBRE = "(?:(?:[Dd]e|[Dd]el|[Ll]as?|[Ll]os|[YyIi]) )*[A-ZÁÉÍÓÚÜÑÇ][A-ZÁÉÍÓÚÜÑÇa-záéíóúüñçàèòï'’·-]*";
+/** «Secretario: Ana Pérez Gil, Cuerpo Superior…», en los tribunales. */
+const CARGO = new RegExp(`^(?:[–-] ?)?(?:President|Secretari|Vocal)[a-z/]*(?: (?:titular|suplente|primer|segund|tercer)[a-z/]*)*: ${NOMBRE} ${NOMBRE}`);
+/** «GARCÍA PÉREZ, ANA MARÍA»: dos apellidos o más, coma y nombre, todo con mayúscula y nada más. */
+const APELLIDOS = new RegExp(`^(?:\\d+[.\\s–-]*)?${NOMBRE}(?: ${NOMBRE}){1,5}, ${NOMBRE}(?: ${NOMBRE}){0,3}\\.?$`);
+
+/** Quita listas y párrafos con nombres o DNI. Los aprobados y nombramientos los llevan; quien
+ *  quiera buscar a alguien tiene que abrir el BOE. */
+export function sinPersonas(xml: string): string {
+  return xml.replace(/<table\b[\s\S]*?<\/table>|<p\b([^>]*)>([\s\S]*?)<\/p>/g, (todo, atributos?: string, dentro?: string) => {
+    if (dentro === undefined) {
+      const celdas = [...todo.matchAll(/<t[dh]\b[^>]*?(?:\/>|>([\s\S]*?)<\/t[dh]>)/g)].map((c) => limpiar(c[1] ?? ""));
+      const personas = CABECERA_PERSONAS.test(celdas.slice(0, 15).join(" ")) || celdas.some((c) => DNI.test(c) || TRATAMIENTO.test(c) || APELLIDOS.test(c) || CARGO.test(c));
+      return personas ? `<p>${LISTA_OMITIDA}</p>` : todo;
+    }
+    const texto = limpiar(dentro);
+    return DNI.test(texto) || TRATAMIENTO.test(texto) || APELLIDOS.test(texto) || CARGO.test(texto) ? `<p${atributos}>${PERSONA_OMITIDA}</p>` : todo;
+  });
+}
+
 // Clases de párrafo del BOE que son títulos, de mayor a menor.
 const NIVEL: Record<string, number> = { anexo: 0, anexo_num: 0, anexo_tit: 0, centro_negrita: 1, articulo: 1, centro_cursiva: 2, centro_redonda: 3 };
 
@@ -196,11 +251,46 @@ export interface FiltrosTexto {
   pagina?: number;
 }
 
+/** Un anuncio que no es de una convocatoria abierta: aprobados, nombramientos, o una ya cerrada. */
+async function leerOtroAnuncio(datos: Datos, f: FiltrosTexto, leer: Lector) {
+  // Solo la referencia, con su forma exacta: nunca una dirección que venga de fuera.
+  if (!/^BOE-A-\d{4}-\d{1,6}$/.test(f.referencia)) return null;
+  const xml = await leer(f.referencia, RECIENTE_MS);
+  if (!esDeEmpleo(xml, f.referencia)) return null;
+  const todos = apartados(sinPersonas(xml));
+  const { apartados: lista, como } = seleccionar(todos, f);
+  const paginas = paginar(lista);
+  const pagina = Math.min(Math.max(f.pagina ?? 1, 1), paginas.length);
+  const anteriores = referencias(xml, "anterior");
+  return {
+    referencia: f.referencia,
+    titulo: campo(xml, "titulo"),
+    organismo: campo(xml, "departamento"),
+    fecha_publicacion: fecha(campo(xml, "fecha_publicacion")),
+    tema: f.tema,
+    buscar: f.buscar,
+    encontrado: lista.length > 0,
+    abierta: false,
+    aviso: "No está entre las convocatorias abiertas: es un anuncio posterior o de una convocatoria ya cerrada. Los plazos que cita se cuentan como dice el texto (casi siempre, en días hábiles desde el día siguiente a su publicación): da la frase tal cual y no calcules una fecha límite como segura.",
+    nota: !lista.length
+      ? "Eso no aparece en el texto del anuncio. Los nombres no se copian ni se buscan aquí, así que no digas que alguien no está en una lista: hay que abrir «url_oficial». Para lo demás, pide el anuncio sin «tema» ni «buscar»."
+      : como === "parrafos"
+        ? "Son solo los párrafos que lo mencionan, sin su contexto: si hay duda, pide el anuncio sin «tema» ni «buscar»."
+        : undefined,
+    se_refiere_a: anteriores.length ? anteriores : undefined,
+    pagina,
+    paginas: paginas.length,
+    texto: paginas[pagina - 1],
+    indice: pagina === 1 ? [...new Set(todos.map((a) => a.dentro_de ?? a.titulo))].slice(0, 60) : undefined,
+    url_oficial: urlBoe(f.referencia),
+    fuente: fuente(datos.meta),
+  };
+}
+
 export async function leerConvocatoria(datos: Datos, f: FiltrosTexto, ctx: Contexto, leer: Lector = leerDelBoe) {
   const ref = f.referencia.trim().toUpperCase();
   const c: Convocatoria | undefined = datos.convocatorias.find((x) => x.referencia.toUpperCase() === ref);
-  if (!c) return null;
-  // Solo anuncios del BOE que ya están en los datos: nunca una dirección que venga de fuera.
+  if (!c) return leerOtroAnuncio(datos, { ...f, referencia: ref }, leer);
   const boeId = /^BOE-[A-Z]-\d{4}-\d+$/.exec(c.boe_id ?? c.referencia)?.[0];
   if (!boeId) return null;
   const todos = apartados(await leer(boeId));
