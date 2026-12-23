@@ -36,7 +36,7 @@ const datos = {
   meta,
   convocatorias: [
     conv({}),
-    conv({ referencia: "BOE-A-2026-2", boe_id: "BOE-A-2026-2", analisis: { avisos: ["las bases completas están en el BOP de Sevilla"], bases: { ...CITA, tambien_en: [], rectificaciones: [{ ...CITA, numero: "120" }] } } as never }),
+    conv({ referencia: "BOE-A-2026-2", boe_id: "BOE-A-2026-2", analisis: { avisos: ["las bases completas están en el BOP de Sevilla"], bases: { ...CITA, tambien_en: [], rectificaciones: [{ ...CITA, numero: "120", url_fecha: "https://bop.test/dia" }] } } as never }),
     conv({ referencia: "123", boe_id: "../../otra" }),
   ],
 };
@@ -76,6 +76,9 @@ describe("leer_convocatoria", () => {
     expect(r!.nota).toContain("no significa que no se pida");
     expect(r!.boletin_de_las_bases).toMatchObject({ boletin: "BOP de Sevilla", numero: "95", fecha: "2026-05-22", url: "https://bop.test/", tambien_en: undefined });
     expect(r!.boletin_de_las_bases!.nota).toContain("rectificaron");
+    expect(r!.boletin_de_las_bases!.nota).toContain("página general");
+    expect(r!.boletin_de_las_bases!.nota).toContain("prueba primero la fecha");
+    expect(r!.boletin_de_las_bases!.rectificaciones![0]).toMatchObject({ url: "https://bop.test/dia", enlace_a: "el boletín de ese día" });
     const ficha = verConvocatoria(datos, "BOE-A-2026-2", ctx)!;
     expect(ficha.requisitos.boletin_de_las_bases).toEqual(r!.boletin_de_las_bases);
     expect(verConvocatoria(datos, "BOE-A-2026-1", ctx)!.requisitos.boletin_de_las_bases).toBeUndefined();

@@ -83,12 +83,14 @@ export interface Dato {
   evidencia: string | null;
 }
 
-/** Número de un boletín, tal como lo cita el anuncio. `url` es la página del boletín, no el anuncio. */
+/** Número de un boletín, tal como lo cita el anuncio. `url` es la página del boletín y `url_fecha`,
+ *  si se conoce, la de ese día; ninguna es la del anuncio. */
 export interface CitaBoletin {
   boletin: string;
   numero: string | null;
   fecha: string | null;
   url: string;
+  url_fecha?: string | null;
 }
 
 export interface Analisis {

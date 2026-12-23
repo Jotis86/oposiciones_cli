@@ -3,7 +3,9 @@
 El BOE usa fórmulas fijas: "En el «Boletín Oficial de la Provincia de Lugo» número 95, de 22 de
 mayo de 2026, se han publicado las bases…" y, si hubo cambios, "Dichas bases fueron rectificadas
 en los términos publicados en el «…» número…". Solo se da lo que dice el anuncio: sin número o
-sin fecha, ``None``. El enlace es a la página del boletín, no al anuncio, que no se ha leído.
+sin fecha, ``None``. ``url`` es la página del boletín y ``url_fecha``, si ese boletín tiene una
+dirección por día, la del día citado; ninguna es la del anuncio, que no se ha leído. No se enlaza
+por número porque el BOE a veces lo cita mal (BOE-A-2026-25676: dice 209 y es el 210).
 """
 
 from __future__ import annotations
@@ -90,6 +92,27 @@ _OTROS = {
         "https://www.xunta.gal/diario-oficial-galicia/portalPublicoHome.do?lang=es",
 }
 
+# Dirección del boletín de un día. Comprobadas el 23/12/2026 abriendo todas las fechas citadas.
+_DIPUTACION = "publica/consulta-de-bops/buscador/BOP-{d}-{m}-{a}/"
+_POR_FECHA = {
+    "boletin oficial de la comunidad de madrid":
+        "https://www.bocm.es/search-day-month?field_date%5Bdate%5D={d}%2F{m}%2F{a}",
+    "boletin oficial de la provincia de badajoz":
+        "https://www.dip-badajoz.es/bop/index.php?FechaSolicitada={a}{m}{d}",
+    "boletin oficial de la provincia de barcelona": "https://bop.diba.cat/anteriors/{a}-{m}-{d}",
+    "boletin oficial de la provincia de ciudad real": "https://bop.dipucr.es/bop/{a}/{m}/{d}",
+    "boletin oficial de la provincia de cordoba": "https://bop.dipucordoba.es/dia/{d}-{m}-{a}",
+    "boletin oficial de la provincia de granada": "https://bop.dipgra.es/" + _DIPUTACION,
+    "boletin oficial de la provincia de huesca": "https://bop.dphuesca.es/" + _DIPUTACION,
+    "boletin oficial de la provincia de leon": "https://bop.dipuleon.es/" + _DIPUTACION,
+    "boletin oficial de la provincia de pontevedra":
+        "https://boppo.depo.gal/detalle/-/boppo/{a}/{m}/{d}",
+    "boletin oficial del principado de asturias":
+        "https://miprincipado.asturias.es/bopa-sumario"
+        "?p_p_id=pa_sede_bopa_web_portlet_SedeBopaSummaryWeb&p_p_lifecycle=0&p_p_state=normal"
+        "&p_p_mode=view&p_r_p_summaryDate={d}%2F{m}%2F{a}&p_r_p_summaryIsSearch=false",
+}
+
 _MESES = (
     "enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre",
     "octubre", "noviembre", "diciembre",
@@ -130,6 +153,15 @@ def enlace(boletin: str) -> str:
     return url or DIRECTORIO
 
 
+def enlace_fecha(boletin: str, fecha: str | None) -> str | None:
+    """Página del boletín de ese día (``AAAA-MM-DD``), si tiene una dirección conocida."""
+    plantilla = _POR_FECHA.get(norm(boletin))
+    if not plantilla or not fecha:
+        return None
+    anio, mes, dia = fecha.split("-")
+    return plantilla.replace("{a}", anio).replace("{m}", mes).replace("{d}", dia)
+
+
 def _fecha(cita: re.Match[str]) -> str | None:
     if not cita["dia"]:
         return None
@@ -147,6 +179,7 @@ def _leer(citas: str) -> list[dict[str, Any]]:
             "numero": cita["numero"].rstrip(".") if cita["numero"] else None,
             "fecha": _fecha(cita),
             "url": enlace(cita["boletin"]),
+            "url_fecha": enlace_fecha(cita["boletin"], _fecha(cita)),
         }
         for cita in _CITAS.finditer(citas)
         if "estado" not in norm(cita["boletin"])
