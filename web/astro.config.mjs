@@ -6,7 +6,9 @@ import vercel from "@astrojs/vercel";
 // Todo se genera en estático salvo /mcp (servidor MCP), que Vercel ejecuta como función.
 export default defineConfig({
   output: "static",
-  adapter: vercel(),
+  // Visitas de la web (Vercel Web Analytics, sin cookies): solo en el despliegue, que lleva SITE_URL.
+  // Si se quita o se cambia, hay que actualizar los apartados 5 y 6 del aviso legal.
+  adapter: vercel({ webAnalytics: { enabled: Boolean(process.env.SITE_URL) } }),
   site: process.env.SITE_URL || undefined,
   base: process.env.BASE_PATH || "/",
   trailingSlash: "ignore",
