@@ -20,6 +20,7 @@ from oposiciones.niveles import (
     NIVELES,
     clausulas,
     exige_doctorado,
+    nivel_exigido,
     para_web,
     resolver_nivel,
     resolver_turno,
@@ -260,6 +261,8 @@ def test_grupo_b_del_boe_no_se_pierde(index):
          "la fecha de fin del plazo de presentación de solicitudes.", True),
         ("título universitario de grado o bien licenciatura, ingeniería superior o "
          "arquitectura, o titulación equivalente, o cumplir las condiciones", True),
+        ("título universitario de Grado, Diplomatura Universitaria, Ingeniero Técnico, Arquitecto "
+         "Técnico o título declarado equivalente, o del resguardo de haber satisfecho", True),
         ("el título de Licenciatura o Grado en Medicina a la fecha de fin del plazo", False),
         ("el título de Ingeniero Técnico de Obras Públicas", False),
         ("Título de ingeniería o grado más máster que habilite para la profesión", False),
@@ -271,6 +274,27 @@ def test_grupo_b_del_boe_no_se_pierde(index):
 )
 def test_titulacion_generica(titulacion, generica):
     assert titulacion_generica(titulacion) is generica
+
+
+@pytest.mark.parametrize(
+    ("titulacion", "nivel"),
+    [
+        ("el título de Graduado en Educación Secundaria Obligatoria.", "C2"),
+        ("título de Técnico, Graduado en Educación Secundaria, o titulación equivalente", "C2"),
+        ("título de Graduado en Educación Secundaria Obligatoria, Bachiller Elemental", "C2"),
+        ("el título de Bachiller o Técnico", "C1"),
+        ("Título de Formación Profesional de grado superior en Informática", "B"),
+        ("título universitario de Grado, Diplomatura Universitaria, Ingeniero Técnico", "A2"),
+        ("título de Licenciatura, Ingeniería, Arquitectura, Grado o equivalentes", "A1"),
+        ("Título universitario oficial de Licenciado/a, Graduado/a en Informática", "A1"),
+        ("el título que a continuación se indica", None),
+        ("Bachiller", None),
+        ("título de Grado y máster habilitante", None),
+        ("", None),
+    ],
+)
+def test_nivel_exigido(titulacion, nivel):
+    assert nivel_exigido(titulacion) == nivel
 
 
 def test_reglas_de_estudios_para_la_web():

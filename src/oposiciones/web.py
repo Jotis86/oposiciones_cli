@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any
 
 from . import geografia
-from .niveles import exige_doctorado, para_web, titulacion_generica
+from .niveles import exige_doctorado, nivel_exigido, para_web, titulacion_generica
 from .normalize import parse_date, today
 from .plazos import PLAZO_ESTIMADO, festivos_nacionales
 from .providers.pag import compact
@@ -129,8 +129,14 @@ def ficha(record: dict[str, Any]) -> dict[str, Any]:
     raw = record.get("raw") or {}
     data["plazas_detalle"] = {**(record.get("plazas") or {}), **(raw.get("turnos") or {})}
     # Para «¿a qué me puedo presentar?»: si vale cualquier carrera o si hace falta un doctorado.
-    # Con varios grupos la titulación puede ser solo la de uno, así que no se dice nada.
-    if record.get("grupo_codigo"):
+    # Con varios grupos o varios puestos la titulación puede ser solo la de uno: no se dice nada.
+    nivel = None
+    if not record.get("grupo_codigo") and not raw.get("grupos"):
+        if ";" not in str(record.get("titulo") or ""):
+            nivel = nivel_exigido(record.get("titulacion"))
+        if nivel:
+            data["nivel_exigido"] = nivel
+    if record.get("grupo_codigo") or nivel:
         if titulacion_generica(record.get("titulacion")):
             data["titulacion_generica"] = True
         if exige_doctorado(record.get("titulacion")):

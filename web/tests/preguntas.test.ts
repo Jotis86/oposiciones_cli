@@ -286,4 +286,31 @@ describe("¿a qué me puedo presentar?", () => {
     expect(m.encajan).not.toHaveProperty("convocatorias");
     expect(m.dudosas.por_motivo.find((x) => x.motivo === "grupo_desconocido")).toMatchObject({ total: 2, pagina: 2, paginas: 2, convocatorias: [expect.anything()] });
   });
+  it("personal laboral: si el anuncio dice el título, deja de ser dudosa", () => {
+    const con = (extra: object) => ({ meta, convocatorias: [c("x", null, { laboral: true, ...extra })] });
+    const ver = (estudios: string, extra: object) => {
+      const r = aQueMePuedoPresentar(con(extra), { estudios }, ctx);
+      return [r.encajan.total, r.dudosas.por_motivo.map((m) => m.motivo), r.no_encajan.piden_mas_estudios];
+    };
+    expect(ver("eso", { nivel_exigido: "C2" })).toEqual([1, [], 0]);
+    expect(ver("eso", { nivel_exigido: "A1" })).toEqual([0, [], 1]);
+    expect(ver("grado", { nivel_exigido: "A1" })).toEqual([0, ["carrera_concreta"], 0]);
+    expect(ver("grado", { nivel_exigido: "A1", titulacion_generica: true })).toEqual([1, [], 0]);
+  });
+  it("con la carrera, primero las que la nombran y sin perder ninguna", () => {
+    const juridicas: Datos = {
+      meta,
+      convocatorias: [
+        c("tag", "A1", { titulo: "Técnico/a de Administración General", cierre: "2026-12-21" }),
+        c("letrado", "A1", { titulo: "Letrado/a" }),
+        c("prisiones", "A1", { titulo: "Cuerpo Superior", titulacion: "título de Grado en Derecho" }),
+        c("medico", "A1", { titulo: "Médico/a", organismo: "Colegio de Derecho" }),
+      ],
+    };
+    const r = aQueMePuedoPresentar(juridicas, { estudios: "grado", carrera: "Grado en Derecho", motivo: "carrera_concreta" }, ctx);
+    const m = r.dudosas.por_motivo[0] as unknown as { total: number; nombran_la_carrera: number; convocatorias: { referencia: string; nombra_la_carrera?: boolean }[] };
+    expect([m.total, m.nombran_la_carrera]).toEqual([4, 2]);
+    expect(m.convocatorias.map((x) => x.referencia)).toEqual(["letrado", "prisiones", "tag", "medico"]);
+    expect(m.convocatorias[2].nombra_la_carrera).toBeUndefined();
+  });
 });

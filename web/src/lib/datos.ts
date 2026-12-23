@@ -60,6 +60,8 @@ export interface Convocatoria {
   /** A1 o A2 en la que vale cualquier título universitario de ese nivel. */
   titulacion_generica?: boolean;
   exige_doctorado?: boolean;
+  /** Sin grupo, pero el anuncio dice el título: grupo de nivel equivalente (no el de la plaza). */
+  nivel_exigido?: string;
   requisitos: string | null;
   observaciones: string | null;
   nivel_titulacion: string | null;

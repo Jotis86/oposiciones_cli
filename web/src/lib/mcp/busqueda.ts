@@ -78,6 +78,43 @@ export function consultaTexto(texto: string | undefined): Consulta {
   };
 }
 
+// Cómo se llaman los puestos de cada carrera: «Derecho» también es «letrado» o «jurista».
+const CARRERAS: [string, string[]][] = [
+  ["derecho", ["jurista", "juridico", "abogado", "letrado"]],
+  ["medicina", ["medico"]],
+  ["enfermeria", ["enfermero"]],
+  ["psicologia", ["psicologo"]],
+  ["farmacia", ["farmaceutico"]],
+  ["fisioterapia", ["fisioterapeuta"]],
+  ["veterinaria", ["veterinario"]],
+  ["arquitectura", ["arquitecto"]],
+  ["ingenieria", ["ingeniero"]],
+  ["informatica", ["informatico", "tecnologias informacion", "sistemas informacion"]],
+  ["economia", ["economista"]],
+  ["trabajo social", ["trabajador social"]],
+  ["educacion social", ["educador social"]],
+  ["magisterio", ["maestro"]],
+  ["educacion infantil", ["maestro", "educador infantil"]],
+  ["educacion primaria", ["maestro"]],
+  ["biblioteconomia", ["bibliotecario", "biblioteca", "archivero", "archivo"]],
+  ["periodismo", ["periodista"]],
+  ["biologia", ["biologo"]],
+  ["quimica", ["quimico"]],
+  ["arqueologia", ["arqueologo"]],
+];
+
+/** ¿Nombra el puesto o la titulación esta carrera? No mira el organismo ni la disposición. */
+export function consultaCarrera(carrera: string | undefined): ((c: Convocatoria) => boolean) | null {
+  const pedidas = palabras(carrera ?? "").filter((p) => !VACIAS.has(p) && !["grado", "graduado", "graduada", "licenciado", "licenciada", "licenciatura"].includes(p));
+  if (!pedidas.length) return null;
+  const dicha = pedidas.join(" ");
+  const alternativas = [pedidas, ...CARRERAS.filter(([nombre]) => ` ${dicha} `.includes(` ${nombre} `)).flatMap(([, puestos]) => puestos.map(palabras))];
+  return (c) => {
+    const t = conBordes([c.titulo, c.cuerpo, c.titulacion]);
+    return alternativas.some((a) => a.every((p) => contiene(t, p)));
+  };
+}
+
 export interface ConsultaLugar {
   coincide: (c: Convocatoria) => boolean;
   /** Cómo se ha entendido, para que el asistente lo cuente si hace falta. */

@@ -120,16 +120,16 @@ def exige_doctorado(titulacion: str | None) -> bool:
 _LISTA_DE_TITULOS = re.compile(
     r"\btitulos?\s+(?:universitari\w+\s+)?(?:oficial\w*\s+)?(?:de\s+)?(?P<lista>.+?)"
     r"(?=\s+(?:a la fecha|en la fecha|antes de|de conformidad|segun|o tener cumplidas|"
-    r"o cumplir|o en condiciones|para su expedicion)\b|$)"
+    r"o cumplir|o en condiciones|o del resguardo|para su expedicion)\b|$)"
 )
 _PALABRA_GENERICA = re.compile(
     r"licenciad[oa]s?|licenciaturas?|ingenier[oa]s?|ingenierias?|arquitect[oa]s?|arquitecturas?|"
     r"grados?|graduad[oa]s?|diplomad[oa]s?|diplomaturas?|tecnic[oa]s?|superior(?:es)?|"
-    r"universitari[oa]s?|titul(?:o|os|acion)|oficial(?:es)?|equivalentes?|bien|"
+    r"universitari[oa]s?|titul(?:o|os|acion)|oficial(?:es)?|declarad[oa]s?|equivalentes?|bien|"
     r"a|o|u|y|de|del|el|la|los|las"
 )
 _TITULO_BASE = re.compile(r"\b(?:licenciad|licenciatura|grado|graduad|diplomad|diplomatura)")
-_PIDE_ALGO_MAS = re.compile(r"\b(?:habilit|master|doctor|especialidad|profesion)")
+_PIDE_ALGO_MAS = re.compile(r"\b(?:habilit|master|doctor|especialidad|profesion\b)")
 
 
 def titulacion_generica(titulacion: str | None) -> bool:
@@ -142,6 +142,36 @@ def titulacion_generica(titulacion: str | None) -> bool:
     return bool(_TITULO_BASE.search(lista)) and all(
         _PALABRA_GENERICA.fullmatch(palabra) for palabra in lista.split()
     )
+
+
+_ESO = re.compile(r"\b(?:educacion secundaria|graduado escolar|e\.?s\.?o)\b")
+_BACHILLER = re.compile(r"\bbachiller(?:ato)?\b")
+_FP_SUPERIOR = re.compile(r"\btecnic[oa]s? superior(?:es)?\b|\b(?:profesional|ciclo) de grado superior\b")
+_CARRERA_MEDIA = re.compile(r"\b(?:diplomad|diplomatura|(?:ingenier|arquitect)\w+ tecnic)")
+_CARRERA = re.compile(r"\b(?:licenciad|licenciatura|grado en|graduad[oa](?: a)? en|titulo universitario)")
+_TITULO_EXIGIDO = re.compile(r"\b(?:titulo|titulacion)\b")
+
+
+def nivel_exigido(titulacion: str | None) -> str | None:
+    """Grupo equivalente al título que pide un anuncio sin grupo (personal laboral, sobre todo).
+
+    Es solo el nivel de estudios, no el grupo de la plaza. Con títulos alternativos ("Técnico,
+    Graduado en Educación Secundaria") cuenta el más bajo. ``None`` si no queda claro.
+    """
+    text = norm(titulacion)
+    if not _TITULO_EXIGIDO.search(text) or _PIDE_ALGO_MAS.search(text):
+        return None
+    if _ESO.search(text):
+        return "C2"
+    if _BACHILLER.search(text):
+        return "C1"
+    if _FP_SUPERIOR.search(text):
+        return "B"
+    if _CARRERA_MEDIA.search(text):
+        return "A2"
+    if _CARRERA.search(text) or titulacion_generica(titulacion):
+        return "A1"
+    return None
 
 
 # Grupos que encajan por nivel pero en los que el nivel no basta para saber si el título vale.

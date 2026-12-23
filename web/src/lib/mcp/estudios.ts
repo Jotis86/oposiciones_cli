@@ -2,7 +2,7 @@
 // de estudios y las dudosas, con el motivo. Los grupos de cada nivel vienen del CLI (meta.estudios).
 import type { Convocatoria, ReglasEstudios } from "../datos";
 import { frase } from "../formato";
-import { consultaLugar, consultaTexto } from "./busqueda";
+import { consultaCarrera, consultaLugar, consultaTexto } from "./busqueda";
 import {
   avisoEstatales,
   avisoSinFecha,
@@ -19,8 +19,8 @@ import {
 /** Por qué una convocatoria es dudosa. El orden es el de la respuesta. */
 const MOTIVOS = {
   carrera_concreta: "Es de nivel universitario (A1 o A2), pero puede pedir una carrera concreta: compara «titulacion_segun_anuncio», si está, con la del usuario; si no, hay que mirarlo en las bases.",
-  tecnico_superior: "Es del grupo B, que pide un título de Técnico Superior (FP): puede exigir uno concreto, y con un título universitario hay que confirmar en las bases que lo admiten.",
-  personal_laboral: "Es de personal laboral: no tiene grupo A1-C2 y la titulación la fijan las bases.",
+  tecnico_superior: "Pide un título de Técnico Superior (FP), como todo el grupo B: puede exigir uno concreto, y con un título universitario hay que confirmar en las bases que lo admiten.",
+  personal_laboral: "Es de personal laboral: no tiene grupo A1-C2 y el anuncio no deja clara la titulación, que fijan las bases.",
   grupo_desconocido: "El anuncio no dice el grupo: hay que mirar la titulación en las bases.",
   promocion_interna: "Las plazas a las que podría optar son para quien ya trabaja en la Administración (promoción interna o movilidad): depende de su cuerpo, su grupo y su antigüedad.",
   solo_discapacidad: "Solo tiene plazas reservadas a personas con discapacidad reconocida.",
@@ -48,7 +48,7 @@ function acceso(c: Convocatoria) {
 
 export function clasificar(c: Convocatoria, reglas: ReglasEstudios, funcionario: boolean): Resultado {
   const turno = acceso(c);
-  const grupos = c.grupo_codigo ? [c.grupo_codigo] : (c.grupos ?? []);
+  const grupos = c.grupo_codigo ? [c.grupo_codigo] : c.grupos?.length ? c.grupos : c.nivel_exigido ? [c.nivel_exigido] : [];
   const motivos: Motivo[] = [];
 
   if (!turno.libre) {
@@ -77,6 +77,8 @@ export function clasificar(c: Convocatoria, reglas: ReglasEstudios, funcionario:
 
 export interface FiltrosEstudios {
   estudios: string;
+  /** Carrera o especialidad: ordena primero las que la nombran, no descarta ninguna. */
+  carrera?: string;
   ya_funcionario?: boolean;
   lugar?: string;
   incluir_estatales?: boolean;
@@ -86,7 +88,7 @@ export interface FiltrosEstudios {
   limite?: number;
 }
 
-function fila(c: Convocatoria, r: Resultado, ctx: Contexto) {
+function fila(c: Convocatoria, r: Resultado, ctx: Contexto, nombraCarrera = false) {
   const { referencia, organismo, lugar, plazas, plazas_por_turno, plazo, aviso_boe, url_ficha, url_oficial } = resumenConvocatoria(c, ctx);
   return {
     referencia,
@@ -97,6 +99,7 @@ function fila(c: Convocatoria, r: Resultado, ctx: Contexto) {
     // Con plazas de varios grupos, a cuáles llega con esos estudios.
     encaja_en: r.tipo === "encaja" && (c.grupos?.length ?? 0) > 1 ? r.grupos : undefined,
     tambien_dudosa_por: r.tipo === "dudosa" && r.motivos.length > 1 ? r.motivos.slice(1) : undefined,
+    nombra_la_carrera: nombraCarrera || undefined,
     titulacion_segun_anuncio: c.titulacion ? corto(c.titulacion, 300) : undefined,
     plazas,
     plazas_por_turno,
@@ -115,25 +118,30 @@ export function aQueMePuedoPresentar(datos: Datos, f: FiltrosEstudios, ctx: Cont
   const sitio = consultaLugar(f.lugar, datos.meta.lugares);
   const limite = Math.min(Math.max(f.limite ?? 20, 1), 50);
   const pagina = Math.max(f.pagina ?? 1, 1);
+  const carrera = consultaCarrera(f.carrera);
+  const suya = (c: Convocatoria) => carrera?.(c) ?? false;
   const pasa = (c: Convocatoria) => clasificar(c, reglas, funcionario).tipo !== "descartada";
 
   const delTexto = vigentes(datos, ctx).filter(texto.coincide);
   const candidatas = delTexto
     .filter((c) => sitio.coincide(c) || (f.incluir_estatales && esEstatal(c)))
-    .map((c) => ({ c, r: clasificar(c, reglas, funcionario) }));
+    .map((c) => ({ c, r: clasificar(c, reglas, funcionario) }))
+    // Orden estable: dentro de cada bloque sigue mandando el cierre.
+    .sort((a, b) => Number(suya(b.c)) - Number(suya(a.c)));
   const encajan = candidatas.filter(({ r }) => r.tipo === "encaja");
   // Cada dudosa cuenta una sola vez, en su primer motivo.
   const dudosas = (m: Motivo) => candidatas.filter(({ r }) => r.tipo === "dudosa" && r.motivos[0] === m);
   const descartadas = (por: "estudios" | "turno") => candidatas.filter(({ r }) => r.tipo === "descartada" && r.por === por).length;
 
   const trozo = (lista: typeof candidatas) => {
-    const convocatorias = lista.slice((pagina - 1) * limite, pagina * limite).map(({ c, r }) => fila(c, r, ctx));
+    const convocatorias = lista.slice((pagina - 1) * limite, pagina * limite).map(({ c, r }) => fila(c, r, ctx, suya(c)));
     return { pagina, paginas: Math.ceil(lista.length / limite), convocatorias };
   };
   const porMotivo = MOTIVOS_MCP.map((m) => ({ m, lista: dudosas(m) })).filter(({ m, lista }) => lista.length || m === f.motivo);
 
   return {
     estudios: f.estudios,
+    carrera: f.carrera,
     ya_funcionario: funcionario,
     lugar_entendido: sitio.entendido ?? undefined,
     tambien_buscado: texto.tambien.length ? texto.tambien : undefined,
@@ -149,8 +157,9 @@ export function aQueMePuedoPresentar(datos: Datos, f: FiltrosEstudios, ctx: Cont
       por_motivo: porMotivo.map(({ m, lista }) => ({
         motivo: m,
         total: lista.length,
+        nombran_la_carrera: carrera ? lista.filter(({ c }) => suya(c)).length : undefined,
         por_que: MOTIVOS[m],
-        ...(f.motivo === m ? trozo(lista) : f.motivo ? {} : { ejemplos: lista.slice(0, 3).map(({ c, r }) => fila(c, r, ctx)) }),
+        ...(f.motivo === m ? trozo(lista) : f.motivo ? {} : { ejemplos: lista.slice(0, 3).map(({ c, r }) => fila(c, r, ctx, suya(c))) }),
       })),
     },
     no_encajan: {

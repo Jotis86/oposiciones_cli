@@ -56,7 +56,12 @@ def test_ficha_no_exporta_raw_y_limpia_vacios():
 def test_ficha_dice_si_la_titulacion_es_generica_o_doctorado():
     generica = {"grupo_codigo": "A1", "titulacion": "título de Licenciado o Grado"}
     assert web.ficha(_record(**generica))["titulacion_generica"] is True
-    assert "titulacion_generica" not in web.ficha(_record(**{**generica, "grupo_codigo": None}))
+    varios = _record(**{**generica, "grupo_codigo": None}, raw={"grupos": ["A1", "A2"]})
+    assert "titulacion_generica" not in web.ficha(varios)
+    # Personal laboral: sin grupo, pero el anuncio dice el título. Con varios puestos, no.
+    laboral = {"titulacion": "título de Graduado en Educación Secundaria"}
+    assert web.ficha(_record(**laboral))["nivel_exigido"] == "C2"
+    assert "nivel_exigido" not in web.ficha(_record(**laboral, titulo="Conserje; Arquitecto"))
     doctor = web.ficha(_record(grupo_codigo="A1", titulacion="Doctor."))
     assert doctor["exige_doctorado"] is True
     assert "titulacion_generica" not in doctor

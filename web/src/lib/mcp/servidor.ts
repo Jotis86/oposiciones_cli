@@ -25,7 +25,7 @@ export const VERSION = "1.1.0";
 const INSTRUCCIONES = [
   "Convocatorias de empleo público en España con el plazo de solicitud abierto, a partir de los anuncios del Boletín Oficial del Estado (BOE).",
   "Usa buscar_convocatorias para encontrar convocatorias (por puesto, lugar, titulación o administración), ver_convocatoria para el detalle de una, proximos_cierres para lo que termina pronto y resumen_convocatorias para cifras agregadas.",
-  "Si el usuario dice sus estudios y pregunta a qué puede presentarse, usa a_que_me_puedo_presentar en vez de buscar grupo por grupo. Nunca digas «puedes presentarte»: di que encaja por nivel de estudios y remite a las bases. Cuenta siempre también las «dudosas» y su motivo.",
+  "Si el usuario dice sus estudios y pregunta a qué puede presentarse, usa a_que_me_puedo_presentar en vez de buscar grupo por grupo. Nunca digas «puedes presentarte»: di que encaja por nivel de estudios y remite a las bases. Cuenta siempre también las «dudosas» y su motivo. Si tiene un título universitario o de FP, pasa también su «carrera».",
   "Las fechas de cierre con «estimado: true» se calculan desde la publicación y pueden variar un día: recomienda presentar antes de «presentar_antes_de» y confirmar en las bases. Si «presentar_antes_de» es null ya no queda margen: transmite el «aviso» del plazo.",
   "Muchos anuncios no dicen el grupo, y el personal laboral no tiene (el grupo A1-C2 es de los funcionarios). Si filtras por «grupo», «sin_grupo.total» indica cuántas convocatorias cumplen el resto de filtros sin grupo conocido: díselo siempre al usuario y ofrécele verlas con «incluir_sin_grupo: true».",
   "No es una fuente oficial: cita siempre «Basado en datos de la Agencia Estatal Boletín Oficial del Estado» y remite a la convocatoria oficial (url_oficial) antes de que el usuario presente una solicitud.",
@@ -85,6 +85,7 @@ export function crearServidor(datos: Datos, ctx: Contexto): McpServer {
         "Es orientativo: no comprueba la carrera concreta ni el resto de requisitos.",
       inputSchema: {
         estudios: z.enum(Object.keys(datos.meta.estudios) as [string, ...string[]]).describe("Título más alto que ya tiene el usuario. tecnico es FP de grado medio y tecnico-superior, FP de grado superior; diplomatura incluye ingeniería y arquitectura técnicas; licenciatura, ingeniería y arquitectura superiores"),
+        carrera: z.string().max(100).optional().describe("Carrera o especialidad, p. ej. «Derecho» o «Enfermería». Pone primero las que la nombran («nombra_la_carrera») y no descarta ninguna: que no la nombre no significa que no valga"),
         ya_funcionario: z.boolean().optional().describe("true si ya trabaja en la Administración como funcionario de carrera o laboral fijo: añade como dudosas las de promoción interna y movilidad (por defecto no)"),
         lugar: z.string().max(100).optional().describe("Comunidad autónoma, provincia o municipio, p. ej. «Euskadi», «Sevilla», «Vigo»"),
         incluir_estatales: z.boolean().optional().describe("Con «lugar»: añade las convocatorias estatales, para toda España (por defecto no; «estatales.total» dice cuántas son)"),
