@@ -172,7 +172,7 @@ export function avisoSinFecha(lista: Convocatoria[], ctx: Contexto) {
       .slice(0, 5)
       .map((c) => ({
         referencia: c.referencia,
-        titulo: corto(frase(c.titulo) || c.referencia, 90),
+        titulo: corto(frase(c.titulo) || c.referencia),
         organismo: c.organismo,
         lugar: lugar(c),
         plazas: c.plazas,
@@ -244,7 +244,7 @@ function filtrarTurno(lista: Convocatoria[], turno: Turno | undefined) {
           nota: `Cumplen el resto de filtros, pero no consta si tienen plazas de turno ${turno}: no cuentan en «total». Díselo al usuario; hay que mirarlo en las bases.`,
           convocatorias: dudosas.slice(0, 5).map((c) => ({
             referencia: c.referencia,
-            titulo: corto(frase(c.titulo) || c.referencia, 90),
+            titulo: corto(frase(c.titulo) || c.referencia),
             organismo: c.organismo,
             url_oficial: c.enlaces?.info ?? c.enlaces?.pdf ?? null,
           })),
@@ -415,7 +415,7 @@ function filaCierre(c: Convocatoria, ctx: Contexto) {
   const r = resumenConvocatoria(c, ctx);
   return {
     referencia: r.referencia,
-    titulo: corto(r.titulo, 90),
+    titulo: corto(r.titulo),
     organismo: r.organismo,
     lugar: r.lugar,
     grupo: r.grupo?.codigo ?? r.grupo?.varios ?? null,

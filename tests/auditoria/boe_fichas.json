@@ -1,5 +1,5 @@
 {
- "descripcion": "Casos de la auditoría de las fichas que se construyen con los anuncios del BOE (`providers/boe_convocatorias.py`). Solo identificadores del BOE y valores comprobados a mano leyendo cada anuncio: los textos se descargan al auditar. `ajuste`: leídos al corregir el código; `control`: valores anotados a mano antes de ejecutar el código (medida sin sesgo); `revision`: salida del código revisada a mano contra el texto, uno a uno. Semana del 28-11 al 5-12 completa (116) y una muestra al azar de 25 de los 38 días anteriores (control). Segunda tanda de control (2026-12-16): 25 anuncios al azar publicados del 5 al 16 de diciembre, con plazas, grupo y plazo anotados a mano antes de ejecutar el código. Tercera tanda (2026-12-16): otros 25 al azar de todo el índice, con plazas, plazo y grupo (donde la subescala lo permite) anotados a mano antes de ejecutar el código. 2026-12-21: plazas por turno, y el grupo de tres estatales que salía del exigido para la promoción interna, leídos en el anuncio. El 21/12/2026 se revisaron uno a uno los 34 casos cuyo grupo no dice el anuncio, pero lo fija una ley (Policía Local y bomberos), el título de la profesión o el nombre del puesto.",
+ "descripcion": "Casos de la auditoría de las fichas que se construyen con los anuncios del BOE (`providers/boe_convocatorias.py`). Solo identificadores del BOE y valores comprobados a mano leyendo cada anuncio: los textos se descargan al auditar. `ajuste`: leídos al corregir el código; `control`: valores anotados a mano antes de ejecutar el código (medida sin sesgo); `revision`: salida del código revisada a mano contra el texto, uno a uno. Semana del 28-11 al 5-12 completa (116) y una muestra al azar de 25 de los 38 días anteriores (control). Segunda tanda de control (2026-12-16): 25 anuncios al azar publicados del 5 al 16 de diciembre, con plazas, grupo y plazo anotados a mano antes de ejecutar el código. Tercera tanda (2026-12-16): otros 25 al azar de todo el índice, con plazas, plazo y grupo (donde la subescala lo permite) anotados a mano antes de ejecutar el código. 2026-12-21: plazas por turno, y el grupo de tres estatales que salía del exigido para la promoción interna, leídos en el anuncio. El 21/12/2026 se revisaron uno a uno los 34 casos cuyo grupo no dice el anuncio, pero lo fija una ley (Policía Local y bomberos), el título de la profesión o el nombre del puesto. 2026-12-23: plazas, turnos y lugar corregidos en la auditoría de todas las abiertas, leídos en el anuncio.",
  "fecha": "2026-12-16",
  "conocidos": [
   {
@@ -3382,7 +3382,7 @@
     "ambito": "AUTONÓMICO",
     "provincia": null,
     "comunidad": "COMUNITAT VALENCIANA",
-    "plazas": null,
+    "plazas": 1,
     "grupo": "A1",
     "grupos": [
      "A1"
@@ -3394,7 +3394,7 @@
     },
     "plazo_desde": "BOE"
    },
-   "nota": "grupo A1 dicho en el anuncio; el texto no da número de plazas"
+   "nota": "grupo A1 dicho en el anuncio; la base 1.1 dice «cubrir 1/un puesto vacante» (releído el 23/12/2026)"
   },
   {
    "boe_id": "BOE-A-2026-26201",
@@ -3465,7 +3465,7 @@
     "ambito": "AUTONÓMICO",
     "provincia": null,
     "comunidad": "COMUNITAT VALENCIANA",
-    "plazas": null,
+    "plazas": 1,
     "grupo": "A1",
     "grupos": [
      "A1"
@@ -3477,7 +3477,7 @@
     },
     "plazo_desde": "BOE"
    },
-   "nota": "grupo A1 dicho en el anuncio; el texto no da número de plazas"
+   "nota": "grupo A1 dicho en el anuncio; la base 1.1 dice «cubrir 1/un puesto vacante» (releído el 23/12/2026)"
   },
   {
    "boe_id": "BOE-A-2026-25883",
@@ -4209,6 +4209,183 @@
    "muestra": "ajuste",
    "verificado": {
     "grupo": "A1"
+   },
+   "parcial": true
+  },
+  {
+   "boe_id": "BOE-A-2026-26950",
+   "muestra": "ajuste",
+   "verificado": {
+    "ambito": "NACIONAL",
+    "grupo": "C1",
+    "grupos": [
+     "C1"
+    ],
+    "plazas": 1565,
+    "turnos": {
+     "libres": 921,
+     "discapacidad_general": 144,
+     "internas": 500
+    }
+   },
+   "parcial": true
+  },
+  {
+   "boe_id": "BOE-A-2025-27144",
+   "muestra": "ajuste",
+   "verificado": {
+    "ambito": "NACIONAL",
+    "grupo": "A1",
+    "grupos": [
+     "A1"
+    ]
+   },
+   "parcial": true
+  },
+  {
+   "boe_id": "BOE-A-2025-27055",
+   "muestra": "ajuste",
+   "verificado": {
+    "ambito": "NACIONAL",
+    "grupo": "A2",
+    "grupos": [
+     "A2"
+    ]
+   },
+   "parcial": true
+  },
+  {
+   "boe_id": "BOE-A-2025-27057",
+   "muestra": "ajuste",
+   "verificado": {
+    "ambito": "NACIONAL",
+    "grupo": "A1",
+    "grupos": [
+     "A1"
+    ]
+   },
+   "parcial": true
+  },
+  {
+   "boe_id": "BOE-A-2025-27060",
+   "muestra": "ajuste",
+   "verificado": {
+    "ambito": "NACIONAL",
+    "grupo": "A2",
+    "grupos": [
+     "A2"
+    ]
+   },
+   "parcial": true
+  },
+  {
+   "boe_id": "BOE-A-2025-27064",
+   "muestra": "ajuste",
+   "verificado": {
+    "ambito": "NACIONAL",
+    "grupo": "A2",
+    "grupos": [
+     "A2"
+    ]
+   },
+   "parcial": true
+  },
+  {
+   "boe_id": "BOE-A-2025-26903",
+   "muestra": "ajuste",
+   "verificado": {
+    "ambito": "NACIONAL",
+    "grupo": "A1",
+    "grupos": [
+     "A1"
+    ]
+   },
+   "parcial": true
+  },
+  {
+   "boe_id": "BOE-A-2026-23196",
+   "muestra": "ajuste",
+   "verificado": {
+    "ambito": "NACIONAL",
+    "grupo": null,
+    "grupos": []
+   },
+   "parcial": true
+  },
+  {
+   "boe_id": "BOE-A-2026-26951",
+   "muestra": "ajuste",
+   "verificado": {
+    "plazas": 338,
+    "turnos": {
+     "libres": 220,
+     "discapacidad_general": 21,
+     "internas": 97
+    }
+   },
+   "parcial": true
+  },
+  {
+   "boe_id": "BOE-A-2026-24025",
+   "muestra": "ajuste",
+   "verificado": {
+    "plazas": 84,
+    "turnos": {
+     "libres": 31,
+     "discapacidad_general": 3,
+     "internas": 50
+    }
+   },
+   "parcial": true
+  },
+  {
+   "boe_id": "BOE-A-2026-26428",
+   "muestra": "ajuste",
+   "verificado": {
+    "plazas": 330,
+    "turnos": {
+     "libres": 74,
+     "discapacidad_general": 33,
+     "reserva_militar": 223
+    }
+   },
+   "parcial": true
+  },
+  {
+   "boe_id": "BOE-A-2026-25890",
+   "muestra": "ajuste",
+   "verificado": {
+    "plazas": 35
+   },
+   "parcial": true
+  },
+  {
+   "boe_id": "BOE-A-2026-25804",
+   "muestra": "ajuste",
+   "verificado": {
+    "plazas": 1,
+    "turnos": {
+     "discapacidad_intelectual": 1
+    }
+   },
+   "parcial": true
+  },
+  {
+   "boe_id": "BOE-A-2026-24883",
+   "muestra": "ajuste",
+   "verificado": {
+    "comunidad": "CANARIAS",
+    "plazas": 40
+   },
+   "parcial": true
+  },
+  {
+   "boe_id": "BOE-A-2026-25856",
+   "muestra": "ajuste",
+   "verificado": {
+    "provincia": "SANTA CRUZ DE TENERIFE",
+    "comunidad": "CANARIAS",
+    "plazas": 1
    },
    "parcial": true
   }

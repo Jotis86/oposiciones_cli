@@ -138,6 +138,21 @@ def test_grupo_ignora_el_de_origen_de_la_promocion_interna():
     assert pdf.analyze_text(texto)["extraido"]["grupo"]["valor"] == "A2"
 
 
+@pytest.mark.parametrize("frase", [
+    "«R»: Promoción interna: Personal funcionario del subgrupo C2 distinto a los anteriores.",
+    "d) Del Cuerpo de Delineantes (código 0631), adscrito al grupo B.",
+    "Se valorarán los servicios prestados en Cuerpos y Escalas del subgrupo A2 de la AGE.",
+    "Podrán participar los funcionarios de los cuerpos docentes clasificados en el subgrupo A2.",
+    "Exentas quienes accedan al superior desde cuerpos de subgrupo A2.",
+    "Un funcionario o funcionaria del grupo A1, con licenciatura en Derecho.",
+    "Doña Ana Pérez Gil. Secretaria General. Escala Superior de Técnicos. Grupo A, subgrupo A1.",
+])
+def test_grupo_de_otro_no_es_el_de_la_plaza(frase):
+    assert pdf.analyze_text(frase)["extraido"]["grupo"] is None
+    con_plaza = pdf.analyze_text(f"{frase}\n\nUna plaza de funcionario del subgrupo C1.")
+    assert con_plaza["extraido"]["grupo"]["valor"] == "C1"
+
+
 def test_grupo_ficha_gana_a_codigo_suelto(sample_records):
     record = dict(sample_records[0], grupo_codigo="C2")
     grupo = pdf.analyze_text("Anexo C1: temario.", record)["extraido"]["grupo"]

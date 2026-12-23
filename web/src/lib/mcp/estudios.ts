@@ -93,7 +93,7 @@ function fila(c: Convocatoria, r: Resultado, ctx: Contexto, nombraCarrera = fals
   const { referencia, organismo, lugar, plazas, plazas_por_turno, plazo, aviso_boe, url_ficha, url_oficial } = resumenConvocatoria(c, ctx);
   return {
     referencia,
-    titulo: corto(frase(c.titulo) || c.referencia, 90),
+    titulo: corto(frase(c.titulo) || c.referencia),
     organismo,
     lugar,
     grupo: c.grupo_codigo ?? (c.grupos?.length ? c.grupos : null),

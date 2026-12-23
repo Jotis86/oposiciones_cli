@@ -74,6 +74,8 @@ class Bloque:
     # Encabezados vistos desde el último tema (y, en el primer bloque de una zona, los que
     # preceden a su encabezado de programa): sirven para nombrar el programa.
     previos: list[str] = field(default_factory=list)
+    # Está en un subanexo ("ANEXO I.3.1"): es una materia más del mismo programa.
+    subanexo: bool = False
 
     @property
     def desde(self) -> int:
@@ -136,6 +138,18 @@ def _es_inicio(unidad: str) -> bool:
     )
 
 
+def _numero_anexo(unidad: str) -> str | None:
+    match = re.match(r"anexo\s+([ivxlc]+|\d+)\b", _key(unidad))
+    return match.group(1) if match else None
+
+
+def _es_subanexo(unidad: str, principal: str | None) -> bool:
+    """"ANEXO I.3.1" dentro de "ANEXO I": sigue siendo el mismo programa."""
+    return bool(principal) and bool(
+        re.match(rf"anexo\s+{principal}\s*\.\s*\d", _key(unidad))
+    )
+
+
 def _regiones(unidades: list[str]) -> list[tuple[int, int, bool]]:
     """Zonas de programa: (inicio, fin, con "Tema N"). Cada encabezado de programa abre una
     zona que termina en el siguiente encabezado de programa o en el siguiente ANEXO."""
@@ -144,9 +158,14 @@ def _regiones(unidades: list[str]) -> list[tuple[int, int, bool]]:
     regiones = []
     for n, inicio in enumerate(inicios):
         siguiente = inicios[n + 1] if n + 1 < len(inicios) else len(unidades)
+        principal = next(
+            (a for u in (unidades[inicio], *unidades[max(0, inicio - 1):inicio])
+             if (a := _numero_anexo(u))), None,
+        )
         fin = next(
             (i for i in range(inicio + 1, siguiente)
-             if _ANEXO.match(_key(unidades[i])) and len(unidades[i]) <= _MAX_ENCABEZADO),
+             if _ANEXO.match(_key(unidades[i])) and len(unidades[i]) <= _MAX_ENCABEZADO
+             and not _es_subanexo(unidades[i], principal)),
             siguiente,
         )
         regiones.append((inicio, fin, any(inicio <= i < fin for i in fuertes)))
@@ -177,6 +196,7 @@ def _bloques(
     actual: Bloque | None = None
     encabezados: list[str] = []
     ambito: str | None = None
+    subanexo = False
     for unidad in unidades[inicio:fin]:
         match = patron.match(unidad)
         numero = int(match.group(1)) if match else None
@@ -191,6 +211,8 @@ def _bloques(
                     encabezados = []
                 elif not _ANEXO.match(_key(unidad)):
                     encabezados.append(unidad)
+                elif re.match(r"anexo\s+([ivxlc]+|\d+)\s*\.\s*\d", _key(unidad)):
+                    subanexo = True
             continue
         nuevo = (
             actual is None
@@ -207,6 +229,7 @@ def _bloques(
                 contexto=contexto,
                 primera=unidad,
                 previos=list(encabezados),
+                subanexo=subanexo,
             )
             bloques.append(actual)
             encabezados = []
@@ -287,6 +310,41 @@ def _agrupar(bloques: list[Bloque]) -> list[Programa]:
     return programas
 
 
+_ESPECIALIDAD = re.compile(r"^especialidad(es)?\s+(?:de\s+)?(.+?)(?:,?\s+apartado\s+[a-z]\)?)?[.:]?$")
+
+
+def _clave_especialidad(nombre: str) -> str:
+    """"Psicólogos/Psicólogas" y "Psicólogos y Psicólogas" son la misma especialidad."""
+    raices = (re.sub(r"(?:o|a|os|as)$", "", p) for p in norm(nombre).split() if p != "y")
+    return " ".join(dict.fromkeys(raices))
+
+
+def _por_especialidad(bloques: list[Bloque]) -> list[Opcion]:
+    """"Parte común", "Especialidad Juristas, apartado A)", "Especialidad Psicólogos, apartado A)":
+    cada aspirante estudia la parte común y la de su especialidad, no la suma de todas. Una parte
+    puede ser de varias: "Especialidades de Navegación, Propulsión y Comunicaciones"."""
+    nombres: dict[str, str] = {}
+    de_quien: list[tuple[Bloque, set[str]]] = []
+    actuales: set[str] = set()
+    for bloque in bloques:
+        for encabezado in bloque.previos:
+            match = _ESPECIALIDAD.match(_key(encabezado))
+            if not match:
+                continue
+            partes = re.split(r",\s*|\s+y\s+", match.group(2)) if match.group(1) else [match.group(2)]
+            actuales = {_clave_especialidad(parte) for parte in partes}
+            if not match.group(1):
+                nombres.setdefault(next(iter(actuales)), re.split(r",\s+apartado", encabezado)[0].rstrip(":. "))
+        de_quien.append((bloque, set(actuales)))
+    if len(nombres) < 2 or all(suyas for _, suyas in de_quien):
+        return []
+    return [
+        Opcion(nombre, [b for b, suyas in de_quien if not suyas or clave in suyas],
+               elige_aspirante=True)
+        for clave, nombre in nombres.items()
+    ]
+
+
 def _opciones(bloques: list[Bloque]) -> list[Opcion]:
     """Agrupa los bloques en programas posibles (uno por plaza o por área a elegir)."""
     opciones: list[Opcion] = []
@@ -306,7 +364,7 @@ def _opciones(bloques: list[Bloque]) -> list[Opcion]:
             if b.titulo and _ELIGE_ASPIRANTE.search(norm(b.titulo))
         ]
         por_numeracion = [b for b in propios if b.desde > 1 and inicios[b.desde] > 1]
-        if len(por_numeracion) < 2:
+        if len(por_numeracion) < 2 and not any(b.subanexo for b in propios):
             # Programas paralelos que reinician la numeración: varios bloques con nombre propio
             # (no "Parte común", "Bloque I"…) con exactamente el mismo rango, p. ej. cinco
             # especialidades de enfermería, cada una del tema 1 al 34. Las partes que se suman
@@ -484,7 +542,9 @@ def extraer_temario(
                 "opcional que no se cuenta"
             )
     opciones: list[Opcion] = []
-    for programa in principales:
+    por_especialidad = _por_especialidad([b for p in principales for b in p.bloques])
+    opciones.extend(por_especialidad)
+    for programa in [] if por_especialidad else principales:
         propias = _opciones(programa.bloques)
         for opcion in propias:
             opcion.turno = programa.turno

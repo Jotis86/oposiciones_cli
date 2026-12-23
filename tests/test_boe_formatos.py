@@ -285,3 +285,112 @@ def test_comunidad_entre_parentesis_sin_provincia():
 )
 def test_total_de_plazas_por_turno(texto, total):
     assert bc._total_plazas(texto) == total
+
+
+BASES_AEAT = (
+    "2.2 En concreto, se convocan procesos selectivos para cubrir 1.065 plazas de acceso libre, y "
+    "500 por promoción interna, en el Cuerpo General Administrativo.\n\n2.3 Del total de las "
+    "plazas convocadas por el sistema de acceso libre se reservarán 144 para ser cubiertas por "
+    "personas con un grado de discapacidad igual o superior al 33 por 100."
+)
+
+
+def test_plazas_libres_y_de_promocion_interna_de_las_bases_se_suman():
+    """Agentes de la Hacienda Pública (BOE-A-2026-26950): salían 1.065, solo las libres."""
+    total = bc._total_plazas(BASES_AEAT)
+    assert total == 1565
+    assert bc.plazas_por_turno(BASES_AEAT, [], "", total) == {
+        "libres": 921, "discapacidad_general": 144, "internas": 500,
+    }
+
+
+def test_con_reserva_militar_no_se_reparte():
+    """Las libres incluyen las de tropa y marinería: decir que son de acceso general engaña."""
+    texto = BASES_AEAT + " Se reservan plazas a militares de Tropa y Marinería."
+    assert bc.plazas_por_turno(texto, [], "", 1565) == {}
+
+
+def test_tabla_de_personal_laboral_con_total_turno_libre():
+    tabla = {
+        "cabecera": ["Grupo profesional", "Especialidad", "Acceso general",
+                     "Reserva de tropa y marinería", "Total turno libre"],
+        "filas": [
+            ["General", "Reserva discapacidad", "Cupo últimos 10 años", "Cupo general"],
+            ["M1", "AUTOMOCION.", "2", "1", "2", "9", "14"],
+            ["Total", "2", "1", "2", "9", "14"],
+        ],
+    }
+    assert bc.plazas_de_tablas([tabla]) == 14
+    assert bc.plazas_por_turno("", [tabla], "", 14) == {
+        "libres": 2, "discapacidad_general": 1, "reserva_militar": 11,
+    }
+    tabla["filas"][-1][-1] = "15"  # si no cuadra, no se da
+    assert bc.plazas_de_tablas([tabla]) is None
+
+
+@pytest.mark.parametrize(
+    ("texto", "total"),
+    [
+        ("Se convocan un total de 35 puestos de trabajo (GIVA) vacantes.", 35),
+        ("tiene por objeto la selección de personal para cubrir un puesto vacante del grupo A", 1),
+        ("la selección de personal para cubrir 1 puesto vacante del grupo A", 1),
+    ],
+)
+def test_total_de_puestos(texto, total):
+    assert bc._total_plazas(texto) == total
+
+
+@pytest.mark.parametrize(
+    ("parrafo", "nombre"),
+    [
+        ("Una plaza de Ingeniero/a de Caminos, Canales y Puertos, perteneciente a la escala de "
+         "Administración Especial.", "Ingeniero/a de Caminos, Canales y Puertos"),
+        ("Una plaza de Fontanero/a, Sepulturero/a y Servicios Múltiples de la plantilla de "
+         "personal laboral fijo.", "Fontanero/a, Sepulturero/a y Servicios Múltiples"),
+        ("Una plaza de Administrativo/a, por el sistema de oposición.", "Administrativo/a"),
+        ("Una plaza de Administrativo/a, adscrita al área de Personal, perteneciente a la "
+         "escala de Administración General.", "Administrativo/a"),
+    ],
+)
+def test_nombre_de_la_plaza_con_comas(parrafo, nombre):
+    assert bc._categorias(parrafo) == [(1, nombre)]
+
+
+@pytest.mark.parametrize(
+    ("titulo", "esperado"),
+    [
+        ("por la que se convocan procesos selectivos para ingreso en el Cuerpo General "
+         "Administrativo de la Administración del Estado, especialidad de Agentes de la Hacienda "
+         "Pública.",
+         "Cuerpo General Administrativo, especialidad de Agentes de la Hacienda Pública"),
+        ("pruebas selectivas de acceso a la Escala Técnica Superior de Ingeniería, "
+         "Infraestructuras e Instalaciones.",
+         "Escala Técnica Superior de Ingeniería, Infraestructuras e Instalaciones"),
+        ("selección para acceder a la Escala de funcionarios con habilitación de carácter "
+         "nacional, Subescala de Secretaría, categoría de Entrada.",
+         "Escala de funcionarios con habilitación de carácter nacional, Subescala de Secretaría, "
+         "categoría de Entrada"),
+        ("proceso selectivo para ingreso en el Cuerpo de Astrónomos.", "Cuerpo de Astrónomos"),
+        ("proceso selectivo para ingreso como personal laboral fijo en los grupos profesionales "
+         "M1, E2 y E1, sujetos al IV Convenio.",
+         "Personal laboral fijo en los grupos profesionales M1, E2 y E1"),
+    ],
+)
+def test_titulo_con_especialidad_o_con_comas(titulo, esperado):
+    assert bc._titulo({"titulo": titulo}, []) == esperado
+
+
+def test_plaza_solo_para_discapacidad_intelectual():
+    titulo = "en la Escala Básica de Apoyo, para personas con discapacidad intelectual."
+    assert bc.plazas_por_turno("", [], titulo, 1) == {"discapacidad_intelectual": 1}
+
+
+def test_provincia_del_boletin_y_del_nombre_con_articulo():
+    titulo = ("Resolución de 1 de diciembre de 2026, de la Gerencia Municipal de Urbanismo del "
+              "Ayuntamiento de Los Realejos, referente a la convocatoria para proveer una plaza.")
+    texto = f"En el «Boletín Oficial de la Provincia de Santa Cruz de Tenerife» número 1.\n\n{PLAZA}"
+    assert _registro(texto, titulo=titulo)["provincia"] == "SANTA CRUZ DE TENERIFE"
+    dos = texto + " «Boletín Oficial de la Provincia de Las Palmas»"
+    assert _registro(dos, titulo=titulo)["provincia"] == ""
+    ulpgc = "Universidad de Las Palmas de Gran Canaria"
+    assert bc._provincia_de_organismo(ulpgc) == "LAS PALMAS"

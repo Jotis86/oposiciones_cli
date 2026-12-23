@@ -91,8 +91,13 @@ _ORGANISMO_PROVINCIA = re.compile(
 )
 _CATEGORIA = re.compile(
     r"^\s*((?:una|un|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|\d{1,4}|"
-    r"[a-záéíóúñ]+(?: y [a-záéíóúñ]+)?))\s+plazas?\s+(?:de|del)\s+(.+?)(?:,|\s+de la plantilla|"
-    r"\s+perteneciente|\s+mediante|\s+por el sistema|\.\s|$)",
+    r"[a-záéíóúñ]+(?: y [a-záéíóúñ]+)?))\s+plazas?\s+(?:de|del)\s+(.+?)"
+    # Una coma solo acaba el nombre si detrás viene otra cosa: "Ingeniero/a de Caminos, Canales
+    # y Puertos, perteneciente a…", "Fontanero/a, Sepulturero/a y Servicios Múltiples de la…".
+    r"(?:,(?=\s+(?:pertenec|por\b|en\b|mediante|de\b|del\b|correspond|vacante|encuadrad|adscrit|"
+    r"incluid|integrad|con\b|para\b|a\b|(?:sub)?grupo|(?:sub)?escala|clase|categor|nivel|reservad|"
+    r"dotad|personal|funcionari|laboral|turno|siendo|que\b|cuy|una?\b|dos\b|tres\b|\d))|"
+    r"\s+de la plantilla|\s+perteneciente|\s+mediante|\s+por el sistema|\.\s|$)",
     re.IGNORECASE,
 )
 _CUERPO = re.compile(
@@ -100,6 +105,16 @@ _CUERPO = re.compile(
     r"Carrera)\s+[^,.;]+?)(?:,|\.|;|\s+del Ministerio|\s+de la Administraci[oó]n|$)",
     re.IGNORECASE,
 )
+# Lo que sigue al cuerpo y dice de qué plazas se trata: ", especialidad de Agentes de la Hacienda
+# Pública", ", Subescala de Secretaría, categoría de Entrada", ", para personas con discapacidad
+# intelectual". Sin esto, tres convocatorias distintas se titulan igual.
+_ESPECIALIDAD = re.compile(
+    r",\s+((?:especialidad|subescala|para personas con discapacidad)\b[^.;]*?)"
+    r"(?=,?\s+(?:por el|mediante|convocad|en el marco|y se|en la que)\b|\.|;|$)",
+    re.IGNORECASE,
+)
+# "Escala Técnica Superior de Ingeniería, Infraestructuras e Instalaciones": la coma es del nombre.
+_SIGUE_LISTA = re.compile(r"(?:,\s+[A-ZÁÉÍÓÚÑ][^,.;]*?)+?\s+[ye]\s+[A-ZÁÉÍÓÚÑ][^,.;]*(?=[,.;]|$)")
 # Títulos sin cuerpo ni escala en singular, de más a menos concreto. El último "plazas de…" es el
 # bueno: antes puede ir "con reserva de plazas para personas con discapacidad".
 _PUESTOS = (
@@ -109,7 +124,7 @@ _PUESTOS = (
         r"(?:,? en la Red Sanitaria Militar)?\.?$", re.IGNORECASE
     ),
     re.compile(r".*\bplazas? de (.+?)(?:,? en la Red Sanitaria Militar)?\.?$", re.IGNORECASE),
-    re.compile(r"\bcomo (personal laboral.+?)(?:,|\.?$)", re.IGNORECASE),
+    re.compile(r"\bcomo (personal laboral.+?)(?:,(?!\s+[A-Z]\d\b)|\.?$)", re.IGNORECASE),
 )
 # "personal laboral" a secas no dice el puesto: se busca al principio del texto.
 _PUESTO_EN_TEXTO = re.compile(
@@ -259,13 +274,22 @@ def _servicios(texto: str, puesto: str = "") -> list[str]:
     return list(dict.fromkeys(s for s in encontrados if s))
 
 
+# «…de dos plazas de oficial tercera de oficios auxiliares, nivel 8, para personal laboral fijo».
+_PLAZAS_LABORALES = re.compile(
+    r"\bplazas?\b[^\n]{0,250}?\bpara personal laboral fijo (?:acogido|incluido|sujeto)", re.IGNORECASE
+)
+
+
 def solo_laboral(texto: str, titulo: str) -> bool:
     """Todas las plazas son de personal laboral: no tienen grupo A1-C2, que es de los
     funcionarios (EBEP, arts. 76 y 77); las clasifica su convenio."""
     plazas = [p for p in texto.split("\n\n") if _CATEGORIA.match(p)]
     if plazas:
         return all(_es_laboral(p) and not _SUBESCALA.search(p) for p in plazas)
-    return _es_laboral(titulo) and "funcionari" not in norm(titulo)
+    plano = norm(titulo)
+    if _PLAZAS_LABORALES.search(texto) and not re.search(r"\b(funcionari|cuerpos?\b|escalas?\b)", plano):
+        return True
+    return _es_laboral(titulo) and "funcionari" not in plano
 
 
 def es_convocatoria_nueva(item: dict[str, Any]) -> bool:
@@ -421,7 +445,23 @@ def _provincia_de_organismo(organismo: str) -> str | None:
     "Consorcio ... da Coruña" -> A CORUÑA. No se inventa: si el nombre no es una provincia,
     devuelve ``None``."""
     match = _ORGANISMO_PROVINCIA.search(organismo)
-    return geografia.provincia(match.group(1)) if match else None
+    if not match:
+        return None
+    # "de Las Palmas de Gran Canaria": el artículo es parte del nombre.
+    con_articulo = re.search(r"\b(?:de|del)\s+((?:las|los|la)\s+.+)$", organismo, re.IGNORECASE)
+    return geografia.provincia(match.group(1)) or (
+        geografia.provincia(con_articulo.group(1)) if con_articulo else None
+    )
+
+
+# "En el «Boletín Oficial de la Provincia de Huesca» número 220…, se han publicado las bases".
+_BOLETIN_PROVINCIA = re.compile(r"«Bolet[ií]n Oficial de la Provincia de ([^»]+)»", re.IGNORECASE)
+
+
+def _provincia_del_boletin(texto: str) -> str | None:
+    """Provincia del boletín donde una entidad local publica sus bases, si solo se cita uno."""
+    provincias = {geografia.provincia(n) for n in _BOLETIN_PROVINCIA.findall(texto)}
+    return provincias.pop() if len(provincias) == 1 else None
 
 
 def _numero(palabra: str) -> int | None:
@@ -482,7 +522,11 @@ def _titulo(
     titulo = item.get("titulo") or ""
     match = _CUERPO.search(titulo)
     if match:
-        return _recorta(match.group(1))
+        cuerpo, fin = match.group(1), match.end(1)
+        if lista := _SIGUE_LISTA.match(titulo, fin):
+            cuerpo, fin = cuerpo + lista.group(0), lista.end()
+        detalle = _ESPECIALIDAD.search(titulo, fin)
+        return _recorta(f"{cuerpo}, {detalle.group(1)}" if detalle else cuerpo)
     for patron in _PUESTOS:
         match = patron.search(titulo)
         if not match:
@@ -514,11 +558,25 @@ def _fecha(dia: str, mes: str, anio: str | None, referencia: date) -> date | Non
 # "El número de plazas convocadas es de 722", "se convocan 222 plazas": el total, por delante
 # del primer "N plazas" suelto (que puede ser solo un cuerpo de la convocatoria).
 _PLAZAS_TOTAL = re.compile(
-    r"n[uú]mero (?:total )?de plazas convocadas es de ([\d.]+)|se convocan ([\d.]+) plazas"
+    r"n[uú]mero (?:total )?de plazas convocadas es de ([\d.]+)"
+    r"|se convocan (?:un total de )?([\d.]+) (?:plazas|puestos de trabajo)"
     # "convocar pruebas selectivas … para la cobertura de nueve plazas de …"
-    r"|para la cobertura de ([\d.]+|[a-záéíóúüñ]+(?:\s+y\s+[a-záéíóúüñ]+)?) plazas\b",
+    r"|para la cobertura de ([\d.]+|[a-záéíóúüñ]+(?:\s+y\s+[a-záéíóúüñ]+)?) plazas\b"
+    r"|selecci[oó]n de personal para cubrir ([\d.]+|[a-záéíóúüñ]+) puestos? vacantes?\b",
     re.IGNORECASE,
 )
+# Bases del Estado: "para cubrir 1.065 plazas de acceso libre, y 500 por promoción interna" y,
+# después, "Del total de las plazas convocadas por el sistema de acceso libre se reservarán 144".
+_LIBRE_E_INTERNA = re.compile(
+    r"para cubrir ([\d.]+) plazas de acceso libre(?:,? y ([\d.]+) (?:plazas )?"
+    r"(?:de|por) (?:el sistema de )?promoci[oó]n interna)?",
+    re.IGNORECASE,
+)
+_RESERVA_LIBRE = re.compile(
+    r"del total de las plazas convocadas por el sistema de acceso libre se reservar[aá]n ([\d.]+) "
+    r"para ser cubiertas por personas con un grado de discapacidad", re.IGNORECASE,
+)
+_RESERVA_MILITAR = re.compile(r"tropa y mariner[ií]a|reserva militar", re.IGNORECASE)
 # "quince plazas para el ingreso por el turno de acceso libre, trece plazas por el turno de…".
 _PLAZAS_TURNO = re.compile(
     r"\b(\d{1,3}(?:\.\d{3})+|\d{1,4}|(?:[a-záéíóúüñ]+\s+){0,3}[a-záéíóúüñ]+)\s+plazas?\s+"
@@ -620,6 +678,39 @@ def _turnos_de_frase(texto: str) -> dict[str, int] | None:
         clave = _clave_turno(turno.group("turno"))
         turnos[clave] = turnos.get(clave, 0) + cuantas
     return turnos
+
+
+def _turnos_de_bases(texto: str) -> dict[str, int] | None:
+    """Reparto de las bases del Estado (``_LIBRE_E_INTERNA``). ``None`` si no dicen la reserva por
+    discapacidad o si parte de las libres son para militares."""
+    match, reserva = _LIBRE_E_INTERNA.search(texto), _RESERVA_LIBRE.search(texto)
+    if not match or not reserva or _RESERVA_MILITAR.search(texto):
+        return None
+    libres, discapacidad = _entero(match.group(1)), _entero(reserva.group(1))
+    if libres is None or discapacidad is None or discapacidad > libres:
+        return None
+    turnos = {"libres": libres - discapacidad, "discapacidad_general": discapacidad}
+    if match.group(2):
+        turnos["internas"] = _entero(match.group(2)) or 0
+    return turnos
+
+
+def _fila_turno_libre(tablas: list[dict[str, Any]]) -> dict[str, int] | None:
+    """Personal laboral del Estado: tabla con cabecera "Acceso general | Reserva de tropa… | Total
+    turno libre", subcabecera "General | Reserva discapacidad | Cupo… | Cupo…" y fila "Total"."""
+    for tabla in tablas:
+        cabecera = [norm(c) for c in tabla.get("cabecera") or []]
+        filas = tabla.get("filas") or []
+        if "total turno libre" not in cabecera or not filas:
+            continue
+        if [norm(c)[:7] for c in filas[0]] != ["general", "reserva", "cupo ul", "cupo ge"]:
+            continue
+        fila: list[str] = next((f for f in filas if norm(f[0]) == "total"), [])
+        numeros = [n for c in fila[1:] if (n := _entero(c)) is not None]
+        if len(numeros) == 5 and sum(numeros[:4]) == numeros[4]:
+            return {"libres": numeros[0], "discapacidad_general": numeros[1],
+                    "reserva_militar": numeros[2] + numeros[3]}
+    return None
 
 
 _TABLA_PLAZAS = re.compile(r"n[uú]mero de plazas|plazas convocadas", re.IGNORECASE)
@@ -756,7 +847,12 @@ def plazas_por_turno(
     total. Vacío si no: no se reparte a ojo."""
     if not total:
         return {}
-    for turnos in (_turnos_de_tablas(tablas), _turnos_de_parrafos(texto), _turnos_de_frase(texto)):
+    if re.search(r"para personas con discapacidad intelectual\.?$", titulo, re.IGNORECASE):
+        return {"discapacidad_intelectual": total}
+    for turnos in (
+        _turnos_de_tablas(tablas), _fila_turno_libre(tablas), _turnos_de_parrafos(texto),
+        _turnos_de_frase(texto), _turnos_de_bases(texto),
+    ):
         if turnos and sum(turnos.values()) == total:
             return {t: n for t, n in turnos.items() if n}
     if _POR_INTERNA.search(titulo) and not _POR_LIBRE.search(titulo):
@@ -774,6 +870,9 @@ def plazas_de_tablas(tablas: list[dict[str, Any]]) -> int | None:
     docentes = _filas_docentes(tablas)
     if docentes:
         return sum(fila[-1] for fila in docentes)
+    laborales = _fila_turno_libre(tablas)
+    if laborales:
+        return sum(laborales.values())
     usadas = _tablas_de_plazas(tablas)
     if not usadas:
         return None
@@ -784,10 +883,13 @@ def plazas_de_tablas(tablas: list[dict[str, Any]]) -> int | None:
 
 
 def _total_plazas(texto: str) -> int | None:
+    mixta = _LIBRE_E_INTERNA.search(texto)
+    if mixta and mixta.group(2):
+        return (_entero(mixta.group(1)) or 0) + (_entero(mixta.group(2)) or 0)
     match = _PLAZAS_TOTAL.search(texto)
     if not match:
         return _plazas_por_turno(texto)
-    valor = (match.group(1) or match.group(2) or match.group(3)).replace(".", "")
+    valor = next(g for g in match.groups() if g).replace(".", "")
     return int(valor) if valor.isdigit() else _numero(valor)
 
 
@@ -962,7 +1064,10 @@ def registro(item: dict[str, Any], documento: dict[str, Any], publicado: date) -
 
     provincia = None
     if ambito == "LOCAL":
-        provincia = _provincia(titulo_boe) or _provincia_de_organismo(organismo)
+        provincia = (
+            _provincia(titulo_boe) or _provincia_de_organismo(organismo)
+            or _provincia_del_boletin(texto)
+        )
     comunidad = (
         geografia.comunidad_de(provincia) if provincia
         else geografia.comunidad_de_departamento(departamento)
@@ -983,6 +1088,12 @@ def registro(item: dict[str, Any], documento: dict[str, Any], publicado: date) -
     )
     plazos, plazo_raw, plazo_desde = _plazos(texto, extraido, publicado, item["boe_id"])
     del_anuncio = _grupos_del_anuncio(extraido)
+    if ambito == "NACIONAL" and del_anuncio:
+        # La tasa depende por ley del grupo de la plaza. Si no coincide en nada con el del texto, la
+        # frase hablaba de otro (quien promociona, los méritos, el tribunal): no vale.
+        segun_tasa = grupos.por_tasa(texto)
+        if segun_tasa and not set(segun_tasa) & set(del_anuncio):
+            del_anuncio = []
     # Los grupos de una tabla "Subgrupo" completan (o corrigen) el del texto: una resolución
     # con varios cuerpos nombra en el texto solo uno ("subgrupo C2") y el resto va en la tabla.
     for codigo in grupos_de_tablas(documento.get("tablas") or []):

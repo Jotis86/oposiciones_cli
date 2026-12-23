@@ -192,3 +192,26 @@ def test_analizar_no_da_la_tasa_de_un_grupo_como_si_fuera_la_de_todos():
     estatal = {"ambito": "NACIONAL", "raw": {"grupos": ["C1", "C2"]}}
     assert analyze_text(otra, estatal)["extraido"]["tasa"] is None
     assert analyze_text(otra, {"ambito": "LOCAL"})["extraido"]["tasa"]["valor"] == 12.0
+
+
+ESTADO = "Resolución de 1 de diciembre de 2026, de la Subsecretaría, por la que se convoca proceso " \
+         "selectivo para ingreso en el Cuerpo de Prueba."
+TASA_C1 = "La tasa por derechos de examen será de 15,57 euros."
+
+
+def test_la_tasa_del_estado_descarta_un_grupo_que_no_es_el_de_la_plaza():
+    r = _registro(ESTADO, f"Quienes tengan un puesto del subgrupo C2.\n\n{TASA_C1}", "MINISTERIO")
+    assert (r["grupo_codigo"], r["raw"]["grupo_origen"]) == ("C1", "tasa")
+    # Si coinciden, sigue mandando lo que dice el anuncio.
+    r = _registro(ESTADO, f"Plazas del subgrupo C1.\n\n{TASA_C1}", "MINISTERIO")
+    assert (r["grupo_codigo"], r["raw"]["grupo_origen"]) == ("C1", "anuncio")
+
+
+def test_plazas_laborales_que_solo_lo_dicen_en_el_texto():
+    texto = ("La cobertura de dos plazas de oficial tercera, nivel 8, para personal laboral fijo "
+             "acogido al Convenio Colectivo.\n\nLa tasa será de 11,66 euros.")
+    r = _registro("Resolución por la que se convoca proceso selectivo de plazas de Oficial Tercera.",
+                  texto, "MINISTERIO")
+    assert r["grupo_codigo"] is None and r["raw"]["laboral"] is True
+    # Un cuerpo de funcionarios sigue teniendo grupo aunque cite plazas laborales.
+    assert _registro(ESTADO, texto, "MINISTERIO")["grupo_codigo"] == "C2"

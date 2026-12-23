@@ -93,9 +93,22 @@ _GRUPO_ORIGEN = re.compile(
     r"cuerpos? o escalas? (del|de los) (sub)?grupos?|"
     # "De los cuerpos o escalas de la Administración General del Estado del subgrupo A2",
     # "De los cuerpos o escalas postales y telegráficos, adscritos al subgrupo A2".
-    r"cuerpos o escalas (de la|de las|postales)\b.{0,120}\b(sub)?grupos?\b",
+    r"cuerpos o escalas (de la|de las|postales)\b.{0,120}\b(sub)?grupos?\b|"
+    # «Del Cuerpo de Delineantes,
+    # adscrito al grupo B», «los funcionarios de los cuerpos docentes clasificados en el subgrupo A2».
+    r"promoci[oó]n interna: (personal )?funcionari|^\W*(\w\) )?del cuerpo de\b|"
+    r"\blos funcionarios (del|de los cuerpos)\b|desde cuerpos (docentes )?de(l)? (sub)?grupo|"
+    # Méritos: «se valorarán los servicios prestados en cuerpos y escalas del subgrupo A2».
+    r"servicios (efectivos )?prestados|cuerpos y escalas del (grupo|subgrupo)|"
+    r"se valorar[aá]n?\b|"
+    # Tribunal: «un funcionario o funcionaria del grupo A1, con licenciatura».
+    r"\bun[ao]? funcionari[oa]\b( o funcionaria)? del (sub)?grupo",
     re.IGNORECASE,
 )
+# «Doña … Escala Superior de Técnicos. Grupo A, subgrupo A1.»: el grupo de un miembro del tribunal.
+_SOLO_GRUPO = re.compile(r"^\W*(?:sub)?grupo\b[^.]{0,30}\.?$", re.IGNORECASE)
+_PRESENTA_PROMOCION = re.compile(r"promoci[oó]n interna\s*:$", re.IGNORECASE)
+_PERSONA = re.compile(r"\bDo(?:n|ña) [A-ZÁÉÍÓÚÑ]")
 # Importe en formato español: "15,50", "1.234,56", "1.500", "30". La negación de detrás
 # evita empezar a mitad de un número.
 _IMPORTE = r"(?<![\d.,])(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)"
@@ -510,6 +523,13 @@ def _extract_grupo(
         if sentence.endswith(":") and index + 1 < len(sentences):
             sentence = f"{sentence} {sentences[index + 1]}"
         if _GRUPO_ORIGEN.search(sentence):
+            continue
+        # «Promoción interna: Personal funcionario del subgrupo C2» se lee junto y también partido en dos.
+        if index and _PRESENTA_PROMOCION.search(sentences[index - 1]):
+            continue
+        if _SOLO_GRUPO.match(sentence) and _PERSONA.search(
+            " ".join(sentences[max(0, index - 4) : index])
+        ):
             continue
         match = _GRUPO_CTX.search(sentence)
         if match:
