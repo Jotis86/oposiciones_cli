@@ -1,4 +1,5 @@
 // Solo presentación: nombres legibles, fechas y enlaces internos.
+import type { Convocatoria } from "./datos";
 
 const MINUSCULAS = new Set(["de", "del", "la", "las", "el", "los", "y", "e", "i", "en", "a", "o", "u", "al", "con", "por", "para"]);
 
@@ -102,10 +103,31 @@ export const ORIGEN_GRUPO: Record<string, string> = {
   anuncio: "según el anuncio",
   subescala: "deducido de la subescala",
   promocion: "deducido de la promoción interna",
-  ley: "fijado por la ley autonómica",
+  ley: "fijado por una norma",
   tasa: "deducido de la tasa de examen",
   BOE: "según el BOE",
 };
+
+/** Qué dato de titulación no da el anuncio, dicho claro. `null` si no falta nada. */
+export function datoQueFalta(c: Convocatoria): { falta: "grupo" | "grupo_de_algunas_plazas" | "titulacion"; texto: string } | null {
+  const hayTitulacion = !!(c.titulacion ?? c.analisis?.titulacion?.valor);
+  if (c.grupo_codigo) return null;
+  if (c.laboral)
+    return hayTitulacion ? null : { falta: "titulacion", texto: "El anuncio del BOE no dice qué titulación piden: son plazas de personal laboral, y eso lo fijan las bases." };
+  if (c.grupos?.length)
+    return c.grupo_incompleto
+      ? {
+          falta: "grupo_de_algunas_plazas",
+          texto: `El anuncio del BOE solo permite saber el grupo de una parte de las plazas (${c.grupos.map((g) => GRUPOS[g]?.corto ?? g).join(", ")}). De las demás no se sabe el grupo ni qué titulación piden.`,
+        }
+      : null;
+  return {
+    falta: "grupo",
+    texto: hayTitulacion
+      ? "El anuncio del BOE no dice el grupo (A1, A2, B, C1, C2), pero sí habla de la titulación."
+      : "El anuncio del BOE no dice el grupo (A1, A2, B, C1, C2) ni qué titulación piden.",
+  };
+}
 
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"];
 

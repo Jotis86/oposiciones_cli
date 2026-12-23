@@ -188,6 +188,47 @@ describe("nombres de la calle que no salen en el anuncio", () => {
   });
 });
 
+describe("lo que el BOE no dice se avisa, no se supone", () => {
+  const bases = { boletin: "Boletín Oficial de la Provincia de Almería", numero: "237", fecha: "2026-12-10", url: "https://bop.test/", tambien_en: [], rectificaciones: [] };
+  const analisis = { titulacion: null, tasa: null, requisitos: [], pruebas: [], plazas: null, temario: null, avisos: [], bases, fuente: { tipo: null, url: null } } as never;
+  const sin = { grupo_codigo: null, grupo: null, grupo_origen: null, analisis };
+  const d = {
+    meta,
+    convocatorias: [
+      conv({ referencia: "nada", titulo: "Oficial Electricista", ...sin }),
+      conv({ referencia: "parte", titulo: "Trabajador/a Social; Oficial", ...sin, grupos: ["A2"], grupo_incompleto: true, grupo_origen: "subescala" }),
+      conv({ referencia: "laboral", titulo: "Jardinero/a", ...sin, laboral: true }),
+      conv({ referencia: "dicho", titulo: "Administrativo/a" }),
+      conv({ referencia: "deducido", titulo: "Administrativo/a", grupo_origen: "subescala" }),
+      conv({ referencia: "varios", titulo: "Cuerpos", ...sin, grupos: ["C1", "C2"] }),
+    ],
+  };
+  const ver = (r: string) => verConvocatoria(d, r, ctx)!;
+  it("dice qué falta y en qué boletín mirarlo", () => {
+    expect(ver("nada").aviso_datos).toContain("no dice el grupo");
+    expect(ver("nada").aviso_datos).toContain("Boletín Oficial de la Provincia de Almería, n.º 237, 2026-12-10 (https://bop.test/)");
+    expect(ver("parte").aviso_datos).toContain("una parte de las plazas (A2)");
+    expect(ver("laboral").aviso_datos).toContain("qué titulación piden");
+    for (const r of ["dicho", "deducido", "varios"]) expect(ver(r).aviso_datos).toBeUndefined();
+  });
+  it("también en los listados, los cierres y por estudios", () => {
+    expect(buscar(d, { texto: "electricista" }, ctx).convocatorias[0].aviso_datos).toContain("no dice el grupo");
+    const filas = proximosCierres(d, { dias: 30, por_dia: 50 }, ctx).por_dia.flatMap((x) => x.convocatorias);
+    expect(filas.filter((f) => f.falta).map((f) => [f.referencia, f.falta]).sort()).toEqual([["laboral", "titulacion"], ["nada", "grupo"], ["parte", "grupo_de_algunas_plazas"]]);
+    const eso = aQueMePuedoPresentar(d, { estudios: "eso", motivo: "grupo_desconocido" }, ctx).dudosas.por_motivo[0] as any;
+    expect(eso.convocatorias.every((c: any) => c.aviso_datos)).toBe(true);
+  });
+  it("al filtrar por grupo cuenta las que solo se saben a medias", () => {
+    expect(buscar(d, { grupo: "C2" }, ctx)).toMatchObject({ total: 1, sin_grupo: { total: 3 } });
+    // Si el grupo pedido es uno de los conocidos, sale como resultado y no como duda.
+    expect(buscar(d, { grupo: "A2" }, ctx)).toMatchObject({ total: 1, sin_grupo: { total: 2 } });
+  });
+  it("distingue el grupo que dice el anuncio del deducido", () => {
+    expect(ver("dicho").grupo?.origen).toBeUndefined();
+    expect(ver("deducido").grupo?.origen).toContain("deducido de la subescala");
+  });
+});
+
 describe("tasa por grupo, servicio, reaperturas y personal laboral", () => {
   const cabo = conv({ referencia: "cabo", titulo: "Cabo", organismo: "Ayuntamiento de Palencia", descripcion: "Una plaza.", servicios: ["Bomberos y extinción de incendios"], plazo_reabierto: true, plazas: 1, plazas_detalle: { convocadas: 1, libres: 0, internas: 1 } });
   const electricidad = conv({ referencia: "elec", titulo: "Oficial/a de Electricidad", laboral: true, grupo_codigo: null, grupo: null });

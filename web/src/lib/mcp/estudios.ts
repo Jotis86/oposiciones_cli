@@ -22,7 +22,7 @@ const MOTIVOS = {
   carrera_concreta: "Es de nivel universitario (A1 o A2), pero puede pedir una carrera concreta: compara «titulacion_segun_anuncio», si está, con la del usuario; si no, hay que mirarlo en las bases.",
   tecnico_superior: "Pide un título de Técnico Superior (FP), como todo el grupo B: puede exigir uno concreto, y con un título universitario hay que confirmar en las bases que lo admiten.",
   personal_laboral: "Es de personal laboral: no tiene grupo A1-C2 y el anuncio no deja clara la titulación, que fijan las bases.",
-  grupo_desconocido: "El anuncio no dice el grupo: hay que mirar la titulación en las bases.",
+  grupo_desconocido: "El anuncio no dice el grupo, o no el de todas las plazas: hay que mirar la titulación en las bases.",
   promocion_interna: "Las plazas a las que podría optar son para quien ya trabaja en la Administración (promoción interna o movilidad): depende de su cuerpo, su grupo y su antigüedad.",
   solo_discapacidad: "Solo tiene plazas reservadas a personas con discapacidad reconocida.",
   turno_sin_dato: "No consta si tiene plazas de turno libre: puede ser solo de promoción interna.",
@@ -90,13 +90,14 @@ export interface FiltrosEstudios {
 }
 
 function fila(c: Convocatoria, r: Resultado, ctx: Contexto, nombraCarrera = false) {
-  const { referencia, organismo, lugar, plazas, plazas_por_turno, plazo, aviso_boe, url_ficha, url_oficial } = resumenConvocatoria(c, ctx);
+  const { referencia, organismo, lugar, aviso_datos, plazas, plazas_por_turno, plazo, aviso_boe, url_ficha, url_oficial } = resumenConvocatoria(c, ctx);
   return {
     referencia,
     titulo: corto(frase(c.titulo) || c.referencia),
     organismo,
     lugar,
     grupo: c.grupo_codigo ?? (c.grupos?.length ? c.grupos : null),
+    aviso_datos,
     // Con plazas de varios grupos, a cuáles llega con esos estudios.
     encaja_en: r.tipo === "encaja" && (c.grupos?.length ?? 0) > 1 ? r.grupos : undefined,
     tambien_dudosa_por: r.tipo === "dudosa" && r.motivos.length > 1 ? r.motivos.slice(1) : undefined,

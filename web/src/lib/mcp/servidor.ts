@@ -22,7 +22,7 @@ import { comoVa } from "./seguimiento";
 import { TEMAS_MCP, leerConvocatoria, leerDelBoe, type Lector } from "./texto";
 
 export const NOMBRE = "opositai";
-export const VERSION = "1.3.0";
+export const VERSION = "1.4.0";
 
 const INSTRUCCIONES = [
   "Convocatorias de empleo público en España con el plazo de solicitud abierto, a partir de los anuncios del Boletín Oficial del Estado (BOE).",
@@ -31,6 +31,7 @@ const INSTRUCCIONES = [
   "Para lo que ver_convocatoria no dice (cómo es el examen, si piden carnet, el temario…), usa leer_convocatoria, que lee el anuncio en el BOE. Si «encontrado» es false, di que el anuncio no lo menciona, nunca que no lo piden, y da el boletín, el número, la fecha y el enlace de «boletin_de_las_bases» (y las rectificaciones, si las hay), y di que allí puede haber solo un anuncio que remita a la web del organismo. En casi todas las de ayuntamientos las bases están en el boletín provincial y aquí no se pueden leer.",
   "Si el usuario ya se presentó o pregunta cómo va un proceso (listas de admitidos, fecha del examen, aprobados, nombramientos), usa como_va_mi_convocatoria, que también encuentra las cerradas. Si devuelve «candidatas», pregunta cuál es la suya antes de seguir. Sin novedades, di que el BOE no ha publicado nada más, nunca que no hay novedades: remite a la web del organismo. Da la fecha del examen solo si está en «sobre_el_examen», di si ya ha pasado y, si hay varias, a qué ejercicio, turno o especialidad corresponde cada una. Si lo último es una lista de aprobados o un nombramiento, léelo con leer_convocatoria (su referencia, sin «tema») y cuenta qué documentos piden y en qué plazo. No se buscan personas: para saber si alguien está en una lista hay que abrirla. Si es de un ayuntamiento o universidad y no sale a la primera, no repitas la búsqueda: el BOE no suele publicar nada más; remite al boletín provincial y a la web del organismo.",
   "Las fechas de cierre con «estimado: true» se calculan desde la publicación y pueden variar un día: recomienda presentar antes de «presentar_antes_de» y confirmar en las bases. Si «presentar_antes_de» es null ya no queda margen: transmite el «aviso» del plazo.",
+  "Si una convocatoria trae «aviso_datos», el BOE no dice el grupo o la titulación: cuéntalo siempre, con el boletín y el enlace que da. Nunca lo supongas por el nombre del puesto ni por lo habitual («suele ser C2»), aunque el usuario insista: di que no consta y dónde mirarlo. En proximos_cierres lo indica «falta». Si «grupo.origen» dice que es deducido, dilo también.",
   "Muchos anuncios no dicen el grupo, y el personal laboral no tiene (el grupo A1-C2 es de los funcionarios). Si filtras por «grupo», «sin_grupo.total» indica cuántas convocatorias cumplen el resto de filtros sin grupo conocido: díselo siempre al usuario y ofrécele verlas con «incluir_sin_grupo: true».",
   "No es una fuente oficial: cita siempre «Basado en datos de la Agencia Estatal Boletín Oficial del Estado» y remite a la convocatoria oficial (url_oficial) antes de que el usuario presente una solicitud.",
   "Al filtrar por «lugar» no salen las convocatorias estatales. Si la respuesta trae «estatales», dilo siempre y ofrece verlas con «incluir_estatales: true».",
