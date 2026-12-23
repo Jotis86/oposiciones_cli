@@ -23,10 +23,10 @@ import { comoVa } from "./seguimiento";
 import { TEMAS_MCP, leerConvocatoria, leerDelBoe, type Lector } from "./texto";
 
 export const NOMBRE = "opositai";
-export const VERSION = "1.5.0";
+export const VERSION = "1.5.1";
 
 const INSTRUCCIONES = [
-  "Convocatorias de empleo público en España con el plazo de solicitud abierto, a partir de los anuncios del Boletín Oficial del Estado (BOE).",
+  "Oposiciones y convocatorias de empleo público en España con el plazo de solicitud abierto, a partir de los anuncios del Boletín Oficial del Estado (BOE).",
   "Usa buscar_convocatorias para encontrar convocatorias (por puesto, lugar, titulación o administración), ver_convocatoria para el detalle de una, proximos_cierres para lo que termina pronto y resumen_convocatorias para cifras agregadas.",
   "Si el usuario dice sus estudios y pregunta a qué puede presentarse, usa a_que_me_puedo_presentar en vez de buscar grupo por grupo. Nunca digas «puedes presentarte»: di que encaja por nivel de estudios y remite a las bases. Cuenta siempre también las «dudosas» y su motivo. Si tiene un título universitario o de FP, pasa también su «carrera».",
   "Para lo que ver_convocatoria no dice (cómo es el examen, si piden carnet, el temario…), usa leer_convocatoria, que lee el anuncio en el BOE. Si «encontrado» es false, di que el anuncio no lo menciona, nunca que no lo piden, y da el boletín, el número, la fecha y el enlace de «boletin_de_las_bases» (y las rectificaciones, si las hay), y di que allí puede haber solo un anuncio que remita a la web del organismo. En casi todas las de ayuntamientos las bases están en el boletín provincial y aquí no se pueden leer.",
@@ -55,9 +55,10 @@ export function crearServidor(datos: Datos, ctx: Contexto, leer: Lector = leerDe
   servidor.registerTool(
     "buscar_convocatorias",
     {
-      title: "Buscar convocatorias abiertas",
+      title: "Buscar oposiciones abiertas",
       description:
-        "Busca convocatorias de empleo público con el plazo abierto. Todos los filtros son opcionales y se combinan. " +
+        "Busca oposiciones y otras convocatorias de empleo público en España con el plazo abierto hoy, según el BOE. " +
+        "Úsala cuando pregunten qué oposiciones hay de un puesto (administrativo, policía, enfermería…) o en un lugar. Todos los filtros son opcionales y se combinan. " +
         "Devuelve, para cada una, título, organismo, lugar, plazas (total y por turno), plazo (con margen si la fecha es estimada) y enlaces.",
       inputSchema: {
         texto: z.string().max(200).optional().describe("Puesto u organismo, p. ej. «administrativo», «policía local», «enfermería»"),
@@ -74,7 +75,7 @@ export function crearServidor(datos: Datos, ctx: Contexto, leer: Lector = leerDe
         orden: z.enum(ORDENES_MCP).optional().describe("cierre (las que cierran antes, por defecto), recientes o plazas"),
         limite: z.number().int().min(1).max(50).optional().describe("Máximo de resultados (por defecto 20, máximo 50)"),
       },
-      annotations: { title: "Buscar convocatorias abiertas", ...SOLO_LECTURA },
+      annotations: { title: "Buscar oposiciones abiertas", ...SOLO_LECTURA },
     },
     async (args) => respuesta(buscar(datos, args, ctx)),
   );
@@ -84,7 +85,7 @@ export function crearServidor(datos: Datos, ctx: Contexto, leer: Lector = leerDe
     {
       title: "¿A qué me puedo presentar?",
       description:
-        "A partir de los estudios del usuario, reparte las convocatorias abiertas en las que encajan por nivel de estudios y las dudosas, " +
+        "Oposiciones a las que puede optar alguien según sus estudios. Reparte las convocatorias abiertas en las que encajan por nivel de estudios y las dudosas, " +
         "agrupadas por motivo (carrera concreta, personal laboral, grupo desconocido…). Mira todos los grupos a la vez y dice cuántas no encajan. " +
         "Es orientativo: no comprueba la carrera concreta ni el resto de requisitos.",
       inputSchema: {
@@ -160,7 +161,7 @@ export function crearServidor(datos: Datos, ctx: Contexto, leer: Lector = leerDe
     {
       title: "¿Cómo va mi convocatoria?",
       description:
-        "Qué ha publicado el BOE después de una convocatoria, abierta o ya cerrada: correcciones, admitidos, tribunal, fecha del examen, " +
+        "Cómo va una oposición: qué ha publicado el BOE después de la convocatoria, abierta o ya cerrada: correcciones, admitidos, tribunal, fecha del examen, " +
         "aprobados y nombramientos. Sirve sobre todo para las del Estado; en las de ayuntamientos y universidades el BOE casi nunca publica nada más. " +
         "Con «referencia» responde directamente; con «texto», busca la convocatoria por su nombre.",
       inputSchema: {
@@ -186,7 +187,7 @@ export function crearServidor(datos: Datos, ctx: Contexto, leer: Lector = leerDe
     "proximos_cierres",
     {
       title: "Próximos cierres de plazo",
-      description: "Convocatorias cuyo plazo de solicitud termina en los próximos días, agrupadas por fecha de cierre.",
+      description: "Oposiciones y otras convocatorias cuyo plazo de solicitud termina en los próximos días, agrupadas por fecha de cierre.",
       inputSchema: {
         por_dia: z.number().int().min(1).max(50).optional().describe("Máximo de convocatorias que se detallan cada día (por defecto 5, máximo 50)"),
         turno: z.enum(TURNOS_MCP).optional().describe("Solo con plazas de ese turno: libre (cualquiera que cumpla los requisitos), interna (promoción interna: ya funcionarios o laborales) o discapacidad. «turno_sin_dato» dice cuáles no lo aclaran"),
