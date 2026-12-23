@@ -51,6 +51,11 @@ cambiar comportamiento.
 - `web/src/lib/mcp/busqueda.ts`: cómo se entienden puestos y lugares. Los nombres de lugar salen de
   `geografia.lugares()`; si lo cambias, ejecuta `./scripts/lugares-web.sh`. Cada pregunta que falle
   se añade a `web/tests/preguntas.test.ts`.
+- `web/src/lib/buscador.ts` y `web/src/pages/buscar/`: buscador de la web para quien no usa un asistente. Busca en el
+  navegador con las piezas del MCP y debe dar lo mismo (`web/tests/buscador.test.ts`); lo que no se sabe se avisa aparte.
+  Lo que se escribe no se envía ni se pone en la dirección. Sin cuentas, favoritos ni búsqueda por estudios (solo MCP).
+- `web/src/lib/plazo.ts`: abierto, cerrado o por abrir en un día dado. Lo usan la construcción y el navegador (de madrugada los
+  datos son de ayer): no escribas textos del plazo en otro sitio.
 - `web/src/lib/mcp/estudios.ts`: `a_que_me_puedo_presentar`. Las reglas de cada nivel salen de
   `niveles.para_web()`; si las cambias, ejecuta `./scripts/lugares-web.sh`.
 - `src/oposiciones/seguibles.py`: convocatorias pasadas del BOE que se pueden seguir (`seguibles.json`): del

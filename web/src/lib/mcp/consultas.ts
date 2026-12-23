@@ -1,5 +1,6 @@
 // Consultas del MCP sobre los datos que publica la web (solo BOE). Funciones puras: reciben
 // los datos y «hoy», devuelven objetos listos para serializar. Sin red ni estado.
+import { estadoEn, plazoDe } from "../plazo";
 import type { CitaBoletin, Convocatoria, Meta } from "../datos";
 import { GRUPOS, ORIGEN_GRUPO, ambito, comunidad, datoQueFalta, diasEntre, frase, lugar, margen, provincia, titulacionUnica } from "../formato";
 import { consultaLugar, consultaTexto, type ConsultaLugar } from "./busqueda";
@@ -42,9 +43,7 @@ export const ORDENES_MCP = ["cierre", "recientes", "plazas"] as const;
 export const AGRUPACIONES_MCP = ["comunidad", "provincia", "grupo", "administracion"] as const;
 
 /** Día de hoy en España (las fechas de cierre son de calendario español). */
-export function hoyEnEspana(ahora = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(ahora);
-}
+export { hoyEnEspana } from "../plazo";
 
 export function fuente(meta: Meta) {
   const boe = meta.atribucion.find((a) => a.nombre.includes("BOE")) ?? meta.atribucion[0];
@@ -107,7 +106,7 @@ export function plazo(c: Convocatoria, ctx: Contexto) {
       ? `Fecha estimada: el plazo puede terminar hoy${antes < ctx.hoy ? " o haber terminado ya" : ""}. Confírmalo en las bases cuanto antes.`
       : undefined,
     dias_restantes: dias,
-    abierto: c.estado === "abierto" && dias >= 0,
+    abierto: estadoEn(plazoDe(c), ctx.hoy) === "abierto",
   };
 }
 
@@ -166,6 +165,8 @@ export function resumenConvocatoria(c: Convocatoria, ctx: Contexto) {
 
 export function vigentes(datos: Datos, ctx: Contexto): Convocatoria[] {
   return datos.convocatorias
+    // De madrugada los datos son de ayer: la que abre hoy ya está abierta.
+    .map((c) => (c.estado === "proximo" && estadoEn(plazoDe(c), ctx.hoy) === "abierto" ? { ...c, estado: "abierto" as const } : c))
     .filter((c) => (c.estado === "abierto" || c.estado === "proximo") && (!c.cierre || c.cierre >= ctx.hoy))
     .sort(
       (a, b) =>
@@ -207,7 +208,7 @@ type Grupo = (typeof GRUPOS_MCP)[number];
 
 /** No se sabe si alguna de sus plazas es del grupo pedido: ni la convocatoria lo dice ni, si solo
  *  se conoce el de una parte de las plazas, es uno de los conocidos. */
-const sinGrupo = (c: Convocatoria, grupo: Grupo) =>
+export const sinGrupo = (c: Convocatoria, grupo: Grupo) =>
   !c.grupo_codigo && (!c.grupos?.length || (!!c.grupo_incompleto && !c.grupos.includes(grupo)));
 
 /** Filtro por grupo que no esconde lo que no sabe: cuenta las que cumplen el resto de filtros
@@ -241,7 +242,7 @@ function porGrupo(lista: Convocatoria[], grupo: Grupo | undefined, incluirSinGru
 type Turno = (typeof TURNOS_MCP)[number];
 
 /** ¿Tiene plazas de ese turno? `null` si el anuncio no permite saberlo. */
-function tieneTurno(c: Convocatoria, turno: Turno): boolean | null {
+export function tieneTurno(c: Convocatoria, turno: Turno): boolean | null {
   const d = c.plazas_detalle ?? {};
   if (d.libres != null) {
     if (turno === "libre") return d.libres > 0;

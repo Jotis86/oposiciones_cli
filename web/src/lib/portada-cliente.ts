@@ -1,7 +1,8 @@
 // Comportamiento de la portada en el navegador: cifras
 // que cuentan, copiar la dirección del MCP y la demo de conversación. Los textos de las
 // convocatorias se insertan siempre con textContent (nunca como HTML).
-import type { Conversacion, Fila, Llamada } from "./portada";
+import { hoyEnEspana } from "./plazo";
+import type { Cifras, Conversacion, Fila, Llamada } from "./portada";
 
 const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -13,8 +14,21 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, clase?: string, texto
   return e;
 }
 
-// Cifras que cuentan hasta su valor.
 const fmt = new Intl.NumberFormat("es-ES");
+
+// De madrugada los datos son de ayer: se enseñan las cifras y las fechas calculadas para hoy.
+const cajaCifras = document.querySelector<HTMLElement>(".cifras");
+const dias = JSON.parse(cajaCifras?.dataset.dias ?? "[]") as ({ dia: string; fechas: string[] } & Cifras)[];
+const deHoy = dias.findLast((d) => d.dia <= hoyEnEspana());
+if (deHoy && deHoy !== dias[0]) {
+  for (const b of cajaCifras!.querySelectorAll<HTMLElement>("[data-c]")) {
+    b.dataset.n = String(deHoy[b.dataset.c as keyof Cifras]);
+    b.textContent = fmt.format(Number(b.dataset.n));
+  }
+  document.querySelectorAll(".fecha-hoja").forEach((t, i) => { if (deHoy.fechas[i]) t.textContent = deHoy.fechas[i]; });
+}
+
+// Cifras que cuentan hasta su valor.
 if (!quieto) {
   for (const b of document.querySelectorAll<HTMLElement>(".cifras [data-n]")) {
     const fin = Number(b.dataset.n);
@@ -69,11 +83,16 @@ const plantillaAvatar = document.getElementById("avatar") as HTMLTemplateElement
 const entrada = document.querySelector<HTMLElement>(".entrada");
 
 if (datosDemo && hilo && escribe && enviar && temas && nombre && plantillaAvatar && entrada) {
-  const { charlas, asistentes, base } = JSON.parse(datosDemo.textContent || "{}") as {
+  const demo = JSON.parse(datosDemo.textContent || "{}") as {
+    hoy: string;
     charlas: Conversacion[];
+    manana: Conversacion[];
     asistentes: string[];
     base: string;
   };
+  const { asistentes, base } = demo;
+  const pasada = hoyEnEspana() > demo.hoy && demo.manana.length === demo.charlas.length;
+  const charlas = pasada ? demo.manana : demo.charlas;
   // Los enlaces del chat abren otra pestaña, también los de las fichas: así no se pierde la demo.
   const nuevaPestana = (a: HTMLAnchorElement) => {
     a.target = "_blank";
@@ -325,9 +344,19 @@ if (datosDemo && hilo && escribe && enviar && temas && nombre && plantillaAvatar
     }),
   );
 
+  if (pasada) {
+    pintarFinal(charlas[0]);
+    botones.forEach((b, k) => (b.textContent = charlas[k].corto));
+  }
   ajustar();
   // Si la letra llega después, los altos se midieron con otra: se vuelve a medir.
-  document.fonts?.ready.then(ajustar);
+  let movido = false;
+  for (const ev of ["wheel", "touchstart", "keydown"]) addEventListener(ev, () => (movido = true), { once: true, passive: true });
+  document.fonts?.ready.then(() => {
+    ajustar();
+    // Se llega a «Ponlo en tu IA» desde otra página: al crecer el chat, la sección se había ido más abajo.
+    if (location.hash === "#conectar" && !movido) document.getElementById("conectar")!.scrollIntoView();
+  });
   let anchoPrevio = innerWidth;
   addEventListener("resize", () => {
     if (innerWidth !== anchoPrevio) {

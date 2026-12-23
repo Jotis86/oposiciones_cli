@@ -1,0 +1,78 @@
+---
+// Buscador para quien no usa un asistente: una caja grande, cuatro ajustes y seis tarjetas por página.
+// Una sola pantalla: sin buscar nada salen las que antes cierran. Nada cambia de sitio al elegir.
+// Las tarjetas van todas en el HTML (sirve sin JavaScript y enlaza las fichas); el script las enseña.
+import Base from "../../layouts/Base.astro";
+import Desplegable from "../../components/Desplegable.astro";
+import Icono from "../../components/Icono.astro";
+import Migas from "../../components/Migas.astro";
+import Tarjeta from "../../components/Tarjeta.astro";
+import "../../styles/buscar.css";
+import { opcionesLugar, otrosNombres } from "../../lib/buscador";
+import { datos, vigentes } from "../../lib/datos";
+import { GRUPOS, fecha, plural, url } from "../../lib/formato";
+import { resumenAbiertas } from "../../lib/plazo";
+import { sinFecha } from "../../lib/mcp/consultas";
+
+const d = datos();
+const abiertas = vigentes();
+const todas = [...abiertas, ...sinFecha(d)];
+// Comunidades y provincias en una sola lista por orden alfabético; al lado, qué es cada una.
+const opcionesDeLugar = opcionesLugar(todas)
+  .flatMap((c) => [
+    { valor: c.valor, nombre: c.nombre, detalle: c.provincias.length ? "toda la comunidad" : "" },
+    ...c.provincias.map((p) => ({ valor: p.valor, nombre: p.nombre, detalle: c.nombre })),
+  ])
+  .map((o) => ({ ...o, alias: otrosNombres(o.valor, d.meta.lugares).join(" · ") }))
+  .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+const opcionesDeGrupo = ["A1", "A2", "B", "C1", "C2", "SIN"].map((g) => ({ valor: g, nombre: `Grupo ${GRUPOS[g].corto}`, detalle: GRUPOS[g].estudios }));
+// La portada cuenta solo las abiertas; aquí salen también las que abren pronto.
+const pronto = abiertas.filter((c) => c.estado === "proximo").length;
+const resumen = resumenAbiertas(abiertas.length - pronto, pronto);
+---
+
+<Base title="Buscar oposiciones" description="Busca entre las oposiciones con el plazo abierto en el BOE por puesto, lugar y grupo. Gratis y sin cuenta.">
+  <div class="wrap buscador">
+    <Migas pasos={[{ texto: "Buscar" }]} />
+    <h1>¿Qué plaza buscas?</h1>
+
+    <form id="buscador" class="panel-busca" role="search" data-datos={url("buscar/datos.json")}>
+      <div class="principal">
+        <Icono nombre="buscar" size={22} />
+        <input id="q" type="search" aria-label="Puesto" placeholder="Administrativo, bombero…" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" />
+      </div>
+      <div class="ajustes">
+        <Desplegable id="lugar" etiqueta="Lugar" vacio="Toda España" filtro="Escribe tu provincia" opciones={opcionesDeLugar} sinResultados="¿Un municipio? Escríbelo junto al puesto: «policía Vigo»." />
+        <Desplegable id="grupo" etiqueta="Grupo" vacio="Grupo" vacioEnMenu="Cualquier grupo" opciones={opcionesDeGrupo} />
+        <label class="ajuste"><input type="checkbox" id="libre" /><span class="texto">Turno libre</span><svg class="casilla" viewBox="0 0 18 18" width="18" height="18" aria-hidden="true"><rect x="1" y="1" width="16" height="16" rx="4.5" /><path d="M5 9.2l2.8 2.8L13 6.6" /></svg></label>
+        <label class="ajuste" title="En los próximos 7 días"><input type="checkbox" id="semana" aria-label="Cierra en los próximos 7 días" /><span class="texto">Cierra pronto</span><svg class="casilla" viewBox="0 0 18 18" width="18" height="18" aria-hidden="true"><rect x="1" y="1" width="16" height="16" rx="4.5" /><path d="M5 9.2l2.8 2.8L13 6.6" /></svg></label>
+      </div>
+    </form>
+
+    <section id="resultados">
+      <div class="cabeza">
+        <h2 id="total" role="status">{plural(abiertas.length, "convocatoria", "convocatorias")}</h2>
+        <button type="button" id="limpiar" class="invisible">Empezar de nuevo</button>
+      </div>
+      <p id="aviso">{resumen}</p>
+      <ul class="tarjetas">
+        {todas.map((c, i) => <Tarjeta c={c} oculta={i >= 6} />)}
+        <li class="vacia" id="vacia" hidden><b>Nada con esta búsqueda</b><span id="motivo"></span><div id="salidas"></div></li>
+      </ul>
+      <nav class="paginas" id="paginas" aria-label="Páginas de resultados">
+        <button type="button" id="antes" aria-label="Página anterior" disabled>←</button>
+        <span id="pagina">1 de {Math.ceil(abiertas.length / 6)}</span>
+        <button type="button" id="despues" aria-label="Página siguiente">→</button>
+      </nav>
+    </section>
+
+    <p class="nota-caja"><span>Actualizado con el BOE el {fecha(d.meta.indice_actualizado)}</span> <span>Las fechas «aprox.» pueden variar un día</span> <a href={url("/#conectar")}>¿Tienes ChatGPT o Claude? Pregúntaselo a tu IA</a></p>
+  </div>
+
+  <noscript>
+    <style>#buscador, #paginas { display: none !important; } .tarjeta.oculta { display: block !important; }</style>
+  </noscript>
+  <script>
+    import "../../lib/buscador-cliente";
+  </script>
+</Base>

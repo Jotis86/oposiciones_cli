@@ -27,6 +27,18 @@ const { meta } = datos();
     />
     {/* La web responde también en su dirección de vercel.app: la buena para los buscadores es SITE_URL. */}
     {Astro.site && <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site).href} />}
+    {/* Tarjeta al compartir el enlace (WhatsApp, LinkedIn…). La imagen no lleva cifras: no caduca. */}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="OpositAI" />
+    <meta property="og:locale" content="es_ES" />
+    <meta property="og:title" content={portada ? "OpositAI: tu IA se empolla el BOE" : title} />
+    <meta property="og:description" content={description ?? "Las oposiciones abiertas del BOE. Gratis y sin cuenta."} />
+    {Astro.site && <meta property="og:url" content={new URL(Astro.url.pathname, Astro.site).href} />}
+    {Astro.site && <meta property="og:image" content={new URL(url("compartir.png"), Astro.site).href} />}
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="OpositAI: tu IA se empolla el BOE" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f0f0f" media="(prefers-color-scheme: dark)" />
     {/* «?v=flexo»: los navegadores guardan el icono por su dirección durante días; al cambiarla,
@@ -109,28 +121,6 @@ const { meta } = datos();
       });
       oscuroSistema.addEventListener("change", pintar);
       pintar();
-    </script>
-    <script>
-      // Los plazos se recalculan con la fecha del visitante: la web se construye una vez al día.
-      const hoy = new Date();
-      const base = Date.UTC(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
-      for (const el of document.querySelectorAll<HTMLElement>("[data-cierre]")) {
-        const [y, m, d] = (el.dataset.cierre || "").split("-").map(Number);
-        if (!y) continue;
-        const dias = Math.round((Date.UTC(y, m - 1, d) - base) / 86400000);
-        // Estimadas: la urgencia lleva un día de margen y el texto no es una cuenta atrás.
-        const estimado = el.dataset.estimado === "1";
-        const n = estimado ? dias - 1 : dias;
-        el.dataset.nivel = dias < 0 ? "cerrado" : n <= 2 ? "urgente" : n <= 7 ? "pronto" : "normal";
-        const rel = el.querySelector<HTMLElement>(".rel");
-        if (rel && estimado) {
-          if (dias < 0) rel.textContent = "Plazo cerrado";
-        } else if (rel) {
-          const prefijo = el.dataset.prefijo ?? "";
-          rel.textContent =
-            dias < 0 ? "Plazo cerrado" : prefijo + (dias === 0 ? "hoy" : dias === 1 ? "mañana" : `en ${dias} días`);
-        }
-      }
     </script>
   </body>
 </html>

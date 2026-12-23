@@ -14,10 +14,10 @@ export type Lugares = Record<string, FiltroLugar>;
 /** Como `norm` del CLI: sin tildes, en minúsculas y con espacios sueltos. */
 const clave = (t: string) => normalizar(t).replace(/[^a-z0-9]+/g, " ").trim();
 
-const palabras = (t: string) => clave(t).split(" ").filter(Boolean);
+export const palabras = (t: string) => clave(t).split(" ").filter(Boolean);
 
 // Palabras de la pregunta que no distinguen una convocatoria de otra.
-const VACIAS = new Set(
+export const VACIAS = new Set(
   ("a al con de del el en la las lo los o para por que u un una y e " +
     "oposicion oposiciones convocatoria convocatorias plaza plazas empleo publico proceso procesos selectivo selectivos " +
     "puesto puestos trabajo trabajar examen").split(" "),
@@ -45,12 +45,12 @@ const EQUIVALENTES: string[][] = [
 ];
 
 /** ¿Empieza alguna palabra del texto por esta raíz? Las siglas y palabras muy cortas, enteras. */
-const contiene = (texto: string, palabra: string) =>
+export const contiene = (texto: string, palabra: string) =>
   palabra.length <= 3 ? texto.includes(` ${palabra} `) : texto.includes(` ${raiz(palabra)}`);
 
 const conBordes = (partes: (string | null | undefined)[]) => ` ${partes.filter(Boolean).map((p) => clave(p!)).join(" ")} `;
 
-const textoDe = (c: Convocatoria) => conBordes([c.titulo, c.cuerpo, c.organismo, c.descripcion, c.titulacion, c.referencia, ...(c.servicios ?? [])]);
+export const textoDe = (c: Convocatoria) => conBordes([c.titulo, c.cuerpo, c.organismo, c.descripcion, c.titulacion, c.referencia, ...(c.servicios ?? [])]);
 
 export interface Consulta {
   coincide: (c: Convocatoria) => boolean;

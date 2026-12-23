@@ -1,12 +1,12 @@
 ---
-// La web es una sola página: las secciones antiguas llevan a la portada para que los enlaces que
+// La web es la portada y el buscador: las secciones antiguas llevan a la portada (y el listado, al buscador) para que los enlaces que
 // ya circulan no den 404 (con o sin barra final y con parámetros). Las fichas
 // /convocatoria/<ref>/ siguen existiendo: el MCP enlaza a ellas.
 import { url } from "../lib/formato";
 
 export function getStaticPaths() {
   const destinos: Record<string, string> = {
-    convocatorias: "/",
+    convocatorias: "/buscar/",
     calendario: "/",
     estadisticas: "/",
     guardadas: "/",
@@ -29,6 +29,6 @@ const destino = url(Astro.props.destino);
     <title>OpositAI</title>
   </head>
   <body>
-    <p>Esta página se ha movido a <a href={destino}>la portada</a>.</p>
+    <p>Esta página se ha movido <a href={destino}>aquí</a>.</p>
   </body>
 </html>

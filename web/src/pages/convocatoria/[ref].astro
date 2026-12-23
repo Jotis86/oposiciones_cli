@@ -1,10 +1,12 @@
 ---
 import Base from "../../layouts/Base.astro";
-import Cierre from "../../components/Cierre.astro";
 import Migas from "../../components/Migas.astro";
 import Icono from "../../components/Icono.astro";
 import { datos, type Convocatoria } from "../../lib/datos";
-import { GRUPOS, ORIGEN_GRUPO, ambito, ambitoInfo, comunidad, datoQueFalta, diasEntre, fecha, frase, lugar, numero, plural, provincia, textoMargen, titulacionUnica, titulo, url } from "../../lib/formato";
+import { cabezaEnviar, resumenPlazo } from "../../lib/enviar";
+import { plazoDe, vistaPlazo } from "../../lib/plazo";
+import { corto } from "../../lib/mcp/consultas";
+import { GRUPOS, ORIGEN_GRUPO, ambito, ambitoInfo, comunidad, datoQueFalta, fecha, frase, lugar, numero, plural, provincia, puesto, reabierta, sinNumeral, titulacionUnica, titulo, url } from "../../lib/formato";
 
 export function getStaticPaths() {
   return datos().convocatorias.map((c) => ({ params: { ref: c.referencia }, props: { c } }));
@@ -13,7 +15,11 @@ export function getStaticPaths() {
 const { c } = Astro.props as { c: Convocatoria };
 const a = c.analisis ?? null;
 const det = c.plazas_detalle ?? {};
-const nombre = frase(c.titulo) || c.referencia;
+const nombre = puesto(c);
+// Con muchos puestos el título ocupaba la pantalla del móvil: se recorta y el resto queda a un toque.
+const LARGO = 110;
+const nombreCorto = corto(nombre, nombre.length > LARGO ? 90 : LARGO);
+const varios = /[;,]/.test(nombre);
 
 const discapacidad =
   det.discapacidad_general == null && det.discapacidad_intelectual == null
@@ -39,7 +45,7 @@ const bases = a?.bases;
 const oficial = c.enlaces?.info ?? c.enlaces?.pdf ?? c.enlaces?.web;
 const extras = (
   [
-    ["Bases en PDF", c.enlaces?.pdf],
+    ["Anuncio en PDF", c.enlaces?.pdf],
     ["Información sobre las pruebas", c.enlaces?.pruebas],
     ["Web del organismo", c.enlaces?.web],
   ] as [string, string | null | undefined][]
@@ -70,28 +76,27 @@ const com = c.comunidad ? comunidad(c.comunidad) : "";
 const dondeValor = c.ambito === "NACIONAL" && !c.provincia ? "Toda España" : prov || com || lugar(c);
 const dondeNota = prov && com && prov !== com ? com : ambito(c.ambito);
 
-// Línea de tiempo del plazo vigente: cuánto ha pasado entre la apertura y el cierre.
+// Todo lo del plazo sale de vistaPlazo: el navegador lo recalcula si ya es otro día.
 const hoy = datos().meta.estados_a_fecha;
-const vigente = c.plazos.find((p) => p.fin === c.cierre && p.inicio);
-const tramo = vigente ? diasEntre(vigente.inicio!, vigente.fin!) : 0;
-const pasado = vigente ? Math.min(Math.max(diasEntre(vigente.inicio!, hoy), 0), tramo) : 0;
-const pct = tramo > 0 ? Math.round((pasado / tramo) * 100) : 0;
-const quedan = c.cierre ? diasEntre(hoy, c.cierre) : null;
-const nivel = quedan == null ? "" : quedan <= 2 ? "urgente" : quedan <= 7 ? "pronto" : "normal";
+const plazo = plazoDe(c);
+const v = vistaPlazo(plazo, hoy);
+// Las observaciones traen la fecha como 03/12/2026: igual que en el resto de la ficha.
+const observaciones = c.observaciones?.replace(/\b(\d{2})\/(\d{2})\/(\d{4})\b/g, (_, d, m, y) => fecha(`${y}-${m}-${d}`));
+const fuenteDe = (t: string) => (/^boe$/i.test(t) ? "BOE" : titulo(t));
 const diario = c.diario ? (/^boe$/i.test(c.diario) ? "el BOE" : titulo(c.diario)) : null;
 ---
 
-<Base title={nombre} description={`${nombre} · ${c.organismo ?? ""}. Plazo, plazas y requisitos.`}>
-  <div class="wrap">
-    <Migas pasos={[{ texto: dondeValor }]} />
+<Base title={nombre} description={`${c.organismo ? `${c.organismo}. ` : ""}${resumenPlazo(c, hoy)}.`}>
+  <div class="wrap" id="ficha" data-hoy={hoy} data-plazo={JSON.stringify(plazo)}>
+    <Migas pasos={[{ texto: "Buscar", href: url("buscar/") }, { texto: dondeValor }]} />
 
     <header class="detail-head">
-      <h1>{nombre}</h1>
+      <h1>{nombreCorto}</h1>
+      {nombreCorto !== nombre && <details class="nombre-entero"><summary>{varios ? "Ver todos los puestos" : "Ver el nombre completo"}</summary><p>{nombre}</p></details>}
       <div class="org-line"><span class={`row-icon ${amb.clase}`} title={amb.corto}><Icono nombre={amb.icono as any} size={16} /></span>{c.organismo}</div>
       <div class="row-tags">
-        {c.estado === "abierto" && <span class="tag tag-ok">Plazo abierto</span>}
-        {c.estado === "proximo" && <span class="tag tag-soon">Abre pronto</span>}
-        {c.estado === "cerrado" && <span class="tag">Plazo cerrado</span>}
+        {v.etiqueta && <span class:list={["tag", { "tag-ok": v.estado === "abierto", "tag-soon": v.estado === "proximo" }]} data-p="etiqueta">{v.etiqueta}</span>}
+        {reabierta(c) && <span class="tag">Reabre solo alguna plaza</span>}
         {c.seleccion && <span class="tag">{frase(c.seleccion)}</span>}
         {c.via && <span class="tag">{frase(c.via)}</span>}
         {c.tipo === "BOLSA" && <span class="tag">Bolsa de empleo</span>}
@@ -101,12 +106,12 @@ const diario = c.diario ? (/^boe$/i.test(c.diario) ? "el BOE" : titulo(c.diario)
     <section class="facts" aria-label="Resumen">
       <div class="fact">
         <div class="fact-label"><Icono nombre="reloj" size={14} />Plazo</div>
-        <div class="fact-value"><Cierre cierre={c.cierre} estimado={c.cierre_estimado} conFecha={false} prefijoEstimado="Hacia el " /></div>
-        <div class="fact-note">{c.cierre ? (c.cierre_estimado ? `Estimado. ${textoMargen(c.cierre, hoy)}` : fecha(c.cierre)) : "Consulta el anuncio"}</div>
+        <div class="fact-value plazo" data-p="valor" data-nivel={v.nivel}>{v.valor}</div>
+        <div class="fact-note" data-p="nota">{v.nota}</div>
       </div>
       <div class="fact">
         <div class="fact-label"><Icono nombre="personas" size={14} />Plazas</div>
-        <div class="fact-value">{numero(c.plazas)}</div>
+        <div class="fact-value">{c.plazas == null ? "Sin dato" : numero(c.plazas)}</div>
         <div class="fact-note">
           {turnos.length ? turnos.map(([k, v]) => `${numero(v)} ${k}`).join(" · ") : c.plazas == null ? "El anuncio no lo indica" : "Sin desglose por turno"}
         </div>
@@ -124,16 +129,13 @@ const diario = c.diario ? (/^boe$/i.test(c.diario) ? "el BOE" : titulo(c.diario)
     </section>
 
     {
-      vigente && tramo > 0 && quedan != null && quedan >= 0 && (
-        <div class="timeline" aria-label={`Ha pasado el ${pct} % del plazo`}>
-          <div class="timeline-track">
-            <div class="timeline-fill" data-nivel={nivel} style={`width:${pct}%`} />
-            <div class="timeline-hoy" style={`left:${pct}%`} title="Hoy" />
-          </div>
+      v.barra && (
+        <div class:list={["timeline", { "sin-abrir": v.barra.abre }]} data-nivel={v.nivel} style={`--pct:${v.barra.pct}%`}>
+          <div class="timeline-track" aria-hidden="true"><div class="timeline-fill" /><div class="timeline-hoy" /></div>
           <div class="timeline-labels">
-            <span>Abrió el <b>{fecha(vigente.inicio, false)}</b></span>
-            <span>Han pasado {pasado} de {tramo} días</span>
-            <span>{c.cierre_estimado ? "Cierra hacia el" : "Cierra el"} <b>{fecha(vigente.fin, false)}</b></span>
+            <span><span data-p="inicio">{v.barra.inicio}</span> <b>{fecha(plazo.inicio, false)}</b></span>
+            <span data-p="centro">{v.barra.centro}</span>
+            <span>{c.cierre_estimado ? "Cierra hacia el" : "Cierra el"} <b>{fecha(c.cierre, false)}</b></span>
           </div>
         </div>
       )
@@ -145,11 +147,7 @@ const diario = c.diario ? (/^boe$/i.test(c.diario) ? "el BOE" : titulo(c.diario)
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16h.01" /></svg>
           <span>
             <b>Falta un dato importante.</b> {falta.texto}{" "}
-            {bases ? (
-              <>Míralo en las bases antes de decidir: <a href={bases.url_fecha ?? bases.url} rel="noopener" target="_blank">{bases.boletin}</a>{bases.numero && `, número ${bases.numero}`}{bases.fecha && `, del ${fecha(bases.fecha)}`}.{bases.rectificaciones.length > 0 && " Se rectificaron después: mira también las rectificaciones."}</>
-            ) : (
-              <>Míralo en la convocatoria oficial antes de decidir.</>
-            )}
+            {bases ? "Míralo en las bases antes de decidir: abajo tienes dónde están." : "Míralo en la convocatoria oficial antes de decidir."}
           </span>
         </div>
       )
@@ -164,13 +162,33 @@ const diario = c.diario ? (/^boe$/i.test(c.diario) ? "el BOE" : titulo(c.diario)
           </a>
         )
       }
+      <button class="btn enviar" type="button" id="enviar" data-texto={cabezaEnviar(c)} aria-label="Enviar esta convocatoria">
+        <Icono nombre="enviar" size={18} class="i-enviar" /><Icono nombre="hecho" size={18} class="i-hecho" /><span>Enviar</span>
+      </button>
+      <span class="sr-only" id="enviada" role="status"></span>
     </div>
+
+    {
+      bases && (
+        <div class="panel bases">
+          <div>
+            <b>Las bases están en otro boletín</b>
+            <p>{bases.boletin}{bases.numero && `, número ${bases.numero}`}{bases.fecha && `, del ${fecha(bases.fecha)}`}.{!bases.url_fecha && (bases.numero ? " Búscalas por ese número." : bases.fecha ? " Búscalas por esa fecha." : "")}</p>
+            {bases.rectificaciones.map((r) => <p>Rectificadas en: {r.boletin}{r.numero && `, número ${r.numero}`}{r.fecha && `, del ${fecha(r.fecha)}`}.</p>)}
+          </div>
+          <a class="btn" href={bases.url_fecha ?? bases.url} rel="noopener" target="_blank">
+            {bases.url_fecha ? "Ver el boletín de ese día" : "Ir al boletín"}
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg>
+          </a>
+        </div>
+      )
+    }
 
     {
       c.cierre_estimado && (
         <div class="callout">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16h.01" /></svg>
-          <span>La fecha de cierre es una <b>estimación</b>: el anuncio da el plazo en días y la fecha se calcula desde la publicación, por lo que puede variar un día (no descuenta festivos autonómicos ni locales). {textoMargen(c.cierre!, hoy)} o confirma la fecha exacta en las bases.</span>
+          <span>La fecha de cierre es una <b>estimación</b>: el anuncio da el plazo en días y la fecha se calcula desde la publicación, por lo que puede variar un día (no descuenta festivos autonómicos ni locales). <span data-p="consejo">{v.consejo}</span></span>
         </div>
       )
     }
@@ -188,7 +206,7 @@ const diario = c.diario ? (/^boe$/i.test(c.diario) ? "el BOE" : titulo(c.diario)
       c.observaciones && (
         <div class="callout">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16h.01" /></svg>
-          <span>{c.observaciones}</span>
+          <span>{observaciones}</span>
         </div>
       )
     }
@@ -196,7 +214,7 @@ const diario = c.diario ? (/^boe$/i.test(c.diario) ? "el BOE" : titulo(c.diario)
     <section class="block">
       <h2>Requisitos</h2>
       {
-        avisoBases && (
+        avisoBases && !bases && (
           <div class="callout">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16h.01" /></svg>
             <span>{capital(avisoBases)}.</span>
@@ -208,16 +226,16 @@ const diario = c.diario ? (/^boe$/i.test(c.diario) ? "el BOE" : titulo(c.diario)
           <div class="kv">
             <dt>Titulación</dt>
             <dd>
-              {limpio(titulacion) ?? (g ? `${g.estudios} (mínimo del grupo ${c.grupo_codigo})` : porGrupo.length ? (
+              {limpio(titulacion && sinNumeral(titulacion)) ?? (g ? `${g.estudios} (mínimo del grupo ${c.grupo_codigo})` : porGrupo.length ? (
                 <>
                   Depende de la plaza. Lo mínimo en cada grupo:
                   <ul class="bullets small">{porGrupo.map((x) => <li>{GRUPOS[x].corto}: {GRUPOS[x].estudios}</li>)}</ul>
                 </>
               ) : <span class="muted">Consulta las bases</span>)}
-              {titulacion && !c.titulacion && a?.titulacion?.evidencia && <p class="quote">{a.titulacion.evidencia}</p>}
+              {titulacion && !c.titulacion && a?.titulacion?.evidencia && <p class="quote">{sinNumeral(a.titulacion.evidencia)}</p>}
             </dd>
           </div>
-          {tasa && (<div class="kv"><dt>Tasa de examen</dt><dd>{tasa}{a?.tasa?.evidencia && <p class="quote">{a.tasa.evidencia}</p>}</dd></div>)}
+          {tasa && (<div class="kv"><dt>Tasa de examen</dt><dd>{tasa}{a?.tasa?.evidencia && <p class="quote">{sinNumeral(a.tasa.evidencia)}</p>}</dd></div>)}
           {otrosRequisitos && (<div class="kv"><dt>Otros requisitos</dt><dd>{otrosRequisitos}</dd></div>)}
           {/* Las listas «requisitos» y «pruebas» de analizar no están auditadas y salen fragmentos
               sueltos de las bases: no se pintan. Solo tasa, titulación y temario (con evidencia). */}
@@ -265,7 +283,7 @@ const diario = c.diario ? (/^boe$/i.test(c.diario) ? "el BOE" : titulo(c.diario)
               {disposiciones.map((d) => (
                 <li>
                   <a href={d.mas_informacion!} rel="noopener" target="_blank">
-                    <span>{d.descripcion ?? d.id}<br /><span class="muted small">{[d.fuente && titulo(d.fuente), d.fecha_disposicion].filter(Boolean).join(" · ")}</span></span>
+                    <span>{d.descripcion ?? d.id}<br /><span class="muted small">{[d.fuente && fuenteDe(d.fuente), d.fecha_disposicion && fecha(d.fecha_disposicion)].filter(Boolean).join(" · ")}</span></span>
                     <span>↗</span>
                   </a>
                 </li>
@@ -287,4 +305,7 @@ const diario = c.diario ? (/^boe$/i.test(c.diario) ? "el BOE" : titulo(c.diario)
     </section>
   </div>
 
+  <script>
+    import "../../lib/ficha-cliente";
+  </script>
 </Base>

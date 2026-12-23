@@ -1,0 +1,44 @@
+---
+// Una convocatoria en el buscador: hoja de calendario con el cierre y lo esencial.
+import type { Convocatoria } from "../lib/datos";
+import { plazoDe, nivelDe } from "../lib/plazo";
+import { datos } from "../lib/datos";
+import { GRUPOS, abreviar, fecha, lugar, plural, provincia, puesto, reabierta, url } from "../lib/formato";
+import { corto, tieneTurno } from "../lib/mcp/consultas";
+
+interface Props {
+  c: Convocatoria;
+  oculta: boolean;
+}
+
+const { c, oculta } = Astro.props;
+const abre = c.estado === "proximo" ? plazoDe(c).inicio : null;
+const [dia, mes] = c.cierre ? fecha(c.cierre, false).split(" ") : ["?", "cierre"];
+// La provincia basta; las estatales y las de toda una comunidad dicen lo suyo.
+const sitio = provincia(c.provincia) || lugar(c);
+const etiqueta = c.grupo_codigo
+  ? `${GRUPOS[c.grupo_codigo]?.corto ?? c.grupo_codigo}`
+  : c.laboral
+    ? "Laboral"
+    : c.grupos?.length
+      ? `${c.grupos.map((g) => GRUPOS[g]?.corto ?? g).join(", ")}${c.grupo_incompleto ? " y otros" : ""}`
+      : "Sin grupo claro";
+// Si no hay turno libre, que se vea sin abrirla: no es para quien aún no trabaja en la Administración.
+const turno = tieneTurno(c, "libre") !== false ? null : tieneTurno(c, "interna") ? "Promoción interna" : "Sin turno libre";
+---
+
+<li class:list={["tarjeta", { oculta }]} data-ref={c.referencia}>
+  <a href={url(`convocatoria/${c.referencia}/`)}>
+    <span class="hoja" data-cierre={c.cierre} data-estimado={c.cierre_estimado ? "1" : undefined} data-nivel={c.cierre ? nivelDe(c.cierre, !!c.cierre_estimado, datos().meta.estados_a_fecha) : undefined}>
+      <span class="sr-only">{c.cierre ? `Cierra ${c.cierre_estimado ? "hacia el" : "el"} ${fecha(c.cierre)}.` : "Sin fecha de cierre."}</span>
+      <span class="mes" aria-hidden="true">{mes}</span>
+      <span class="dia" aria-hidden="true">{dia}</span>
+      {c.cierre_estimado && <span class="aprox" aria-hidden="true">aprox.</span>}
+    </span>
+    <span class="datos">
+      <span class="puesto">{corto(puesto(c), 110)}</span>
+      <span class="organismo">{abreviar(c.organismo ?? "")}</span>
+      <span class="pie-tarjeta">{c.estado === "proximo" && <span class="abre" data-abre={abre}><b>{abre ? `Abre el ${fecha(abre, false)}` : "Abre pronto"}</b> · </span>}<b>{c.plazas != null ? plural(c.plazas, "plaza", "plazas") : reabierta(c) ? "Reabre alguna plaza" : "Plazas sin dato"}</b> · {turno && <><b>{turno}</b> · </>}<span class="junto">{sitio}</span> · <span class="junto">{etiqueta}</span></span>
+    </span>
+  </a>
+</li>

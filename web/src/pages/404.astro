@@ -1,0 +1,31 @@
+---
+// Página que no existe. También la ve quien llega a la ficha de una convocatoria que ya no está en la web.
+import Base from "../layouts/Base.astro";
+import "../styles/portada.css";
+import { url } from "../lib/formato";
+---
+
+<Base title="Página no encontrada" description="Esta página no existe o la convocatoria ya no está en OpositAI.">
+  <div class="wrap perdida">
+    <h1 id="perdida-titulo">Esto no entra en el temario</h1>
+    <p id="perdida-texto">La página no existe o la convocatoria ya no está en OpositAI.</p>
+    <div class="p-accion">
+      <a class="boton" href={url("buscar/")}>Buscar oposiciones</a>
+      <a class="boton claro" id="perdida-otra" href={url("/")}>Ir al inicio</a>
+    </div>
+    <script is:inline>
+      // Enlace a una convocatoria que ya no está (lo normal: alguien la envió y el plazo cerró).
+      // En línea para que no se vea antes el otro texto.
+      (() => {
+        const ref = /\/convocatoria\/(BOE-A-\d{4}-\d+)\/?$/.exec(location.pathname)?.[1];
+        if (!ref) return;
+        document.title = "Convocatoria no disponible · OpositAI";
+        document.getElementById("perdida-titulo").textContent = "Esta convocatoria ya no está aquí";
+        document.getElementById("perdida-texto").textContent = "Seguramente ha cerrado el plazo: en OpositAI solo están las que siguen abiertas. El anuncio se puede leer en el BOE.";
+        const boe = document.getElementById("perdida-otra");
+        boe.textContent = "Ver en el BOE";
+        boe.href = `https://www.boe.es/diario_boe/txt.php?id=${ref}`;
+      })();
+    </script>
+  </div>
+</Base>
