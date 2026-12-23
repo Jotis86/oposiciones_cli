@@ -215,3 +215,33 @@ def test_plazas_laborales_que_solo_lo_dicen_en_el_texto():
     assert r["grupo_codigo"] is None and r["raw"]["laboral"] is True
     # Un cuerpo de funcionarios sigue teniendo grupo aunque cite plazas laborales.
     assert _registro(ESTADO, texto, "MINISTERIO")["grupo_codigo"] == "C2"
+
+
+def test_por_norma_habilitacion_nacional_y_estatutario():
+    escala = "Escala de funcionarios de administración local con habilitación de carácter nacional"
+    assert grupos.por_norma(escala, "") == ("A1", "Real Decreto 128/2018, art. 18")
+    # Un puesto que solo menciona la habilitación no es de la escala.
+    assert grupos.por_norma("Auxiliar de habilitación de carácter nacional", "") is None
+    puesto = "Técnico/a Titulado Superior en Informática"
+    encontrado = grupos.por_norma(puesto, "la condición de personal estatutario fijo")
+    assert encontrado is not None and encontrado[0] == "A1"
+    assert grupos.por_norma(puesto, "personal laboral fijo") is None
+
+
+def test_ingeniero_con_titulo_superior_pero_no_ingeniero_a_secas():
+    assert grupos.por_titulo("Ingeniero/a Industrial") == "A1"
+    assert grupos.por_titulo("Ingeniero/a de Caminos, Canales y Puertos") == "A1"
+    assert grupos.por_titulo("Ingeniero/a Técnico/a Industrial") == "A2"
+    assert grupos.por_titulo("Ingeniero/a") is None
+
+
+def test_bomberos_de_aragon_y_jefe_de_grupo_suboficial():
+    oficial = grupos.por_ley("Oficial de Bomberos", "ARAGÓN")
+    assert oficial == ("C1", "Ley 1/2013 de Aragón")
+    jefe = "Jefe/a de Grupo - Suboficial - del Servicio de Extinción de Incendios"
+    assert grupos.por_ley(jefe, "CASTILLA Y LEÓN") == ("A2", "Ley 4/2007 de Castilla y León")
+
+
+def test_tasa_que_no_repite_la_palabra_tasa():
+    texto = "Pago de las tasas\n\n4.13 Se deberá abonar 31,10 euros en el turno general."
+    assert grupos.por_tasa(texto) == ["A1"]

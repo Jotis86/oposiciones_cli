@@ -85,6 +85,11 @@ def test_grupo_por_subescala(plaza, grupo):
         # La clase contradice la subescala y el puesto no lo aclara.
         "Dos plazas de Administrativo/a, pertenecientes a la escala de Administración "
         "General, subescala Administrativa y clase Auxiliar, por el sistema de oposición.",
+        # El título (A2) contradice la clase (A1), o la clase (A2) contradice la subescala (A1).
+        "Una plaza de Arquitecto/a Técnico/a, perteneciente a la escala de Administración "
+        "Especial, subescala Técnica y clase Superior, por el sistema de oposición.",
+        "Una plaza de Técnico/a de Administración General, perteneciente a la escala de "
+        "Administración General, subescala Técnica y clase Media, por el sistema de oposición.",
         # Técnica sin clase, o clase Auxiliar (puede ser B o C1): no se deduce.
         "Una plaza de Técnico/a, perteneciente a la escala de Administración Especial, "
         "subescala Técnica, por el sistema de oposición.",

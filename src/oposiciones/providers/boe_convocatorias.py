@@ -186,6 +186,14 @@ def _grupo_de_subescala(escala: str, subescala: str, clase: str | None) -> str |
 _DEDUCIDO = {"subescala": "Deducido de la subescala", "ley": "Fijado por la ley"}
 
 
+def _texto_deducido(deducido: dict[str, Any]) -> str:
+    resto = "; otras plazas sin grupo conocido" if deducido["incompleto"] else ""
+    return (
+        f"{_DEDUCIDO[deducido['origen']]} ({', '.join(deducido['grupos'])}{resto}): "
+        f"{deducido['evidencia']}"
+    )[:300]
+
+
 def _es_laboral(plaza: str) -> bool:
     return bool(re.search(r"\bpersonal laboral\b|\blaboral fij[oa]", plaza, re.IGNORECASE))
 
@@ -208,7 +216,9 @@ def _grupo_de_plaza(
             grupo = grupos.por_nombre(puesto, subescala, clase)
         if grupo is None and escala == "especial" and subescala == "tecnica" and not clase:
             grupo = grupos.por_titulo(puesto)
-        if grupo is None:
+        # "Arquitecto Técnico" (A2) de "clase Superior" (A1): el anuncio se contradice y no se elige.
+        por_titulo = grupos.por_titulo(puesto) if subescala == "tecnica" else None
+        if grupo is None or (por_titulo and por_titulo != grupo):
             return []
         encontrados.append((grupo, "subescala", evidencia))
     if not coincidencias and not _es_laboral(plaza):
@@ -577,6 +587,10 @@ _RESERVA_LIBRE = re.compile(
     r"para ser cubiertas por personas con un grado de discapacidad", re.IGNORECASE,
 )
 _RESERVA_MILITAR = re.compile(r"tropa y mariner[ií]a|reserva militar", re.IGNORECASE)
+# "del total de plazas convocadas, se reservarán 53 para los militares profesionales de tropa…".
+_CUPO_MILITAR = re.compile(
+    r"se reservar[aá]n? ([\d.]+) (?:plazas )?para los militares profesionales", re.IGNORECASE
+)
 # "quince plazas para el ingreso por el turno de acceso libre, trece plazas por el turno de…".
 _PLAZAS_TURNO = re.compile(
     r"\b(\d{1,3}(?:\.\d{3})+|\d{1,4}|(?:[a-záéíóúüñ]+\s+){0,3}[a-záéíóúüñ]+)\s+plazas?\s+"
@@ -682,9 +696,12 @@ def _turnos_de_frase(texto: str) -> dict[str, int] | None:
 
 def _turnos_de_bases(texto: str) -> dict[str, int] | None:
     """Reparto de las bases del Estado (``_LIBRE_E_INTERNA``). ``None`` si no dicen la reserva por
-    discapacidad o si parte de las libres son para militares."""
+    discapacidad o si parte de las libres son para militares y no dicen cuántas (si lo dicen, las
+    descuenta ``_sin_militares``)."""
     match, reserva = _LIBRE_E_INTERNA.search(texto), _RESERVA_LIBRE.search(texto)
-    if not match or not reserva or _RESERVA_MILITAR.search(texto):
+    if not match or not reserva or (
+        _RESERVA_MILITAR.search(texto) and not _CUPO_MILITAR.search(texto)
+    ):
         return None
     libres, discapacidad = _entero(match.group(1)), _entero(reserva.group(1))
     if libres is None or discapacidad is None or discapacidad > libres:
@@ -693,6 +710,19 @@ def _turnos_de_bases(texto: str) -> dict[str, int] | None:
     if match.group(2):
         turnos["internas"] = _entero(match.group(2)) or 0
     return turnos
+
+
+def _sin_militares(turnos: dict[str, int], texto: str) -> dict[str, int]:
+    """Hay tablas que cuentan la reserva militar como "acceso general" y solo el texto dice cuántas
+    son: a esas no puede optar cualquiera. Vacío si las cuentas no cuadran."""
+    cupo = _CUPO_MILITAR.search(texto)
+    militares = _entero(cupo.group(1)) if cupo else None
+    if not militares or turnos.get("reserva_militar"):
+        return turnos
+    libres = turnos.get("libres", 0)
+    if militares > libres:
+        return {}
+    return {**turnos, "libres": libres - militares, "reserva_militar": militares}
 
 
 def _fila_turno_libre(tablas: list[dict[str, Any]]) -> dict[str, int] | None:
@@ -854,7 +884,7 @@ def plazas_por_turno(
         _turnos_de_frase(texto), _turnos_de_bases(texto),
     ):
         if turnos and sum(turnos.values()) == total:
-            return {t: n for t, n in turnos.items() if n}
+            return {t: n for t, n in _sin_militares(turnos, texto).items() if n}
     if _POR_INTERNA.search(titulo) and not _POR_LIBRE.search(titulo):
         return {"internas": total}
     return {}
@@ -1122,6 +1152,12 @@ def registro(item: dict[str, Any], documento: dict[str, Any], publicado: date) -
         grupo_texto = ", ".join(del_anuncio)
     else:
         deducido = grupo_por_subescala(texto, comunidad, _titulo(item, categorias, texto))
+        norma = grupos.por_norma(
+            _titulo({"titulo": titulo_boe}, categorias, texto), f"{titulo_boe} {texto}"
+        )
+        if not deducido and norma:
+            deducido = {"grupo": norma[0], "grupos": [norma[0]], "incompleto": False,
+                        "origen": "ley", "evidencia": norma[1]}
         laboral = solo_laboral(texto, titulo_boe)
         de_tasa = (
             grupos.por_tasa(texto, "promoción interna" in titulo_boe.lower())
@@ -1141,14 +1177,9 @@ def registro(item: dict[str, Any], documento: dict[str, Any], publicado: date) -
                 "grupos": deducido["grupos"],
                 "grupo_evidencia": deducido["evidencia"],
             }
-            resto = ""
             if deducido["incompleto"]:
                 raw_grupo["grupo_incompleto"] = True
-                resto = "; otras plazas sin grupo conocido"
-            grupo_texto = (
-                f"{_DEDUCIDO[deducido['origen']]} ({', '.join(deducido['grupos'])}{resto}): "
-                f"{deducido['evidencia']}"
-            )[:300]
+            grupo_texto = _texto_deducido(deducido)
     titulacion = (extraido.get("titulacion") or {}).get("valor")
     boe_id = item["boe_id"]
     turnos = plazas_por_turno(texto, documento.get("tablas") or [], titulo_boe, plazas)
@@ -1342,7 +1373,20 @@ def completar_reapertura(
             )
     else:
         # No se sabe cuáles se rectificaron.
+        if solo_laboral(original.get("texto") or "", ""):
+            registro_["raw"]["laboral"] = True
         registro_["titulo"] = _recorta(f"Reapertura para algunas de estas plazas: {puestos}")
+        # Los grupos posibles son los de la original. Si todas son del mismo, es ese.
+        deducido = grupo_por_subescala(original.get("texto") or "", registro_["comunidad"] or None)
+        if not registro_["grupo_codigo"] and not registro_["raw"].get("grupos") and deducido:
+            registro_["grupo_codigo"] = deducido["grupo"]
+            registro_["grupo"] = _texto_deducido(deducido)
+            registro_["raw"].update(
+                grupo_origen=deducido["origen"], grupos=deducido["grupos"],
+                grupo_evidencia=deducido["evidencia"],
+            )
+            if deducido["incompleto"]:
+                registro_["raw"]["grupo_incompleto"] = True
     registro_["search_text"] = search_text(registro_)
 
 

@@ -1,7 +1,7 @@
 // Consultas del MCP sobre los datos que publica la web (solo BOE). Funciones puras: reciben
 // los datos y «hoy», devuelven objetos listos para serializar. Sin red ni estado.
 import type { CitaBoletin, Convocatoria, Meta } from "../datos";
-import { GRUPOS, ambito, comunidad, diasEntre, frase, lugar, margen, provincia } from "../formato";
+import { GRUPOS, ORIGEN_GRUPO, ambito, comunidad, datoQueFalta, diasEntre, frase, lugar, margen, provincia, titulacionUnica } from "../formato";
 import { consultaLugar, consultaTexto, type ConsultaLugar } from "./busqueda";
 
 export interface Datos {
@@ -62,15 +62,31 @@ function urlFicha(c: Convocatoria, ctx: Contexto): string {
   return new URL(`${ctx.base.replace(/\/?$/, "/")}convocatoria/${encodeURIComponent(c.referencia)}/`, ctx.origen).href;
 }
 
+/** De dónde sale el grupo cuando el anuncio no lo dice con esas palabras. */
+const origenGrupo = (c: Convocatoria) =>
+  c.grupo_origen && !["anuncio", "BOE", "PAG"].includes(c.grupo_origen)
+    ? `${ORIGEN_GRUPO[c.grupo_origen] ?? c.grupo_origen}; el anuncio no lo dice expresamente: se confirma en las bases`
+    : undefined;
+
+/** Aviso para el usuario cuando falta el grupo o la titulación, y dónde mirarlo. */
+export function avisoDatos(c: Convocatoria): string | undefined {
+  const falta = datoQueFalta(c);
+  if (!falta) return undefined;
+  const b = c.analisis?.bases;
+  const cita = b && [b.boletin, b.numero && `n.º ${b.numero}`, b.fecha].filter(Boolean).join(", ");
+  return `${falta.texto} ${cita ? `Hay que mirarlo en las bases: ${cita} (${b.url_fecha ?? b.url}).${b.rectificaciones.length ? " Se rectificaron después: hay que leer también las rectificaciones." : ""}` : "Hay que mirarlo en la convocatoria oficial."}`;
+}
+
 function grupoDe(c: Convocatoria) {
   if (c.grupo_codigo && GRUPOS[c.grupo_codigo]) {
-    return { codigo: c.grupo_codigo, titulacion_minima: GRUPOS[c.grupo_codigo].estudios, varios: null };
+    return { codigo: c.grupo_codigo, titulacion_minima: GRUPOS[c.grupo_codigo].estudios, varios: null, origen: origenGrupo(c) };
   }
   if (c.grupos?.length)
     return {
       codigo: null,
       titulacion_minima: null,
       varios: c.grupos,
+      origen: origenGrupo(c),
       nota: c.grupo_incompleto ? "Hay otras plazas cuyo grupo no se conoce." : undefined,
     };
   return null;
@@ -131,8 +147,9 @@ export function resumenConvocatoria(c: Convocatoria, ctx: Contexto) {
     lugar: lugar(c),
     administracion: ambito(c.ambito),
     grupo: grupoDe(c),
+    aviso_datos: avisoDatos(c),
     personal_laboral: c.laboral
-      ? "Todas las plazas de esta convocatoria son de personal laboral; ninguna es de funcionario. No tienen grupo A1-C2: las clasifica su convenio. La titulación está en las bases."
+      ? "Todas las plazas de esta convocatoria son de personal laboral; ninguna es de funcionario. No tienen grupo A1-C2: las clasifica su convenio."
       : undefined,
     servicio: c.servicios?.length ? c.servicios : undefined,
     plazas: c.plazas,
@@ -175,6 +192,8 @@ export function avisoSinFecha(lista: Convocatoria[], ctx: Contexto) {
         titulo: corto(frase(c.titulo) || c.referencia),
         organismo: c.organismo,
         lugar: lugar(c),
+        grupo: c.grupo_codigo ?? (c.grupos?.length ? c.grupos : null),
+        aviso_datos: avisoDatos(c),
         plazas: c.plazas,
         plazas_por_turno: porTurno(c),
         fecha_publicacion: c.fecha_publicacion,
@@ -186,21 +205,24 @@ export function avisoSinFecha(lista: Convocatoria[], ctx: Contexto) {
 
 type Grupo = (typeof GRUPOS_MCP)[number];
 
-const sinGrupo = (c: Convocatoria) => !c.grupo_codigo && !c.grupos?.length;
+/** No se sabe si alguna de sus plazas es del grupo pedido: ni la convocatoria lo dice ni, si solo
+ *  se conoce el de una parte de las plazas, es uno de los conocidos. */
+const sinGrupo = (c: Convocatoria, grupo: Grupo) =>
+  !c.grupo_codigo && (!c.grupos?.length || (!!c.grupo_incompleto && !c.grupos.includes(grupo)));
 
 /** Filtro por grupo que no esconde lo que no sabe: cuenta las que cumplen el resto de filtros
  *  pero cuyo anuncio no dice el grupo, y las añade si se piden. */
 function porGrupo(lista: Convocatoria[], grupo: Grupo | undefined, incluirSinGrupo = false) {
   if (!grupo) return { lista, sin_grupo: undefined };
-  const n = lista.filter(sinGrupo).length;
-  const laborales = lista.filter((c) => sinGrupo(c) && c.laboral).length;
+  const n = lista.filter((c) => sinGrupo(c, grupo)).length;
+  const laborales = lista.filter((c) => sinGrupo(c, grupo) && c.laboral).length;
   const una = n === 1;
   const deEllas = laborales
     ? ` ${laborales === n ? (una ? "Es" : "Son") : `De ellas, ${laborales} ${laborales === 1 ? "es" : "son"}`} de personal laboral, que no tiene grupo de funcionario.`
     : "";
   return {
     lista: lista.filter(
-      (c) => c.grupo_codigo === grupo || (c.grupos ?? []).includes(grupo) || (incluirSinGrupo && sinGrupo(c)),
+      (c) => c.grupo_codigo === grupo || (c.grupos ?? []).includes(grupo) || (incluirSinGrupo && sinGrupo(c, grupo)),
     ),
     sin_grupo: {
       total: n,
@@ -210,8 +232,8 @@ function porGrupo(lista: Convocatoria[], grupo: Grupo | undefined, incluirSinGru
         n === 0
           ? undefined
           : incluirSinGrupo
-            ? `${una ? "Se incluye 1 convocatoria" : `Se incluyen ${n} convocatorias`} sin grupo conocido («grupo: null»): ${una ? "puede" : "pueden"} no ser ${grupo}; hay que mirarlo en las bases.${deEllas}`
-            : `${una ? "Otra convocatoria cumple" : `Otras ${n} convocatorias cumplen`} el resto de filtros, pero no se conoce su grupo y no ${una ? "está" : "están"} en estos resultados. Díselo al usuario; para verlas, repite con «incluir_sin_grupo: true».${deEllas}`,
+            ? `${una ? "Se incluye 1 convocatoria" : `Se incluyen ${n} convocatorias`} sin grupo conocido, o que solo dicen el de una parte de las plazas (lo explica «aviso_datos»): ${una ? "puede" : "pueden"} no ser ${grupo}; hay que mirarlo en las bases.${deEllas}`
+            : `${una ? "Otra convocatoria cumple" : `Otras ${n} convocatorias cumplen`} el resto de filtros, pero no se conoce su grupo, o no el de todas las plazas, y no ${una ? "está" : "están"} en estos resultados. Díselo al usuario; para verlas, repite con «incluir_sin_grupo: true».${deEllas}`,
     },
   };
 }
@@ -391,10 +413,13 @@ export function verConvocatoria(datos: Datos, referencia: string, ctx: Contexto)
     plazos: c.plazos.map((p) => ({ inicio: p.inicio, fin: p.fin, estimado: p.estimado })),
     grupo_origen: c.grupo_origen,
     requisitos: {
-      titulacion: c.titulacion ?? conValor(a?.titulacion),
-      // Con varios grupos, el texto da la titulación de cada uno y aquí solo va la primera.
+      titulacion: titulacionUnica(c) && (c.titulacion ?? conValor(a?.titulacion)),
+      // Con varios grupos no hay una titulación común: se da la mínima de cada uno.
+      titulacion_minima_por_grupo: (c.grupos?.length ?? 0) > 1
+        ? c.grupos!.map((g) => ({ grupo: g, minima: GRUPOS[g]?.estudios ?? null }))
+        : undefined,
       aviso_titulacion: (c.grupos?.length ?? 0) > 1
-        ? `Convoca plazas de varios grupos (${c.grupos!.join(", ")}): esa titulación puede ser solo la de uno de ellos.`
+        ? `Convoca plazas de varios grupos (${c.grupos!.join(", ")}): la titulación depende de la plaza. Para la de una en concreto, usa leer_convocatoria.`
         : undefined,
       tasa_examen_euros: a?.tasa?.por_grupo
         ? { valor: null, por_grupo: a.tasa.por_grupo, nota: "Depende del grupo de la plaza: da la del grupo que interese al usuario." }
@@ -419,6 +444,7 @@ function filaCierre(c: Convocatoria, ctx: Contexto) {
     organismo: r.organismo,
     lugar: r.lugar,
     grupo: r.grupo?.codigo ?? r.grupo?.varios ?? null,
+    falta: datoQueFalta(c)?.falta,
     plazas: r.plazas,
     libres: c.plazas == null ? undefined : (c.plazas_detalle?.libres ?? null),
     plazo: { estimado: c.cierre_estimado, presentar_antes_de: r.plazo?.presentar_antes_de ?? null },

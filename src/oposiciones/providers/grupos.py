@@ -87,6 +87,10 @@ _POLICIA: dict[str, tuple[str, dict[str, str]]] = {
 }
 # Bomberos: solo las comunidades cuya ley fija el grupo de cada categoría.
 _BOMBEROS: dict[str, tuple[str, dict[str, str]]] = {
+    "ARAGÓN": (
+        "Ley 1/2013 de Aragón",
+        {"inspector": "A1", "subinspector": "A2", "oficial": "C1", "bombero": "C1"},
+    ),
     "ANDALUCÍA": (
         "Ley 2/2002 de Andalucía, art. 39",
         {"intendente": "A1", "oficial": "A2", "inspector": "B", "subinspector": "B",
@@ -121,6 +125,8 @@ _ES_BOMBERO = re.compile(r"\b(?:bomber[oa]s?|extincion de incendios)\b")
 
 
 def _categoria(puesto: str) -> str | None:
+    # "Jefe/a de Grupo - Suboficial - del Servicio de Extinción de Incendios" (Valladolid).
+    puesto = re.sub(r"^jef[ea] (?:a )?de grupo (?=suboficial\b)", "", puesto)
     primera = puesto.split(" ", 1)[0]
     return next((nombre for raiz, nombre in _RAICES if primera.startswith(raiz)), None)
 
@@ -173,7 +179,9 @@ _TITULO_MEDIO = re.compile(
 )
 _TITULO_SUPERIOR = re.compile(
     r"(?:medic[oa]|veterinari[oa]|farmaceutic[oa]|psicolog[oa]|"
-    r"arquitect[oa]s?\b(?! (?:[ao] )?tecnic))"
+    r"arquitect[oa]s?\b(?! (?:[ao] )?tecnic)|"
+    r"ingenier[oa]s? (?:[ao] )?(?:industrial|de caminos|de montes|de minas|agronom[oa]|"
+    r"de telecomunicacion(?:es)?|aeronautic[oa]|naval)\b)"
 )
 
 
@@ -196,9 +204,24 @@ def por_nombre(puesto: str, subescala: str, clase: str) -> str | None:
     if puesto.startswith("administrativ"):
         return "C1" if "administrativa" in dichas and "auxiliar" not in dichas else None
     if re.match(r"tecnic[oa]s? (?:[ao] )?de administracion general", puesto):
-        return "A1" if dichas & {"tecnica", "superior"} else None
+        # "Subescala Técnica (A1) y clase Media (A2)": el anuncio se contradice y no se elige.
+        return "A1" if dichas & {"tecnica", "superior"} and "media" not in dichas else None
     if re.match(r"tecnic[oa]s? (?:[ao] )?medi[oa]\b", puesto):
         return "A2" if "media" in dichas else None
+    return None
+
+
+_HABILITACION = re.compile(r"\bhabilitacion de caracter nacional\b")
+_INFORMATICA_SUPERIOR = re.compile(r"tecnic[oa]s? (?:[ao] )?titulad[oa]s? superior(?:es)? en informatica")
+
+
+def por_norma(puesto: str, texto: str) -> tuple[str, str] | None:
+    """(grupo, norma) de escalas y categorías que una norma estatal clasifica por su nombre."""
+    puesto = norm(puesto)
+    if puesto.startswith("escala") and _HABILITACION.search(puesto):
+        return "A1", "Real Decreto 128/2018, art. 18"
+    if _INFORMATICA_SUPERIOR.match(puesto) and "personal estatutario" in norm(texto):
+        return "A1", "Real Decreto 184/2015, anexo (categorías del personal estatutario)"
     return None
 
 
@@ -207,7 +230,10 @@ def por_nombre(puesto: str, subescala: str, clase: str) -> str | None:
 # mitad. Si cambian, no se reconocerá ninguna y el grupo quedará vacío.
 _TASA = {"31,10": "A1", "23,33": "A2", "15,57": "C1", "11,66": "C2", "9,32": "SIN"}
 _TASA_INTERNA = {"15,55": "A1", "11,67": "A2", "7,79": "C1", "5,83": "C2", "4,66": "SIN"}
-_FRASE_TASA = re.compile(r"[^\n]*\btasa\b[^\n]*\d+,\d\d euros[^\n]*", re.IGNORECASE)
+# "se deberá abonar 31,10 euros en el turno general": el párrafo va bajo el título "Pago de las tasas".
+_FRASE_TASA = re.compile(
+    r"[^\n]*(?:\btasa\b[^\n]*|\bdeber[aá] abonar )\d+,\d\d euros[^\n]*", re.IGNORECASE
+)
 _GRUPO_TASA = re.compile(r"\b(?:sub)?grupo (A1|A2|B|C1|C2|E)\b")
 
 

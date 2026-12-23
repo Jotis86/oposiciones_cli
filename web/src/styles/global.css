@@ -204,6 +204,8 @@ h1, h2, h3 { font-family: var(--display); letter-spacing: -0.025em; line-height:
   background: var(--soon-soft); color: var(--ink); border-radius: var(--r);
   padding: 12px var(--pad); font-size: 14px; margin: 12px 0;
 }
+.callout a { text-decoration: underline; text-underline-offset: 3px; }
+.callout a:hover { color: var(--accent); }
 .callout svg { flex: none; color: var(--soon); margin-top: 2px; }
 .bullets { margin: 0; padding-left: 18px; }
 .bullets li { margin: 6px 0; }
