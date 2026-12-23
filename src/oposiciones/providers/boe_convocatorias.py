@@ -216,7 +216,9 @@ def _grupo_de_plaza(
             grupo = grupos.por_nombre(puesto, subescala, clase)
         if grupo is None and escala == "especial" and subescala == "tecnica" and not clase:
             grupo = grupos.por_titulo(puesto)
-        if grupo is None:
+        # "Arquitecto Técnico" (A2) de "clase Superior" (A1): el anuncio se contradice y no se elige.
+        por_titulo = grupos.por_titulo(puesto) if subescala == "tecnica" else None
+        if grupo is None or (por_titulo and por_titulo != grupo):
             return []
         encontrados.append((grupo, "subescala", evidencia))
     if not coincidencias and not _es_laboral(plaza):

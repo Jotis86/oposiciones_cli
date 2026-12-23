@@ -250,17 +250,16 @@
     "plazas": 7,
     "grupo": null,
     "grupos": [
-     "A1",
      "A2"
     ],
-    "grupo_incompleto": false,
+    "grupo_incompleto": true,
     "plazo": {
      "dias": 20,
      "tipo": "hábiles"
     },
     "plazo_desde": "BOE"
    },
-   "nota": "el anuncio dice clase Superior para Arquitecto/a Técnico/a; se sigue el anuncio"
+   "nota": "Arquitecto/a Técnico/a con clase Superior: el anuncio se contradice sobre el grupo; decidido el 23/12/2026: no se elige, se avisa"
   },
   {
    "boe_id": "BOE-A-2026-25605",
@@ -2934,18 +2933,17 @@
     "plazas": 5,
     "grupo": null,
     "grupos": [
-     "A1",
      "C1",
      "C2"
     ],
-    "grupo_incompleto": false,
+    "grupo_incompleto": true,
     "plazo": {
      "dias": 20,
      "tipo": "hábiles"
     },
     "plazo_desde": "2026-09-10"
    },
-   "nota": "el plazo cuenta desde el BOCM (10-09): cerrado; «Técnico Medio de Gestión» con subescala Técnica: se sigue la subescala (A1)"
+   "nota": "el plazo cuenta desde el BOCM (10-09): cerrado; «Técnico Medio de Gestión» con subescala Técnica: el anuncio se contradice sobre el grupo; decidido el 23/12/2026: no se elige, se avisa"
   },
   {
    "boe_id": "BOE-A-2026-24752",
@@ -4456,6 +4454,56 @@
     ]
    },
    "parcial": true
+  },
+  {
+   "boe_id": "BOE-A-2026-24663",
+   "muestra": "ajuste",
+   "verificado": {
+    "plazas": 4,
+    "grupo": null,
+    "grupos": [
+     "A2"
+    ],
+    "grupo_incompleto": true,
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   },
+   "nota": "Técnico/a de Administración General con clase Media: el anuncio se contradice sobre el grupo; decidido el 23/12/2026: no se elige, se avisa"
+  },
+  {
+   "boe_id": "BOE-A-2026-26453",
+   "muestra": "ajuste",
+   "verificado": {
+    "plazas": 4,
+    "grupo": null,
+    "grupos": [
+     "C1"
+    ],
+    "grupo_incompleto": true,
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   },
+   "nota": "Arquitecto/a Técnico/a con clase Superior: el anuncio se contradice sobre el grupo; decidido el 23/12/2026: no se elige, se avisa"
+  },
+  {
+   "boe_id": "BOE-A-2026-26841",
+   "muestra": "ajuste",
+   "verificado": {
+    "plazas": 1,
+    "grupo": null,
+    "plazo": {
+     "dias": 20,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   },
+   "nota": "Técnico/a de Administración General con clase Media: el anuncio se contradice sobre el grupo; decidido el 23/12/2026: no se elige, se avisa"
   }
  ]
 }

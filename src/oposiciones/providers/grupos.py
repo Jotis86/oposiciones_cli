@@ -204,7 +204,8 @@ def por_nombre(puesto: str, subescala: str, clase: str) -> str | None:
     if puesto.startswith("administrativ"):
         return "C1" if "administrativa" in dichas and "auxiliar" not in dichas else None
     if re.match(r"tecnic[oa]s? (?:[ao] )?de administracion general", puesto):
-        return "A1" if dichas & {"tecnica", "superior"} else None
+        # "Subescala Técnica (A1) y clase Media (A2)": el anuncio se contradice y no se elige.
+        return "A1" if dichas & {"tecnica", "superior"} and "media" not in dichas else None
     if re.match(r"tecnic[oa]s? (?:[ao] )?medi[oa]\b", puesto):
         return "A2" if "media" in dichas else None
     return None
