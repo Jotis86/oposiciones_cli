@@ -7,13 +7,16 @@ Web (Astro) que pinta los JSON de `oposiciones exportar` y ofrece un servidor MC
 
 Páginas:
 
-- `/`: una sola página. Ilustración animada (`src/components/Escena.astro`, con las próximas
+- `/`: la portada. Ilustración animada (`src/components/Escena.astro`, con las próximas
   fechas de cierre), cifras del día, una demo de conversación con respuestas reales y la
   dirección del MCP para conectarlo. La demo hace preguntas típicas de opositor (puesto y zona,
   policía local y dónde están sus bases, qué hay en una provincia y qué cierra en otra) con datos
   que el BOE trae casi siempre: no enseña tasa ni temario, que casi ningún anuncio incluye. Se
   calculan al construir con las mismas funciones que usa el servidor (`src/lib/portada.ts`); el
   navegador solo las anima (`src/lib/portada-cliente.ts`) y respeta «reducir movimiento».
+- `/estudios/`: «¿A qué me puedo presentar?». Clasifica en el navegador con el mismo código que el MCP
+  (`src/lib/mcp/estudios.ts`) sobre `/estudios/datos.json`, que se genera al construir con los campos
+  justos. Lo que elige el visitante no sale de su equipo.
 - `/convocatoria/<ref>/`: ficha de cada convocatoria. No se enlaza desde ningún menú, pero el
   MCP y la demo enlazan a ella.
 - `/aviso-legal/`.
