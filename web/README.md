@@ -57,7 +57,9 @@ la función al construir, así que van siempre a la par.
 | Herramienta | Qué hace |
 | --- | --- |
 | `buscar_convocatorias` | Busca por texto, lugar (comunidad, provincia o municipio), grupo, turno, administración, fecha de cierre o de publicación, plazo reabierto o plazas mínimas |
+| `a_que_me_puedo_presentar` | Según los estudios (y si ya es funcionario), separa las que encajan por nivel de las dudosas, agrupadas por motivo; admite lugar, puesto y carrera |
 | `ver_convocatoria` | Detalle de una convocatoria por su referencia del BOE: plazos, plazas por turno, tasa, temario y dónde están las bases |
+| `leer_convocatoria` | Lee el anuncio en el BOE cuando se pide y devuelve un apartado (requisitos, examen, temario…) o los párrafos que mencionan algo |
 | `proximos_cierres` | Lo que cierra en los próximos días, agrupado por fecha; admite lugar, grupo y turno |
 | `resumen_convocatorias` | Convocatorias y plazas (total, turno libre y promoción interna) por comunidad, provincia, grupo o administración |
 
@@ -65,6 +67,17 @@ Cada respuesta lleva la cita «Basado en datos de la Agencia Estatal Boletín Of
 con su enlace, y las fechas estimadas incluyen `presentar_antes_de` (un día de margen; si ya no
 queda, es `null` y `aviso` lo explica). GET y DELETE responden 405: en modo sin sesión no hay flujo que
 abrir ni sesión que cerrar.
+
+`a_que_me_puedo_presentar` mira todos los grupos a la vez. Una A1 o A2 solo «encaja» si el anuncio admite
+cualquier carrera; si no, es dudosa. Con `carrera` salen
+primero las que la nombran, sin descartar ninguna. `no_encajan` cuenta las descartadas, `motivo` lista todas las
+dudosas de un motivo y `pagina` recorre la lista. Las reglas (qué grupos permite cada título) están en
+`niveles.py` y llegan en `meta.json` (`estudios`): aquí no se repiten.
+
+`leer_convocatoria` es la única que sale a la red: pide al BOE el XML de un anuncio que ya está en los
+datos (nunca una dirección de fuera), con un User-Agent identificable, y lo guarda solo en la memoria de la función. El
+texto no se exporta ni se publica. `src/lib/mcp/texto.ts` lo separa por los títulos del propio BOE y busca palabras;
+no interpreta requisitos. Si algo no aparece, responde que el anuncio no lo menciona y dónde están las bases.
 
 Los filtros no esconden lo que no se sabe:
 
@@ -86,7 +99,7 @@ filtro sobra. Al filtrar por lugar, `estatales` cuenta las que son para toda Esp
 reservas; si el anuncio no lo dice, lo avisa. `sin_fecha_de_cierre` lista aparte las que no dicen cuándo
 cierran: no cuentan como abiertas. `resumen_convocatorias` cuenta las mismas que `buscar_convocatorias`.
 
-Código: `src/lib/mcp/busqueda.ts` (puestos y lugares), `src/lib/mcp/consultas.ts` (consultas puras), `src/lib/mcp/servidor.ts` (herramientas y
+Código: `src/lib/mcp/busqueda.ts` (puestos y lugares), `src/lib/mcp/estudios.ts` (a qué encajan unos estudios), `src/lib/mcp/consultas.ts` (consultas puras), `src/lib/mcp/servidor.ts` (herramientas y
 HTTP) y `src/pages/mcp.ts` (la ruta, que Vercel ejecuta como función).
 
 ## Despliegue en Vercel

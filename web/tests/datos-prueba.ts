@@ -1,5 +1,6 @@
 // Convocatorias y metadatos de prueba compartidos por los tests de la web.
 import type { Convocatoria, Meta } from "../src/lib/datos";
+import estudios from "./estudios.json";
 import lugares from "./lugares.json";
 
 export const HOY = "2026-12-20";
@@ -23,6 +24,6 @@ export const meta = {
   schema_version: 1, indice_actualizado: "2026-12-20T07:30:00+0100", estados_a_fecha: HOY,
   seleccion: { solo_vigentes: true, incluye_bolsas: false, requisitos: true, fuentes: ["BOE"] },
   totales: { convocatorias: 4, por_fuente: { BOE: 4 }, por_estado: {} }, fuente_pag: {}, cobertura_boe: null,
-  lugares, festivos_nacionales: [], publicadas_por_semana: [], aviso: "",
+  lugares, estudios, festivos_nacionales: [], publicadas_por_semana: [], aviso: "",
   atribucion: [{ nombre: "Boletín Oficial del Estado (BOE)", titular: "AEBOE", cita: "Basado en datos de la Agencia Estatal Boletín Oficial del Estado", url: "https://www.boe.es", condiciones: "https://www.boe.es/informacion/aviso_legal/index.php" }],
 } as unknown as Meta;

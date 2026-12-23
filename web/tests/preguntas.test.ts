@@ -2,6 +2,7 @@
 // el MCP está respondiendo mal: antes «Euskadi» daba 0 y «León» daba toda Castilla y León.
 import { describe, expect, it } from "vitest";
 import { buscar, proximosCierres, resumen, verConvocatoria, type Datos } from "../src/lib/mcp/consultas";
+import { aQueMePuedoPresentar, type FiltrosEstudios } from "../src/lib/mcp/estudios";
 import { HOY, conv, meta } from "./datos-prueba";
 
 const ctx = { hoy: HOY, origen: "https://ejemplo.test", base: "/" };
@@ -213,5 +214,103 @@ describe("filtros de turno y de fecha de publicación", () => {
   it("publicadas desde una fecha", () => {
     expect(de({ publicada_desde: "2026-12-18" })).toEqual(["interna"]);
     expect(buscar(d, { publicada_desde: "2026-12-19" }, ctx).sugerencia).toContain("sin «publicada_desde» hay 5");
+  });
+});
+
+describe("¿a qué me puedo presentar?", () => {
+  const turnos = (libres: number, internas = 0, discapacidad_general = 0) => ({ via: null, plazas_detalle: { convocadas: 1, libres, internas, discapacidad_general } });
+  const c = (referencia: string, grupo_codigo: string | null, extra = {}) => conv({ referencia, grupo_codigo, ...turnos(1), ...extra });
+  const d: Datos = {
+    meta,
+    convocatorias: [
+      c("sin", "SIN"),
+      c("c2", "C2"),
+      c("c1", "C1"),
+      c("b", "B"),
+      c("a2", "A2"),
+      c("a1-generica", "A1", { titulacion: "título de Licenciado o Grado", titulacion_generica: true }),
+      c("doctor", "A1", { exige_doctorado: true }),
+      c("age", null, { grupos: ["C2", "C1", "A2"], ambito: "NACIONAL", comunidad: null, provincia: null }),
+      c("a2-y-mas", null, { grupos: ["A2"], grupo_incompleto: true }),
+      c("laboral", null, { laboral: true }),
+      c("nada", null),
+      c("c1-interna", "C1", turnos(0, 1)),
+      c("a1-interna", "A1", turnos(0, 1)),
+      c("c2-discapacidad", "C2", turnos(0, 0, 1)),
+      c("c2-sin-turno", "C2", { plazas_detalle: { convocadas: 1, libres: null } }),
+      c("cerrada", "C2", { cierre: "2026-12-10", estado: "cerrado" }),
+      c("sin-fecha", "C2", { cierre: null, estado: "desconocido" }),
+    ],
+  };
+  const pide = (f: FiltrosEstudios) => {
+    const r = aQueMePuedoPresentar(d, { limite: 50, ...f }, ctx);
+    const motivos = Object.fromEntries(r.dudosas.por_motivo.map((m) => [m.motivo, "ejemplos" in m ? m.ejemplos!.map((x) => x.referencia).sort() : []]));
+    return { r, motivos, encajan: "convocatorias" in r.encajan ? r.encajan.convocatorias!.map((x) => x.referencia).sort() : [] };
+  };
+
+  it("«Tengo la ESO»: C2 y sin titulación a la vez, y las dudosas con su motivo", () => {
+    const { r, motivos, encajan } = pide({ estudios: "eso" });
+    expect(encajan).toEqual(["age", "c2", "sin"]);
+    expect(motivos).toEqual({
+      personal_laboral: ["laboral"], grupo_desconocido: ["a2-y-mas", "nada"],
+      solo_discapacidad: ["c2-discapacidad"], turno_sin_dato: ["c2-sin-turno"],
+    });
+    expect(r.no_encajan).toEqual({ piden_mas_estudios: 5, solo_para_quien_ya_trabaja_en_la_administracion: 2 });
+    expect(r.sin_fecha_de_cierre?.total).toBe(1);
+  });
+  it("con un grado no da por buenas las A1 y A2 que pueden pedir otra carrera", () => {
+    const { motivos, encajan } = pide({ estudios: "grado" });
+    expect(encajan).toEqual(["a1-generica", "age", "c1", "c2", "sin"]);
+    expect(motivos.carrera_concreta).toEqual(["a2", "a2-y-mas"]);
+    expect(motivos.tecnico_superior).toEqual(["b"]);
+    expect(pide({ estudios: "doctorado" }).motivos.carrera_concreta).toContain("doctor");
+    expect(pide({ estudios: "bachillerato" }).motivos.tecnico_superior).toBeUndefined();
+  });
+  it("si ya es funcionario, la promoción interna es dudosa; de C2 a C1 cabe sin el título", () => {
+    expect(pide({ estudios: "eso", ya_funcionario: true }).motivos.promocion_interna).toEqual(["c1-interna"]);
+    expect(pide({ estudios: "grado", ya_funcionario: true }).motivos.promocion_interna).toEqual(["a1-interna", "c1-interna"]);
+  });
+  it("todo suma: ninguna convocatoria desaparece sin contarse", () => {
+    for (const estudios of Object.keys(meta.estudios))
+      for (const ya_funcionario of [false, true]) {
+        const { r } = pide({ estudios, ya_funcionario });
+        const fuera = r.no_encajan.piden_mas_estudios + r.no_encajan.solo_para_quien_ya_trabaja_en_la_administracion;
+        expect(r.encajan.total + r.dudosas.total + fuera).toBe(15);
+      }
+  });
+  it("en qué grupos encaja, lugar con aviso de estatales, motivo y páginas", () => {
+    expect(pide({ estudios: "eso" }).r.encajan).toMatchObject({ convocatorias: expect.arrayContaining([expect.objectContaining({ referencia: "age", encaja_en: ["C2"] })]) });
+    expect(pide({ estudios: "eso", lugar: "Sevilla" }).encajan).toEqual(["c2", "sin"]);
+    expect(pide({ estudios: "eso", lugar: "Sevilla" }).r.estatales?.total).toBe(1);
+    const m = pide({ estudios: "eso", motivo: "grupo_desconocido", limite: 1, pagina: 2 }).r;
+    expect(m.encajan).not.toHaveProperty("convocatorias");
+    expect(m.dudosas.por_motivo.find((x) => x.motivo === "grupo_desconocido")).toMatchObject({ total: 2, pagina: 2, paginas: 2, convocatorias: [expect.anything()] });
+  });
+  it("personal laboral: si el anuncio dice el título, deja de ser dudosa", () => {
+    const con = (extra: object) => ({ meta, convocatorias: [c("x", null, { laboral: true, ...extra })] });
+    const ver = (estudios: string, extra: object) => {
+      const r = aQueMePuedoPresentar(con(extra), { estudios }, ctx);
+      return [r.encajan.total, r.dudosas.por_motivo.map((m) => m.motivo), r.no_encajan.piden_mas_estudios];
+    };
+    expect(ver("eso", { nivel_exigido: "C2" })).toEqual([1, [], 0]);
+    expect(ver("eso", { nivel_exigido: "A1" })).toEqual([0, [], 1]);
+    expect(ver("grado", { nivel_exigido: "A1" })).toEqual([0, ["carrera_concreta"], 0]);
+    expect(ver("grado", { nivel_exigido: "A1", titulacion_generica: true })).toEqual([1, [], 0]);
+  });
+  it("con la carrera, primero las que la nombran y sin perder ninguna", () => {
+    const juridicas: Datos = {
+      meta,
+      convocatorias: [
+        c("tag", "A1", { titulo: "Técnico/a de Administración General", cierre: "2026-12-21" }),
+        c("letrado", "A1", { titulo: "Letrado/a" }),
+        c("prisiones", "A1", { titulo: "Cuerpo Superior", titulacion: "título de Grado en Derecho" }),
+        c("medico", "A1", { titulo: "Médico/a", organismo: "Colegio de Derecho" }),
+      ],
+    };
+    const r = aQueMePuedoPresentar(juridicas, { estudios: "grado", carrera: "Grado en Derecho", motivo: "carrera_concreta" }, ctx);
+    const m = r.dudosas.por_motivo[0] as unknown as { total: number; nombran_la_carrera: number; convocatorias: { referencia: string; nombra_la_carrera?: boolean }[] };
+    expect([m.total, m.nombran_la_carrera]).toEqual([4, 2]);
+    expect(m.convocatorias.map((x) => x.referencia)).toEqual(["letrado", "prisiones", "tag", "medico"]);
+    expect(m.convocatorias[2].nombra_la_carrera).toBeUndefined();
   });
 });

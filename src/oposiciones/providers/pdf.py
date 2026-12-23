@@ -131,7 +131,14 @@ _TIT_NEGATIVO = re.compile(
 )
 _TIT_PLAZA = re.compile(r"\b(plazas? de|se convoca|convocatoria para|puesto de|categoria de)\b")
 _TIT_DOCUMENTO = re.compile(r"\b(copia|fotocopia|compulsad[oa]|adjuntar|aportar|acompanar)\b")
-_TIT_MINIMO = 2
+# Títulos que puntúan en el concurso, no los que se exigen: "Por cada título…, sin contar el
+# requerido", "– Por estar en posesión del título de Máster…".
+_TIT_MERITO = re.compile(
+    r"\bpor cada\b|\bsin contar\b|\bpuntos?\b|\bse valorara|^\W*por (?:estar|hallarse) en posesion"
+)
+# Rótulo de la frase anterior: "Titulación:" / "Bachiller o Técnico."
+_TIT_ROTULO = re.compile(r"\btitulacion(?:es)?(?: \w+){0,3}\W*$")
+_TIT_MINIMO = 3
 _REQUISITO = re.compile(
     r"(nacionalidad|mayor de edad|edad|titulaci[oó]n|habilitaci[oó]n|experiencia|"
     r"capacidad funcional|no haber sido separado|estar en posesi[oó]n)",
@@ -461,10 +468,20 @@ def _extract_titulacion(
     devolver el permiso de conducir o la documentación a presentar.
     """
     best: tuple[int, str] | None = None
-    for sentence in sentences:
+    for index, sentence in enumerate(sentences):
         if not _TITULACION.search(sentence):
             continue
-        score = _titulacion_score(norm(sentence))
+        plana = norm(sentence)
+        # Nombrar "Formación Profesional" no basta: puede ser una firma, un cuerpo o una consejería.
+        if _TIT_MERITO.search(plana) or not (
+            _TIT_GRADO.search(plana) or _TIT_POSESION.search(plana)
+        ):
+            continue
+        score = _titulacion_score(plana)
+        if score == 2 and index and sentences[index - 1].endswith(":") and _TIT_ROTULO.search(
+            norm(sentences[index - 1])
+        ):
+            score = _TIT_MINIMO
         if score >= _TIT_MINIMO and (best is None or score > best[0]):
             best = (score, sentence)
     if best is not None:

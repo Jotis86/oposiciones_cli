@@ -165,6 +165,11 @@ def grupo_filtro(grupo: str | None) -> tuple[str | None, str | None]:
     return code, None
 
 
+def grupos_filtro(grupo: str) -> list[str]:
+    """Códigos que se buscan: el del PAG (B va dentro de C1) y el que dice el BOE."""
+    return list(dict.fromkeys([grupo_filtro(grupo)[0] or "", grupo.upper()]))
+
+
 # Plazas por turno en las consultas de plazos y calendario (alias c = convocatorias).
 _PLAZAS_TURNO_SQL = (
     "c.plazas_libres, c.plazas_internas, "
@@ -515,7 +520,7 @@ class Index:
                 params.append(f"%{token}%")
 
         if grupo:
-            clause, grupo_params = clausula_grupo([grupo_filtro(grupo)[0] or ""], "", sin_grupo)
+            clause, grupo_params = clausula_grupo(grupos_filtro(grupo), "", sin_grupo)
             clauses.append(clause)
             params.extend(grupo_params)
 
@@ -689,9 +694,7 @@ class Index:
             clauses.append("(c.provincia_norm LIKE ? OR c.comunidad_norm LIKE ?)")
             params.extend([f"%{token}%", f"%{token}%"])
         if grupo:
-            clause, grupo_params = clausula_grupo(
-                [grupo_filtro(grupo)[0] or ""], "c.", sin_grupo
-            )
+            clause, grupo_params = clausula_grupo(grupos_filtro(grupo), "c.", sin_grupo)
             clauses.append(clause)
             params.extend(grupo_params)
         extra_clauses, extra_params = clausulas(mi_nivel, turno, prefix="c.", sin_grupo=sin_grupo)
@@ -736,9 +739,7 @@ class Index:
             clauses.append("c.comunidad_norm LIKE ?")
             params.append(f"%{norm(comunidad)}%")
         if grupo:
-            clause, grupo_params = clausula_grupo(
-                [grupo_filtro(grupo)[0] or ""], "c.", sin_grupo
-            )
+            clause, grupo_params = clausula_grupo(grupos_filtro(grupo), "c.", sin_grupo)
             clauses.append(clause)
             params.extend(grupo_params)
         extra_clauses, extra_params = clausulas(mi_nivel, turno, prefix="c.", sin_grupo=sin_grupo)

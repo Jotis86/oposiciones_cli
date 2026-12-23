@@ -12,7 +12,7 @@ from typer.testing import CliRunner
 
 from oposiciones import normalize
 from oposiciones.cli import app
-from oposiciones.db import Index, grupo_filtro, refresh_states
+from oposiciones.db import Index, grupo_filtro, grupos_filtro, refresh_states
 
 HOY = date(2026, 12, 5)
 
@@ -165,6 +165,9 @@ def test_grupo_filtro_avisa_de_b():
     assert "no distingue el grupo B" in (grupo_filtro("B")[1] or "")
     assert grupo_filtro("a1") == ("A1", None)
     assert grupo_filtro(None) == (None, None)
+    # El BOE sí distingue B: se busca además de C1.
+    assert grupos_filtro("b") == ["C1", "B"]
+    assert grupos_filtro("a1") == ["A1"]
 
 
 def test_cli_grupo_b_avisa_por_stderr(built_index, tmp_path):

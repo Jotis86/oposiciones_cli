@@ -51,7 +51,7 @@ o `seguir`.
 - Por defecto solo se muestran convocatorias; usa `--incluir-bolsas` para bolsas.
 - `--provincia` busca en provincia **o** comunidad; `--comunidad` filtra estrictamente.
 - El grupo A1/A2/B/C1/C2 es orientativo: se deriva de la titulación del PAG. `--grupo B`
-  devuelve las de nivel C1 (el PAG no distingue B) y lo avisa.
+  devuelve las de nivel C1 (el PAG no distingue B) más las que el BOE da como B, y lo avisa.
 - `--mi-nivel` filtra por **nivel** de titulación, no por el título concreto: un grado encaja
   en una plaza A1 aunque sea de otra especialidad. Nunca digas "puedes presentarte"; di
   "encaja por nivel de titulación" y remite a las bases. Las plazas que exigen doctorado solo

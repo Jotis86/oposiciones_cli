@@ -17,13 +17,17 @@ import {
   type Contexto,
   type Datos,
 } from "./consultas";
+import { MOTIVOS_MCP, aQueMePuedoPresentar } from "./estudios";
+import { TEMAS_MCP, leerConvocatoria, leerDelBoe, type Lector } from "./texto";
 
 export const NOMBRE = "opositai";
-export const VERSION = "1.0.0";
+export const VERSION = "1.2.0";
 
 const INSTRUCCIONES = [
   "Convocatorias de empleo público en España con el plazo de solicitud abierto, a partir de los anuncios del Boletín Oficial del Estado (BOE).",
   "Usa buscar_convocatorias para encontrar convocatorias (por puesto, lugar, titulación o administración), ver_convocatoria para el detalle de una, proximos_cierres para lo que termina pronto y resumen_convocatorias para cifras agregadas.",
+  "Si el usuario dice sus estudios y pregunta a qué puede presentarse, usa a_que_me_puedo_presentar en vez de buscar grupo por grupo. Nunca digas «puedes presentarte»: di que encaja por nivel de estudios y remite a las bases. Cuenta siempre también las «dudosas» y su motivo. Si tiene un título universitario o de FP, pasa también su «carrera».",
+  "Para lo que ver_convocatoria no dice (cómo es el examen, si piden carnet, el temario…), usa leer_convocatoria, que lee el anuncio en el BOE. Si «encontrado» es false, di que el anuncio no lo menciona, nunca que no lo piden, y da «donde_estan_las_bases». En casi todas las de ayuntamientos las bases están en el boletín provincial y aquí no se pueden leer.",
   "Las fechas de cierre con «estimado: true» se calculan desde la publicación y pueden variar un día: recomienda presentar antes de «presentar_antes_de» y confirmar en las bases. Si «presentar_antes_de» es null ya no queda margen: transmite el «aviso» del plazo.",
   "Muchos anuncios no dicen el grupo, y el personal laboral no tiene (el grupo A1-C2 es de los funcionarios). Si filtras por «grupo», «sin_grupo.total» indica cuántas convocatorias cumplen el resto de filtros sin grupo conocido: díselo siempre al usuario y ofrécele verlas con «incluir_sin_grupo: true».",
   "No es una fuente oficial: cita siempre «Basado en datos de la Agencia Estatal Boletín Oficial del Estado» y remite a la convocatoria oficial (url_oficial) antes de que el usuario presente una solicitud.",
@@ -43,7 +47,7 @@ function respuesta(datos: unknown) {
   };
 }
 
-export function crearServidor(datos: Datos, ctx: Contexto): McpServer {
+export function crearServidor(datos: Datos, ctx: Contexto, leer: Lector = leerDelBoe): McpServer {
   const servidor = new McpServer({ name: NOMBRE, version: VERSION }, { instructions: INSTRUCCIONES });
 
   servidor.registerTool(
@@ -74,6 +78,30 @@ export function crearServidor(datos: Datos, ctx: Contexto): McpServer {
   );
 
   servidor.registerTool(
+    "a_que_me_puedo_presentar",
+    {
+      title: "¿A qué me puedo presentar?",
+      description:
+        "A partir de los estudios del usuario, reparte las convocatorias abiertas en las que encajan por nivel de estudios y las dudosas, " +
+        "agrupadas por motivo (carrera concreta, personal laboral, grupo desconocido…). Mira todos los grupos a la vez y dice cuántas no encajan. " +
+        "Es orientativo: no comprueba la carrera concreta ni el resto de requisitos.",
+      inputSchema: {
+        estudios: z.enum(Object.keys(datos.meta.estudios) as [string, ...string[]]).describe("Título más alto que ya tiene el usuario. tecnico es FP de grado medio y tecnico-superior, FP de grado superior; diplomatura incluye ingeniería y arquitectura técnicas; licenciatura, ingeniería y arquitectura superiores"),
+        carrera: z.string().max(100).optional().describe("Carrera o especialidad, p. ej. «Derecho» o «Enfermería». Pone primero las que la nombran («nombra_la_carrera») y no descarta ninguna: que no la nombre no significa que no valga"),
+        ya_funcionario: z.boolean().optional().describe("true si ya trabaja en la Administración como funcionario de carrera o laboral fijo: añade como dudosas las de promoción interna y movilidad (por defecto no)"),
+        lugar: z.string().max(100).optional().describe("Comunidad autónoma, provincia o municipio, p. ej. «Euskadi», «Sevilla», «Vigo»"),
+        incluir_estatales: z.boolean().optional().describe("Con «lugar»: añade las convocatorias estatales, para toda España (por defecto no; «estatales.total» dice cuántas son)"),
+        texto: z.string().max(200).optional().describe("Puesto u organismo, p. ej. «administrativo», si solo le interesa uno"),
+        motivo: z.enum(MOTIVOS_MCP).optional().describe("Lista solo las dudosas de ese motivo (sin él, salen las que encajan y 3 ejemplos de cada motivo)"),
+        pagina: z.number().int().min(1).optional().describe("Página de la lista (por defecto 1); «paginas» dice cuántas hay"),
+        limite: z.number().int().min(1).max(50).optional().describe("Convocatorias por página (por defecto 20, máximo 50)"),
+      },
+      annotations: { title: "¿A qué me puedo presentar?", ...SOLO_LECTURA },
+    },
+    async (args) => respuesta(aQueMePuedoPresentar(datos, args, ctx)),
+  );
+
+  servidor.registerTool(
     "ver_convocatoria",
     {
       title: "Ver una convocatoria",
@@ -94,6 +122,33 @@ export function crearServidor(datos: Datos, ctx: Contexto): McpServer {
         };
       }
       return respuesta(ficha);
+    },
+  );
+
+  servidor.registerTool(
+    "leer_convocatoria",
+    {
+      title: "Leer el texto de una convocatoria",
+      description:
+        "Lee en el BOE el anuncio de una convocatoria y devuelve el apartado que se pida o los párrafos que mencionan algo. " +
+        "En las del Estado suele estar todo (requisitos, ejercicios, temario); en las de ayuntamientos el anuncio solo remite al boletín provincial.",
+      inputSchema: {
+        referencia: z.string().min(3).max(40).describe("Referencia de la convocatoria, p. ej. BOE-A-2026-24331"),
+        tema: z.enum(TEMAS_MCP).optional().describe("Apartado que interesa: examen (ejercicios y proceso selectivo), calendario (duración y fechas previstas)… Sin tema ni «buscar», el anuncio entero por páginas"),
+        apartado: z.string().max(300).optional().describe("En vez de «tema»: título de un apartado tal como sale en «indice», p. ej. «ANEXO II»"),
+        buscar: z.string().max(80).optional().describe("Palabras que buscar en el texto, p. ej. «carnet de conducir» o «inglés». Con «tema», solo dentro de ese apartado"),
+        pagina: z.number().int().min(1).optional().describe("Página del texto (por defecto 1); «paginas» dice cuántas hay"),
+      },
+      annotations: { title: "Leer el texto de una convocatoria", ...SOLO_LECTURA, openWorldHint: true },
+    },
+    async (args) => {
+      const error = (text: string) => ({ isError: true, content: [{ type: "text" as const, text }] });
+      try {
+        const r = await leerConvocatoria(datos, args, ctx, leer);
+        return r ? respuesta(r) : error(`No hay ninguna convocatoria abierta con la referencia «${args.referencia}». Usa buscar_convocatorias para encontrarla.`);
+      } catch {
+        return error("Ahora mismo no se puede leer el anuncio en el BOE. Prueba en unos minutos o abre «url_oficial» de ver_convocatoria.");
+      }
     },
   );
 
@@ -147,7 +202,7 @@ function conCors(res: Response): Response {
 }
 
 /** Atiende una petición HTTP al MCP. `base` es la ruta base de la web. */
-export async function manejar(request: Request, datos: Datos, base = "/"): Promise<Response> {
+export async function manejar(request: Request, datos: Datos, base = "/", leer: Lector = leerDelBoe): Promise<Response> {
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   // Sin sesión y sin mensajes del servidor por iniciativa propia: no hay flujo SSE que abrir
   // (GET) ni sesión que cerrar (DELETE). El protocolo permite responder 405; en una función,
@@ -164,7 +219,7 @@ export async function manejar(request: Request, datos: Datos, base = "/"): Promi
   }
   const url = new URL(request.url);
   const ctx: Contexto = { hoy: hoyEnEspana(), origen: url.origin, base };
-  const servidor = crearServidor(datos, ctx);
+  const servidor = crearServidor(datos, ctx, leer);
   const transporte = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined, // sin sesión: cada petición es independiente
     enableJsonResponse: true, // respuestas JSON, sin flujo SSE
