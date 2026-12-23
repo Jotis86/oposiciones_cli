@@ -584,7 +584,11 @@
      "dias": 15,
      "tipo": "hábiles"
     },
-    "plazo_desde": "BOE"
+    "plazo_desde": "BOE",
+    "turnos": {
+     "libres": 10,
+     "discapacidad_general": 1
+    }
    },
    "nota": "subgrupo C2 dicho en el texto"
   },
@@ -4355,7 +4359,11 @@
    "boe_id": "BOE-A-2026-25890",
    "muestra": "ajuste",
    "verificado": {
-    "plazas": 35
+    "plazas": 35,
+    "turnos": {
+     "libres": 31,
+     "discapacidad_general": 4
+    }
    },
    "parcial": true
   },
@@ -4418,7 +4426,12 @@
     "grupo": "A1",
     "grupos": [
      "A1"
-    ]
+    ],
+    "turnos": {
+     "libres": 97,
+     "internas": 24,
+     "discapacidad_general": 11
+    }
    },
    "parcial": true
   },
@@ -4429,7 +4442,12 @@
     "grupo": "A1",
     "grupos": [
      "A1"
-    ]
+    ],
+    "turnos": {
+     "libres": 74,
+     "internas": 24,
+     "discapacidad_general": 8
+    }
    },
    "parcial": true
   },
@@ -4440,7 +4458,11 @@
     "grupo": "A1",
     "grupos": [
      "A1"
-    ]
+    ],
+    "turnos": {
+     "libres": 218,
+     "discapacidad_general": 24
+    }
    },
    "parcial": true
   },
@@ -4569,6 +4591,18 @@
      "libres": 10,
      "discapacidad_general": 5,
      "reserva_militar": 33
+    }
+   },
+   "parcial": true
+  },
+  {
+   "boe_id": "BOE-A-2026-24977",
+   "muestra": "ajuste",
+   "verificado": {
+    "plazas": 5,
+    "turnos": {
+     "libres": 4,
+     "discapacidad_general": 1
     }
    },
    "parcial": true

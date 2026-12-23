@@ -712,6 +712,66 @@ def _turnos_de_bases(texto: str) -> dict[str, int] | None:
     return turnos
 
 
+# "a) Turno de acceso libre: 31 puestos." / "– Plazas del contingente general por el turno de
+# promoción interna: 22 plazas."
+_LINEA_TURNO_PLAZAS = re.compile(
+    r"^\s*(?:[a-z]\)|[–—-])\s*(?P<turno>(?:turno|plazas del contingente)\b[^:.;\n]{0,150}):\s*"
+    r"(?P<n>[\d.]*\d) (?:plazas?|puestos?)\s*[.;]?\s*$",
+    re.IGNORECASE | re.MULTILINE,
+)
+# "b) Una (1) plaza para el turno de acceso para personas con discapacidad, …"
+_LINEA_PLAZAS_TURNO = re.compile(
+    r"^\s*(?:[a-z]\)|[–—-])\s*[a-záéíóúñ]+ \((?P<n>\d{1,4})\) plazas? para el turno de "
+    r"(?P<turno>acceso libre|promoci[oó]n interna|"
+    r"(?:acceso para )?personas con discapacidad(?: intelectual)?)",
+    re.IGNORECASE | re.MULTILINE,
+)
+_COBERTURA_LIBRE = re.compile(
+    r"proceso selectivo de acceso libre para la cobertura de ([\d.]*\d|[a-záéíóúñ]+) plazas",
+    re.IGNORECASE,
+)
+_RESERVA_DEL_TOTAL = re.compile(
+    r"del total de (?:las )?plazas convocadas, se reservan? ([\d.]*\d|[a-záéíóúñ]+) plazas? "
+    r"para (?:su cobertura|ser cubiertas?) por personas con discapacidad( intelectual)?",
+    re.IGNORECASE,
+)
+
+
+def _turnos_de_lista(texto: str) -> dict[str, int] | None:
+    """Una línea por turno con sus plazas. ``None`` si de alguna no se sabe el turno."""
+    turnos: dict[str, int] = {}
+    lineas = [*_LINEA_TURNO_PLAZAS.finditer(texto)] or [*_LINEA_PLAZAS_TURNO.finditer(texto)]
+    if len(lineas) < 2:
+        return None
+    for linea in lineas:
+        turno, cuantas = norm(linea.group("turno")), _entero(linea.group("n"))
+        if "interna" in turno:  # las reservadas dentro de la promoción interna van con ella
+            clave = "internas"
+        elif "discapacidad" in turno:
+            clave = _clave_turno("discapacidad intelectual" if "intelectual" in turno else "")
+        elif "libre" in turno:
+            clave = "libres"
+        else:
+            return None
+        if cuantas is None:
+            return None
+        turnos[clave] = turnos.get(clave, 0) + cuantas
+    return turnos
+
+
+def _turnos_de_reserva(texto: str) -> dict[str, int] | None:
+    """"proceso selectivo de acceso libre para la cobertura de once plazas" y "del total de plazas
+    convocadas, se reserva una plaza… por personas con discapacidad"."""
+    total, reservas = _COBERTURA_LIBRE.search(texto), [*_RESERVA_DEL_TOTAL.finditer(texto)]
+    if not total or len(reservas) != 1 or _RESERVA_MILITAR.search(texto):
+        return None
+    plazas, reservadas = _numero(total.group(1)), _numero(reservas[0].group(1))
+    if plazas is None or reservadas is None or reservadas > plazas:
+        return None
+    clave = "discapacidad_intelectual" if reservas[0].group(2) else "discapacidad_general"
+    return {"libres": plazas - reservadas, clave: reservadas}
+
+
 def _sin_militares(turnos: dict[str, int], texto: str) -> dict[str, int]:
     """Hay tablas que cuentan la reserva militar como "acceso general" y solo el texto dice cuántas
     son: a esas no puede optar cualquiera. Vacío si las cuentas no cuadran."""
@@ -881,7 +941,8 @@ def plazas_por_turno(
         return {"discapacidad_intelectual": total}
     for turnos in (
         _turnos_de_tablas(tablas), _fila_turno_libre(tablas), _turnos_de_parrafos(texto),
-        _turnos_de_frase(texto), _turnos_de_bases(texto),
+        _turnos_de_frase(texto), _turnos_de_bases(texto), _turnos_de_lista(texto),
+        _turnos_de_reserva(texto),
     ):
         if turnos and sum(turnos.values()) == total:
             return {t: n for t, n in _sin_militares(turnos, texto).items() if n}
