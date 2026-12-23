@@ -3,8 +3,6 @@
 import { describe, expect, it } from "vitest";
 import { buscar, proximosCierres, resumen, verConvocatoria, type Datos } from "../src/lib/mcp/consultas";
 import { aQueMePuedoPresentar, type FiltrosEstudios } from "../src/lib/mcp/estudios";
-import { MOTIVOS_WEB, NIVELES_WEB, paraNavegador } from "../src/lib/estudios-web";
-import { MOTIVOS_MCP } from "../src/lib/mcp/estudios";
 import { HOY, conv, meta } from "./datos-prueba";
 
 const ctx = { hoy: HOY, origen: "https://ejemplo.test", base: "/" };
@@ -314,19 +312,5 @@ describe("¿a qué me puedo presentar?", () => {
     expect([m.total, m.nombran_la_carrera]).toEqual([4, 2]);
     expect(m.convocatorias.map((x) => x.referencia)).toEqual(["letrado", "prisiones", "tag", "medico"]);
     expect(m.convocatorias[2].nombra_la_carrera).toBeUndefined();
-  });
-  it("la página web clasifica igual que el MCP, con los datos recortados", () => {
-    const web = JSON.parse(JSON.stringify(paraNavegador(d))) as Datos;
-    for (const [estudios] of NIVELES_WEB)
-      for (const ya_funcionario of [false, true]) {
-        const f = { estudios, ya_funcionario, carrera: "Derecho" };
-        const cuentas = (x: Datos) => {
-          const r = aQueMePuedoPresentar(x, f, ctx);
-          return [r.encajan.total, r.dudosas.por_motivo.map((m) => [m.motivo, m.total, m.nombran_la_carrera]), r.no_encajan, r.sin_fecha_de_cierre?.total];
-        };
-        expect(cuentas(web)).toEqual(cuentas(d));
-      }
-    expect(NIVELES_WEB.map(([k]) => k).sort()).toEqual(Object.keys(meta.estudios).filter((k) => k !== "licenciatura").sort());
-    expect(Object.keys(MOTIVOS_WEB).sort()).toEqual([...MOTIVOS_MCP].sort());
   });
 });

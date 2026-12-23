@@ -417,8 +417,7 @@ oposiciones exportar --out web-data --solo-boe     # solo datos del BOE (lo que 
 
 La web está en [`web/`](https://github.com/Jotis86/oposiciones_cli/blob/main/web/README.md) (Astro, desplegada en Vercel): una sola página que
 explica el proyecto, enseña respuestas reales del servidor MCP y da su dirección para
-conectarlo, más una página para ver qué encaja con tus estudios (`/estudios/`), una ficha por
-convocatoria y el servidor MCP remoto en
+conectarlo, más una ficha por convocatoria (a la que enlaza el MCP) y el servidor MCP remoto en
 `/mcp`. Se actualiza cada mañana con `.github/workflows/web.yml`.
 
 `--solo-boe` publica solo datos del BOE, que tiene licencia de reutilización clara (el PAG no
