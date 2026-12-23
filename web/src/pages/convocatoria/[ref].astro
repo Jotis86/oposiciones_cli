@@ -4,7 +4,7 @@ import Cierre from "../../components/Cierre.astro";
 import Migas from "../../components/Migas.astro";
 import Icono from "../../components/Icono.astro";
 import { datos, type Convocatoria } from "../../lib/datos";
-import { GRUPOS, ORIGEN_GRUPO, ambito, ambitoInfo, comunidad, datoQueFalta, diasEntre, fecha, frase, lugar, numero, plural, provincia, textoMargen, titulo, url } from "../../lib/formato";
+import { GRUPOS, ORIGEN_GRUPO, ambito, ambitoInfo, comunidad, datoQueFalta, diasEntre, fecha, frase, lugar, numero, plural, provincia, textoMargen, titulacionUnica, titulo, url } from "../../lib/formato";
 
 export function getStaticPaths() {
   return datos().convocatorias.map((c) => ({ params: { ref: c.referencia }, props: { c } }));
@@ -30,7 +30,8 @@ const turnos = (
 ).filter(([, v]) => v != null && v !== 0) as [string, number][];
 
 const g = c.grupo_codigo ? GRUPOS[c.grupo_codigo] : undefined;
-const titulacion = c.titulacion ?? (typeof a?.titulacion?.valor === "string" ? a.titulacion.valor : null);
+const titulacion = titulacionUnica(c);
+const porGrupo = !g && (c.grupos?.length ?? 0) > 1 ? c.grupos!.filter((x) => GRUPOS[x]) : [];
 const estudios = g?.estudios ?? (titulacion ? "Ver requisitos" : c.grupos?.length && !c.grupo_incompleto ? "Según la plaza" : "No consta");
 const falta = datoQueFalta(c);
 const bases = a?.bases;
@@ -207,8 +208,13 @@ const diario = c.diario ? (/^boe$/i.test(c.diario) ? "el BOE" : titulo(c.diario)
           <div class="kv">
             <dt>Titulación</dt>
             <dd>
-              {limpio(titulacion) ?? (g ? `${g.estudios} (mínimo del grupo ${c.grupo_codigo})` : <span class="muted">Consulta las bases</span>)}
-              {!c.titulacion && a?.titulacion?.evidencia && <p class="quote">{a.titulacion.evidencia}</p>}
+              {limpio(titulacion) ?? (g ? `${g.estudios} (mínimo del grupo ${c.grupo_codigo})` : porGrupo.length ? (
+                <>
+                  Depende de la plaza. Lo mínimo en cada grupo:
+                  <ul class="bullets small">{porGrupo.map((x) => <li>{GRUPOS[x].corto}: {GRUPOS[x].estudios}</li>)}</ul>
+                </>
+              ) : <span class="muted">Consulta las bases</span>)}
+              {titulacion && !c.titulacion && a?.titulacion?.evidencia && <p class="quote">{a.titulacion.evidencia}</p>}
             </dd>
           </div>
           {tasa && (<div class="kv"><dt>Tasa de examen</dt><dd>{tasa}{a?.tasa?.evidencia && <p class="quote">{a.tasa.evidencia}</p>}</dd></div>)}

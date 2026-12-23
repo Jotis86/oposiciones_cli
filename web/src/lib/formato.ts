@@ -108,6 +108,14 @@ export const ORIGEN_GRUPO: Record<string, string> = {
   BOE: "según el BOE",
 };
 
+/** Titulación que cita el anuncio, solo si vale para todas las plazas: con varios grupos el texto
+ *  da la de cada uno y aquí llega la primera (la ESO de las plazas C2 en una con C1 y A2). */
+export function titulacionUnica(c: Convocatoria): string | null {
+  if ((c.grupos?.length ?? 0) > 1 || c.grupo_incompleto) return null;
+  const leida = c.analisis?.titulacion?.valor;
+  return c.titulacion ?? (typeof leida === "string" ? leida : null);
+}
+
 /** Qué dato de titulación no da el anuncio, dicho claro. `null` si no falta nada. */
 export function datoQueFalta(c: Convocatoria): { falta: "grupo" | "grupo_de_algunas_plazas" | "titulacion"; texto: string } | null {
   const hayTitulacion = !!(c.titulacion ?? c.analisis?.titulacion?.valor);

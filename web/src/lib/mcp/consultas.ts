@@ -1,7 +1,7 @@
 // Consultas del MCP sobre los datos que publica la web (solo BOE). Funciones puras: reciben
 // los datos y «hoy», devuelven objetos listos para serializar. Sin red ni estado.
 import type { CitaBoletin, Convocatoria, Meta } from "../datos";
-import { GRUPOS, ORIGEN_GRUPO, ambito, comunidad, datoQueFalta, diasEntre, frase, lugar, margen, provincia } from "../formato";
+import { GRUPOS, ORIGEN_GRUPO, ambito, comunidad, datoQueFalta, diasEntre, frase, lugar, margen, provincia, titulacionUnica } from "../formato";
 import { consultaLugar, consultaTexto, type ConsultaLugar } from "./busqueda";
 
 export interface Datos {
@@ -413,10 +413,13 @@ export function verConvocatoria(datos: Datos, referencia: string, ctx: Contexto)
     plazos: c.plazos.map((p) => ({ inicio: p.inicio, fin: p.fin, estimado: p.estimado })),
     grupo_origen: c.grupo_origen,
     requisitos: {
-      titulacion: c.titulacion ?? conValor(a?.titulacion),
-      // Con varios grupos, el texto da la titulación de cada uno y aquí solo va la primera.
+      titulacion: titulacionUnica(c) && (c.titulacion ?? conValor(a?.titulacion)),
+      // Con varios grupos no hay una titulación común: se da la mínima de cada uno.
+      titulacion_minima_por_grupo: (c.grupos?.length ?? 0) > 1
+        ? c.grupos!.map((g) => ({ grupo: g, minima: GRUPOS[g]?.estudios ?? null }))
+        : undefined,
       aviso_titulacion: (c.grupos?.length ?? 0) > 1
-        ? `Convoca plazas de varios grupos (${c.grupos!.join(", ")}): esa titulación puede ser solo la de uno de ellos.`
+        ? `Convoca plazas de varios grupos (${c.grupos!.join(", ")}): la titulación depende de la plaza. Para la de una en concreto, usa leer_convocatoria.`
         : undefined,
       tasa_examen_euros: a?.tasa?.por_grupo
         ? { valor: null, por_grupo: a.tasa.por_grupo, nota: "Depende del grupo de la plaza: da la del grupo que interese al usuario." }

@@ -1,7 +1,7 @@
 // «¿A qué me puedo presentar?»: reparte las convocatorias abiertas entre las que encajan por nivel
 // de estudios y las dudosas, con el motivo. Los grupos de cada nivel vienen del CLI (meta.estudios).
 import type { Convocatoria, ReglasEstudios } from "../datos";
-import { frase } from "../formato";
+import { frase, titulacionUnica } from "../formato";
 import { consultaCarrera, consultaLugar, consultaTexto } from "./busqueda";
 import {
   avisoEstatales,
@@ -91,6 +91,7 @@ export interface FiltrosEstudios {
 
 function fila(c: Convocatoria, r: Resultado, ctx: Contexto, nombraCarrera = false) {
   const { referencia, organismo, lugar, aviso_datos, plazas, plazas_por_turno, plazo, aviso_boe, url_ficha, url_oficial } = resumenConvocatoria(c, ctx);
+  const unica = titulacionUnica(c);
   return {
     referencia,
     titulo: corto(frase(c.titulo) || c.referencia),
@@ -102,7 +103,7 @@ function fila(c: Convocatoria, r: Resultado, ctx: Contexto, nombraCarrera = fals
     encaja_en: r.tipo === "encaja" && (c.grupos?.length ?? 0) > 1 ? r.grupos : undefined,
     tambien_dudosa_por: r.tipo === "dudosa" && r.motivos.length > 1 ? r.motivos.slice(1) : undefined,
     nombra_la_carrera: nombraCarrera || undefined,
-    titulacion_segun_anuncio: c.titulacion ? corto(c.titulacion, 300) : undefined,
+    titulacion_segun_anuncio: unica ? corto(unica, 300) : undefined,
     plazas,
     plazas_por_turno,
     plazo: plazo && { cierre: plazo.cierre, estimado: plazo.estimado, presentar_antes_de: plazo.presentar_antes_de, aviso: plazo.aviso },

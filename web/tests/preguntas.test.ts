@@ -223,6 +223,13 @@ describe("lo que el BOE no dice se avisa, no se supone", () => {
     // Si el grupo pedido es uno de los conocidos, sale como resultado y no como duda.
     expect(buscar(d, { grupo: "A2" }, ctx)).toMatchObject({ total: 1, sin_grupo: { total: 2 } });
   });
+  it("con varios grupos no da la titulación de uno como si fuera la de todos", () => {
+    const age = { meta, convocatorias: [conv({ referencia: "age", ...sin, analisis: null as never, grupos: ["C2", "C1", "A2"], titulacion: "título de Graduado en Educación Secundaria" })] };
+    const r = verConvocatoria(age, "age", ctx)!.requisitos;
+    expect(r.titulacion).toBeNull();
+    expect(r.titulacion_minima_por_grupo?.map((x) => x.grupo)).toEqual(["C2", "C1", "A2"]);
+    expect(JSON.stringify(aQueMePuedoPresentar(age, { estudios: "eso" }, ctx))).not.toContain("Graduado en Educación Secundaria");
+  });
   it("distingue el grupo que dice el anuncio del deducido", () => {
     expect(ver("dicho").grupo?.origen).toBeUndefined();
     expect(ver("deducido").grupo?.origen).toContain("deducido de la subescala");
