@@ -1,6 +1,6 @@
 // Consultas del MCP sobre los datos que publica la web (solo BOE). Funciones puras: reciben
 // los datos y «hoy», devuelven objetos listos para serializar. Sin red ni estado.
-import type { Convocatoria, Meta } from "../datos";
+import type { CitaBoletin, Convocatoria, Meta } from "../datos";
 import { GRUPOS, ambito, comunidad, diasEntre, frase, lugar, margen, provincia } from "../formato";
 import { consultaLugar, consultaTexto, type ConsultaLugar } from "./busqueda";
 
@@ -337,16 +337,26 @@ export function buscar(datos: Datos, f: FiltrosBusqueda, ctx: Contexto) {
 export function boletinDeLasBases(c: Convocatoria) {
   const b = c.analisis?.bases;
   if (!b) return undefined;
+  // El enlace más cercano que se conoce: el boletín de ese día o, si no, su página general.
+  const cita = (x: CitaBoletin) => ({
+    boletin: x.boletin,
+    numero: x.numero,
+    fecha: x.fecha,
+    url: x.url_fecha ?? x.url,
+    enlace_a: x.url_fecha ? "el boletín de ese día" : "la página general del boletín",
+  });
   return {
-    boletin: b.boletin,
-    numero: b.numero,
-    fecha: b.fecha,
-    url: b.url,
-    tambien_en: b.tambien_en.length ? b.tambien_en : undefined,
-    rectificaciones: b.rectificaciones.length ? b.rectificaciones : undefined,
-    nota:
-      `El enlace es a la página del boletín, no a las bases: allí hay que buscar ${b.numero ? "el número y la fecha" : "la fecha"}. Aquí no se han leído.` +
-      (b.rectificaciones.length ? " Las bases se rectificaron después: hay que leer también las rectificaciones." : ""),
+    ...cita(b),
+    tambien_en: b.tambien_en.length ? b.tambien_en.map(cita) : undefined,
+    rectificaciones: b.rectificaciones.length ? b.rectificaciones.map(cita) : undefined,
+    nota: [
+      b.url_fecha
+        ? "El enlace abre el boletín de ese día, no las bases: allí hay que buscar el organismo."
+        : `El enlace es a la página general del boletín, no a las bases: allí hay que buscar ${b.numero && b.fecha ? "la fecha y el número" : b.numero ? "el número" : "la fecha"}.`,
+      b.numero && b.fecha ? "Si el número y la fecha no coinciden, prueba primero la fecha: el BOE a veces cita mal el número." : "",
+      "Aquí no se han leído: ese boletín puede traer solo un anuncio y remitir a la web o al tablón del organismo.",
+      b.rectificaciones.length ? "Las bases se rectificaron después: hay que leer también las rectificaciones." : "",
+    ].filter(Boolean).join(" "),
   };
 }
 

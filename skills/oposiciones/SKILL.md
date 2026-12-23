@@ -137,7 +137,9 @@ oposiciones analizar --referencia 223601
 `--referencia` cuando la convocatoria tenga varias plazas, para que se elija su programa.
 
 Si el BOE solo anuncia la convocatoria, `extraido.bases` dice en qué boletín, número y fecha están
-las bases, y sus `rectificaciones`. `url` es la página del boletín, no el anuncio: hay que buscarlo allí.
+las bases, y sus `rectificaciones`. `url` es la página del boletín y
+`url_fecha`, si existe, la de ese día: hay que buscar allí el anuncio. Si número y fecha no coinciden,
+prueba primero la fecha. El boletín puede traer solo un anuncio que remita a la web del organismo.
 
 **Qué tengo esta semana**
 

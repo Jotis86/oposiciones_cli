@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from oposiciones.providers import pdf
-from oposiciones.providers.boletines import DIRECTORIO, enlace, extraer_bases
+from oposiciones.providers.boletines import DIRECTORIO, enlace, enlace_fecha, extraer_bases
 
 LUGO = "«Boletín Oficial de la Provincia de Lugo»"
 
@@ -18,7 +18,8 @@ def test_bases_con_numero_y_fecha():
     )
     assert extraer_bases(texto) == {
         "boletin": "Boletín Oficial de la Provincia de Lugo", "numero": "95",
-        "fecha": "2026-05-22", "url": enlace(LUGO), "tambien_en": [], "rectificaciones": [],
+        "fecha": "2026-05-22", "url": enlace(LUGO), "url_fecha": None, "tambien_en": [],
+        "rectificaciones": [],
     }
     assert pdf.analyze_text(texto)["extraido"]["bases"]["numero"] == "95"
 
@@ -29,6 +30,7 @@ def test_sin_numero_o_con_siglas():
         "publicado íntegramente las bases que han de regir la convocatoria."
     )
     assert (barcelona["numero"], barcelona["fecha"]) == (None, "2026-11-16")
+    assert barcelona["url_fecha"] == "https://bop.diba.cat/anteriors/2026-11-16"
     canarias = extraer_bases(
         "En el «Boletín Oficial de Canarias» (BOC), número 233, de fecha 19 de noviembre de 2026, "
         "se publicaron las bases de la convocatoria."
@@ -79,3 +81,13 @@ def test_fecha_imposible_y_boletin_desconocido():
     assert enlace("Boletín Oficial de la Provincia de Jaén") == enlace(
         "Boletín Oficial de la Provincia de Jaen"
     )
+
+
+def test_enlace_por_fecha():
+    granada = "Boletín Oficial de la Provincia de Granada"
+    assert enlace_fecha(granada, "2026-10-06").endswith("/BOP-06-10-2026/")
+    assert enlace_fecha("Boletín Oficial de la Comunidad de Madrid", "2026-11-18") == (
+        "https://www.bocm.es/search-day-month?field_date%5Bdate%5D=18%2F11%2F2026"
+    )
+    assert enlace_fecha(granada, None) is None
+    assert enlace_fecha("Boletín Oficial de la Provincia de Lugo", "2026-10-06") is None
