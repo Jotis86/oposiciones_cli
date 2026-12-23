@@ -29,7 +29,7 @@ const { meta } = datos();
     <meta name="theme-color" content="#0f0f0f" media="(prefers-color-scheme: dark)" />
     {/* «?v=flexo»: los navegadores guardan el icono por su dirección durante días; al cambiarla,
          piden el nuevo. Súbelo (v=…) cada vez que cambie el icono. */}
-    <link rel="icon" href={url("favicon.svg?v=flexo2")} type="image/svg+xml" />
+    <link rel="icon" href={url("favicon.svg?v=flexo3")} type="image/svg+xml" />
     <script is:inline>
       // Modo elegido con el flexo (antes de pintar, para que no parpadee). Sin elección, el del sistema.
       try {
@@ -46,8 +46,8 @@ const { meta } = datos();
           <svg viewBox="0 0 40 40" aria-hidden="true">
             <defs>
               <linearGradient id="haz" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#ffd9c2" stop-opacity="0.95" />
-                <stop offset="1" stop-color="#ffd9c2" stop-opacity="0" />
+                <stop offset="0" stop-color="#ff8442" stop-opacity="0.95" />
+                <stop offset="1" stop-color="#ff8442" stop-opacity="0" />
               </linearGradient>
             </defs>
             <path class="luz" d="M33 13 L40 38 L20 38 L26 19 Z" fill="url(#haz)" />

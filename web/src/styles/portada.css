@@ -1,4 +1,4 @@
-/* Portada: todo alineado a la izquierda de .wrap, tinta negra y el melocotón como único acento. */
+/* Portada: todo alineado a la izquierda de .wrap, tinta negra y el naranja como único acento. */
 .p-hero { padding-top: 32px; }
 .p-hero h1 {
   font: 700 min(8.6vw, 68px)/0.98 var(--display); letter-spacing: -0.04em;
@@ -14,7 +14,7 @@
 .boton:hover { background: var(--naranja); color: #111; }
 .p-accion p { margin: 8px 0 0; font-size: 14px; color: var(--muted); text-align: center; }
 
-/* Lámina: la ilustración a tinta sobre melocotón, con las cifras al pie. */
+/* Lámina: la ilustración a tinta sobre naranja, con las cifras al pie. */
 .lamina { margin-top: 40px; border: 1.5px solid var(--ink); border-radius: 18px; overflow: hidden; }
 .dibujo { background: var(--lamina); padding: 24px 24px 12px; }
 .dibujo .escena { max-width: none; }
@@ -60,7 +60,7 @@ code.s { font: 13.5px var(--mono); background: var(--surface-2); padding: 2px 6p
 .barra b { font: 700 16px var(--display); }
 .estado { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
 .estado i { width: 10px; height: 10px; border-radius: 50%; background: var(--naranja); border: 1.5px solid var(--filo); animation: late 2s ease-in-out infinite; }
-@keyframes late { 50% { box-shadow: 0 0 0 5px rgb(255 217 194 / 0.6); } }
+@keyframes late { 50% { box-shadow: 0 0 0 5px rgb(255 132 66 / 0.3); } }
 
 /* Avatar neutro: carita con gafas, como el opositor. */
 .avatar { width: 28px; height: 28px; flex: none; display: block; }

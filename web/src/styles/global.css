@@ -1,7 +1,7 @@
 @import "@fontsource-variable/instrument-sans";
 @import "@fontsource-variable/bricolage-grotesque";
 
-/* Identidad: tinta negra sobre blanco y un único naranja, el melocotón: solo para fondos, nunca para letras. Las variables antiguas (--surface,
+/* Identidad: tinta negra sobre blanco y un único naranja: solo para fondos, nunca para letras. Las variables antiguas (--surface,
    --accent…) se mantienen para la ficha y el aviso legal. */
 :root {
   --bg: #ffffff;
@@ -12,18 +12,18 @@
   --subtle: #6b6b6b;
   --line: #e8e8e8;
   --line-strong: #d6d6d6;
-  --naranja: #ffd9c2;
-  --filo: #111111; /* borde de las piezas pequeñas en melocotón, para que se vean sobre blanco */
-  --lamina: #ffd9c2;
+  --naranja: #ff8442;
+  --filo: #111111; /* borde de las piezas pequeñas en naranja, para que se vean sobre blanco */
+  --lamina: #ff8442;
   --accent: #111111;
   --accent-hover: #333333;
-  --accent-soft: #ffd9c2;
+  --accent-soft: #ff8442;
   --accent-ink: #111111;
   --on-accent: #ffffff;
   --urgent: #c81e1e;
   --urgent-soft: #fef2f2;
   --soon: #111111;
-  --soon-soft: #ffd9c2;
+  --soon-soft: #ff8442;
   --ok: #047857;
   --ok-soft: #ecfdf5;
   --shadow: none;
@@ -51,22 +51,22 @@
     --subtle: #9a9a9a;
     --line: #262626;
     --line-strong: #333333;
-    --filo: #ffd9c2;
+    --filo: #ff8442;
     --lamina: #1b1b1b;
-    --accent: #ffd9c2;
-    --accent-hover: #ffe8da;
+    --accent: #ff8442;
+    --accent-hover: #ff9a63;
     --accent-soft: #1b1b1b;
     --accent-ink: #f2f2f2;
     --on-accent: #111111;
     --urgent: #f87171;
     --urgent-soft: #2a1414;
     --soon: #111111;
-    --soon-soft: #ffd9c2;
+    --soon-soft: #ff8442;
     --ok: #34d399;
     --ok-soft: #0f2a20;
     --shadow-lg: 0 8px 30px rgb(0 0 0 / 0.4);
     --luz: 0.34;
-    --luz-color: #ffd9c2;
+    --luz-color: #ff8442;
     color-scheme: dark;
   }
 }
@@ -79,22 +79,22 @@
   --subtle: #9a9a9a;
   --line: #262626;
   --line-strong: #333333;
-  --filo: #ffd9c2;
+  --filo: #ff8442;
   --lamina: #1b1b1b;
-  --accent: #ffd9c2;
-  --accent-hover: #ffe8da;
+  --accent: #ff8442;
+  --accent-hover: #ff9a63;
   --accent-soft: #1b1b1b;
   --accent-ink: #f2f2f2;
   --on-accent: #111111;
   --urgent: #f87171;
   --urgent-soft: #2a1414;
   --soon: #111111;
-  --soon-soft: #ffd9c2;
+  --soon-soft: #ff8442;
   --ok: #34d399;
   --ok-soft: #0f2a20;
   --shadow-lg: 0 8px 30px rgb(0 0 0 / 0.4);
   --luz: 0.34;
-  --luz-color: #ffd9c2;
+  --luz-color: #ff8442;
   color-scheme: dark;
 }
 
