@@ -57,6 +57,8 @@ cambiar comportamiento.
   sumario, y los cuerpos del anuncio si el título no los nombra.
 - `web/src/lib/mcp/seguimiento.ts`: `como_va_mi_convocatoria`. Usa las referencias posteriores que anota el BOE; no
   enlaza por parecido ni devuelve listas de personas.
+- `skills/elegir-oposicion/`: skill opcional para el MCP público. Lo que valga para todos los asistentes va en
+  `INSTRUCCIONES` (`servidor.ts`), no aquí. Si la cambias, compara respuestas con y sin ella.
 - `web/src/lib/mcp/texto.ts`: `leer_convocatoria`. Pide el anuncio al BOE en el momento; ese texto no se
   guarda en `web/data` ni en las páginas. Separa apartados y busca, pero no deduce requisitos (eso, en Python).
   También lee aprobados, nombramientos y convocatorias cerradas: `sinPersonas` quita nombres y DNI, y no se debe saltar.
