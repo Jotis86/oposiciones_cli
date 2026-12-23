@@ -196,6 +196,23 @@ def test_reapertura_toma_el_puesto_de_la_original(monkeypatch, texto, organismo,
     assert ficha["titulo"].startswith(titulo)
 
 
+@pytest.mark.parametrize(("texto", "laboral"), [
+    ("Una plaza de Pintor de la plantilla de personal laboral fijo, en turno libre.\n\n"
+     "Una plaza de Peón de la plantilla de personal laboral fijo, en turno libre.", True),
+    ("Una plaza de Pintor de la plantilla de personal laboral fijo, en turno libre.\n\n"
+     "Una plaza de Conserje, en turno libre.", None),
+])
+def test_reapertura_de_varias_plazas_dice_si_todas_son_laborales(monkeypatch, texto, laboral):
+    doc = {"texto": "Se ha publicado (BOE-A-2026-8518) la Resolución.\n\n" + NUEVO_PLAZO}
+    titulo = ("Resolución, del Ayuntamiento de Orellana (Badajoz), referente a la convocatoria "
+              "para proveer varias plazas.")
+    ficha = bc.registro({"boe_id": "BOE-A-2026-24350", "departamento": "ADMINISTRACIÓN LOCAL",
+                         "titulo": titulo}, doc, date(2026, 11, 20))
+    monkeypatch.setattr(boe, "fetch_document", lambda f, i: {"texto": texto, "titulo": titulo})
+    bc.completar_reapertura(ficha, doc, None)  # type: ignore[arg-type]
+    assert ficha["raw"].get("laboral") is laboral
+
+
 @pytest.mark.parametrize(("titulo", "texto", "esperado"), [
     ("por la que se convoca el proceso selectivo para ingreso, por promoción interna, a la condición "
      "de personal estatutario fijo en plazas de las categorías de Trabajador/a Social y de "

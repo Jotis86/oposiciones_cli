@@ -310,6 +310,24 @@ def test_con_reserva_militar_no_se_reparte():
     assert bc.plazas_por_turno(texto, [], "", 1565) == {}
 
 
+def test_la_reserva_militar_que_la_tabla_da_como_acceso_general_se_descuenta():
+    """Arsenales (BOE-A-2026-24731): salían 70 libres y 53 eran para militares."""
+    cupo = (
+        "Del total de plazas convocadas, se reservarán {} para los militares profesionales de tropa "
+        "y marinería. De este cupo, se reservarán 8 plazas para los militares profesionales que…"
+    )
+    tabla = {"contexto": "Turno libre. Número de plazas convocadas",
+             "cabecera": ["Acceso general", "Discapacidad", "Total"], "filas": [["70", "9", "79"]]}
+    assert bc.plazas_por_turno(cupo.format(53), [tabla], "", 79) == {
+        "libres": 17, "discapacidad_general": 9, "reserva_militar": 53,
+    }
+    assert bc.plazas_por_turno(cupo.format(71), [tabla], "", 79) == {}  # no cuadra: no se da
+    bases = BASES_AEAT + " " + cupo.format(100)
+    assert bc.plazas_por_turno(bases, [], "", 1565) == {
+        "libres": 821, "discapacidad_general": 144, "internas": 500, "reserva_militar": 100,
+    }
+
+
 def test_tabla_de_personal_laboral_con_total_turno_libre():
     tabla = {
         "cabecera": ["Grupo profesional", "Especialidad", "Acceso general",

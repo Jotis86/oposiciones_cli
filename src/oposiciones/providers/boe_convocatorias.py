@@ -587,6 +587,10 @@ _RESERVA_LIBRE = re.compile(
     r"para ser cubiertas por personas con un grado de discapacidad", re.IGNORECASE,
 )
 _RESERVA_MILITAR = re.compile(r"tropa y mariner[ií]a|reserva militar", re.IGNORECASE)
+# "del total de plazas convocadas, se reservarán 53 para los militares profesionales de tropa…".
+_CUPO_MILITAR = re.compile(
+    r"se reservar[aá]n? ([\d.]+) (?:plazas )?para los militares profesionales", re.IGNORECASE
+)
 # "quince plazas para el ingreso por el turno de acceso libre, trece plazas por el turno de…".
 _PLAZAS_TURNO = re.compile(
     r"\b(\d{1,3}(?:\.\d{3})+|\d{1,4}|(?:[a-záéíóúüñ]+\s+){0,3}[a-záéíóúüñ]+)\s+plazas?\s+"
@@ -692,9 +696,12 @@ def _turnos_de_frase(texto: str) -> dict[str, int] | None:
 
 def _turnos_de_bases(texto: str) -> dict[str, int] | None:
     """Reparto de las bases del Estado (``_LIBRE_E_INTERNA``). ``None`` si no dicen la reserva por
-    discapacidad o si parte de las libres son para militares."""
+    discapacidad o si parte de las libres son para militares y no dicen cuántas (si lo dicen, las
+    descuenta ``_sin_militares``)."""
     match, reserva = _LIBRE_E_INTERNA.search(texto), _RESERVA_LIBRE.search(texto)
-    if not match or not reserva or _RESERVA_MILITAR.search(texto):
+    if not match or not reserva or (
+        _RESERVA_MILITAR.search(texto) and not _CUPO_MILITAR.search(texto)
+    ):
         return None
     libres, discapacidad = _entero(match.group(1)), _entero(reserva.group(1))
     if libres is None or discapacidad is None or discapacidad > libres:
@@ -703,6 +710,19 @@ def _turnos_de_bases(texto: str) -> dict[str, int] | None:
     if match.group(2):
         turnos["internas"] = _entero(match.group(2)) or 0
     return turnos
+
+
+def _sin_militares(turnos: dict[str, int], texto: str) -> dict[str, int]:
+    """Hay tablas que cuentan la reserva militar como "acceso general" y solo el texto dice cuántas
+    son: a esas no puede optar cualquiera. Vacío si las cuentas no cuadran."""
+    cupo = _CUPO_MILITAR.search(texto)
+    militares = _entero(cupo.group(1)) if cupo else None
+    if not militares or turnos.get("reserva_militar"):
+        return turnos
+    libres = turnos.get("libres", 0)
+    if militares > libres:
+        return {}
+    return {**turnos, "libres": libres - militares, "reserva_militar": militares}
 
 
 def _fila_turno_libre(tablas: list[dict[str, Any]]) -> dict[str, int] | None:
@@ -864,7 +884,7 @@ def plazas_por_turno(
         _turnos_de_frase(texto), _turnos_de_bases(texto),
     ):
         if turnos and sum(turnos.values()) == total:
-            return {t: n for t, n in turnos.items() if n}
+            return {t: n for t, n in _sin_militares(turnos, texto).items() if n}
     if _POR_INTERNA.search(titulo) and not _POR_LIBRE.search(titulo):
         return {"internas": total}
     return {}
@@ -1353,6 +1373,8 @@ def completar_reapertura(
             )
     else:
         # No se sabe cuáles se rectificaron.
+        if solo_laboral(original.get("texto") or "", ""):
+            registro_["raw"]["laboral"] = True
         registro_["titulo"] = _recorta(f"Reapertura para algunas de estas plazas: {puestos}")
         # Los grupos posibles son los de la original. Si todas son del mismo, es ese.
         deducido = grupo_por_subescala(original.get("texto") or "", registro_["comunidad"] or None)

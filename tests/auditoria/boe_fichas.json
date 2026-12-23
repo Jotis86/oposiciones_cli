@@ -4471,7 +4471,8 @@
     },
     "plazo_desde": "BOE"
    },
-   "nota": "Técnico/a de Administración General con clase Media: el anuncio se contradice sobre el grupo; decidido el 23/12/2026: no se elige, se avisa"
+   "nota": "Técnico/a de Administración General con clase Media: el anuncio se contradice sobre el grupo; decidido el 23/12/2026: no se elige, se avisa",
+   "parcial": true
   },
   {
    "boe_id": "BOE-A-2026-26453",
@@ -4489,7 +4490,8 @@
     },
     "plazo_desde": "BOE"
    },
-   "nota": "Arquitecto/a Técnico/a con clase Superior: el anuncio se contradice sobre el grupo; decidido el 23/12/2026: no se elige, se avisa"
+   "nota": "Arquitecto/a Técnico/a con clase Superior: el anuncio se contradice sobre el grupo; decidido el 23/12/2026: no se elige, se avisa",
+   "parcial": true
   },
   {
    "boe_id": "BOE-A-2026-26841",
@@ -4503,7 +4505,73 @@
     },
     "plazo_desde": "BOE"
    },
-   "nota": "Técnico/a de Administración General con clase Media: el anuncio se contradice sobre el grupo; decidido el 23/12/2026: no se elige, se avisa"
+   "nota": "Técnico/a de Administración General con clase Media: el anuncio se contradice sobre el grupo; decidido el 23/12/2026: no se elige, se avisa",
+   "parcial": true
+  },
+  {
+   "boe_id": "BOE-A-2026-24731",
+   "muestra": "ajuste",
+   "verificado": {
+    "plazas": 79,
+    "turnos": {
+     "libres": 17,
+     "discapacidad_general": 9,
+     "reserva_militar": 53
+    }
+   },
+   "parcial": true
+  },
+  {
+   "boe_id": "BOE-A-2026-26949",
+   "muestra": "ajuste",
+   "verificado": {
+    "plazas": 24,
+    "turnos": {
+     "libres": 5,
+     "discapacidad_general": 2,
+     "reserva_militar": 17
+    }
+   },
+   "parcial": true
+  },
+  {
+   "boe_id": "BOE-A-2026-24459",
+   "muestra": "ajuste",
+   "verificado": {
+    "plazas": 116,
+    "turnos": {
+     "libres": 25,
+     "discapacidad_general": 14,
+     "reserva_militar": 77
+    }
+   },
+   "parcial": true
+  },
+  {
+   "boe_id": "BOE-A-2025-25060",
+   "muestra": "ajuste",
+   "verificado": {
+    "plazas": 110,
+    "turnos": {
+     "libres": 25,
+     "discapacidad_general": 10,
+     "reserva_militar": 75
+    }
+   },
+   "parcial": true
+  },
+  {
+   "boe_id": "BOE-A-2025-24968",
+   "muestra": "ajuste",
+   "verificado": {
+    "plazas": 48,
+    "turnos": {
+     "libres": 10,
+     "discapacidad_general": 5,
+     "reserva_militar": 33
+    }
+   },
+   "parcial": true
   }
  ]
 }
