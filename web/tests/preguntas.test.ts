@@ -54,6 +54,16 @@ describe("lugares", () => {
     ["Teruel", []],
   ])("%s", (lugar, esperado) => expect(refs({ lugar })).toEqual(esperado));
 
+  it("un lugar que no reconoce lo dice, en vez de dar 0 sin más", () => {
+    for (const r of [buscar(datos, { lugar: "Narnia" }, ctx), proximosCierres(datos, { lugar: "Narnia" }, ctx), aQueMePuedoPresentar(datos, { estudios: "eso", lugar: "Narnia, Galicia" }, ctx)]) {
+      expect(r.total).toBe(0);
+      expect(r.aviso_lugar).toContain("No se reconoce «Narnia»");
+      expect(r.aviso_lugar).not.toContain("Galicia");
+    }
+    // Una provincia sin convocatorias o un municipio que sí está no son lugares desconocidos.
+    for (const lugar of ["Teruel", "Vigo", "Vigo, Galicia", undefined]) expect(buscar(datos, { lugar }, ctx).aviso_lugar).toBeUndefined();
+    expect(buscar(datos, { lugar: "Vigo", texto: "astronauta" }, ctx).aviso_lugar).toBeUndefined();
+  });
   it("dice cómo ha entendido el lugar y que el anuncio no indica la isla", () => {
     expect(buscar(datos, { lugar: "León" }, ctx).lugar_entendido).toBe("provincia de León");
     expect(buscar(datos, { lugar: "Mallorca" }, ctx).lugar_entendido).toContain("no indican la isla");

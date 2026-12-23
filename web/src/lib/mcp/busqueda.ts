@@ -119,6 +119,8 @@ export interface ConsultaLugar {
   coincide: (c: Convocatoria) => boolean;
   /** Cómo se ha entendido, para que el asistente lo cuente si hace falta. */
   entendido: string | null;
+  /** Partes que no son comunidad ni provincia: se buscan en el nombre del organismo. */
+  municipios: { nombre: string; coincide: (c: Convocatoria) => boolean }[];
 }
 
 const PREFIJO = /^(?:la )?(?:provincia|comunidad autonoma|comunidad) (?:de |del )?/;
@@ -131,10 +133,11 @@ function resolver(texto: string, lugares: Lugares): { filtro: FiltroLugar } | nu
 }
 
 export function consultaLugar(texto: string | undefined, lugares: Lugares): ConsultaLugar {
-  if (!texto || !clave(texto)) return { coincide: () => true, entendido: null };
+  if (!texto || !clave(texto)) return { coincide: () => true, entendido: null, municipios: [] };
   // «Sevilla, Andalucía» o «Sevilla (Andalucía)»: todas las partes, si no es ya un nombre entero.
   const partes = resolver(texto, lugares) ? [texto] : texto.split(/[,;·()]| - /).filter((p) => clave(p));
   const entendidos: string[] = [];
+  const municipios: ConsultaLugar["municipios"] = [];
   const pruebas = partes.map((parte) => {
     const f = resolver(parte, lugares)?.filtro;
     if (f?.comunidad) {
@@ -149,7 +152,9 @@ export function consultaLugar(texto: string | undefined, lugares: Lugares): Cons
     const nombre = palabras(parte).filter((p) => p !== "ayuntamiento" && p !== "ciudad");
     entendidos.push(`organismos de «${parte.trim()}»`);
     const buscado = ` ${nombre.join(" ")} `;
-    return (c: Convocatoria) => conBordes([c.organismo]).includes(buscado);
+    const coincide = (c: Convocatoria) => conBordes([c.organismo]).includes(buscado);
+    municipios.push({ nombre: parte.trim(), coincide });
+    return coincide;
   });
-  return { coincide: (c) => pruebas.every((p) => p(c)), entendido: entendidos.join(" + ") };
+  return { coincide: (c) => pruebas.every((p) => p(c)), entendido: entendidos.join(" + "), municipios };
 }

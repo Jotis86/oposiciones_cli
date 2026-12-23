@@ -5,6 +5,7 @@ import { frase } from "../formato";
 import { consultaCarrera, consultaLugar, consultaTexto } from "./busqueda";
 import {
   avisoEstatales,
+  avisoLugar,
   avisoSinFecha,
   corto,
   esEstatal,
@@ -144,6 +145,7 @@ export function aQueMePuedoPresentar(datos: Datos, f: FiltrosEstudios, ctx: Cont
     carrera: f.carrera,
     ya_funcionario: funcionario,
     lugar_entendido: sitio.entendido ?? undefined,
+    aviso_lugar: avisoLugar(datos, sitio),
     tambien_buscado: texto.tambien.length ? texto.tambien : undefined,
     total: candidatas.length,
     encajan: {

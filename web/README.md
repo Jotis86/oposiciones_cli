@@ -91,7 +91,7 @@ En las convocatorias del Estado con varios grupos, la tasa va en `por_grupo`.
 
 Si el BOE corrigió una convocatoria o reabrió su plazo, `aviso_boe` lo cuenta y la ficha enlaza la
 corrección. Un lugar se entiende como provincia o comunidad («León» no es «Castilla y León»;
-«Euskadi» es el País Vasco) y `lugar_entendido` dice cuál. Sin resultados, `sugerencia` indica qué
+«Euskadi» es el País Vasco) y `lugar_entendido` dice cuál; si no reconoce el nombre, `aviso_lugar` lo advierte. Sin resultados, `sugerencia` indica qué
 filtro sobra. Al filtrar por lugar, `estatales` cuenta las que son para toda España
 (`incluir_estatales: true` las añade). `proximos_cierres` detalla 5 convocatorias por día (`por_dia` para más).
 

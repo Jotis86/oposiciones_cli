@@ -82,6 +82,14 @@ describe("leer_convocatoria", () => {
     expect(r!.indice).toContain("ANEXO I · Materias");
     expect(textoDe(await pide({ apartado: "anexo i" }))).toBe("1. La Constitución.");
   });
+  it("un apartado que no existe no es lo mismo que no mencionarlo", async () => {
+    const r = await pide({ apartado: "Anexo IX", pagina: 3 });
+    expect(r).toMatchObject({ encontrado: false, texto: [] });
+    expect(r!.nota).toContain("ningún apartado que se llame «Anexo IX»");
+    expect(r!.indice).toContain("ANEXO I · Materias");
+    // El apartado existe, pero no menciona lo buscado.
+    expect((await pide({ apartado: "anexo i", buscar: "carnet" }))!.nota).toContain("no significa que no se pida");
+  });
   it("parte los textos largos en páginas sin perder párrafos", async () => {
     const parrafos = Array.from({ length: 40 }, (_, i) => `Párrafo ${i} ${"x".repeat(1000)}`);
     const largo = async () => xml(...parrafos.map((t) => p("parrafo", t)));
