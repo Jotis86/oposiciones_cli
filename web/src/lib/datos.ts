@@ -54,11 +54,9 @@ export interface Convocatoria {
   plazas_internas: number | null;
   plazas_discapacidad: number | null;
   plazas_detalle: Record<string, number | null>;
-  fuente: "PAG" | "BOE" | "DOG" | "CYL" | "CIDO";
+  fuente: "PAG" | "BOE" | "DOG" | "CYL";
   descripcion: string | null;
   titulacion: string | null;
-  /** CIDO: el puesto en castellano, solo para buscar (los textos están en catalán). */
-  palabras?: string;
   /** «convenio»: no la dice la convocatoria, sino el convenio del personal laboral. */
   titulacion_origen?: "convenio";
   /** A1 o A2 en la que vale cualquier título universitario de ese nivel. */
@@ -208,11 +206,6 @@ export function conDoga(): boolean {
 /** ¿Y los datos abiertos de la Junta de Castilla y León? (exportar con --con-cyl) */
 export function conCyl(): boolean {
   return (datos().meta.seleccion.fuentes ?? []).includes("CYL");
-}
-
-/** ¿Y las oposiciones de Cataluña del CIDO? (exportar con --con-cido) */
-export function conCido(): boolean {
-  return (datos().meta.seleccion.fuentes ?? []).includes("CIDO");
 }
 
 /** Nombre de las fuentes publicadas, para «publicadas en …» y «a partir de los anuncios de …». */

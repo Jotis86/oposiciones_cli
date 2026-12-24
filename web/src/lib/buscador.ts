@@ -34,7 +34,7 @@ export interface Resultado {
 
 const CAMPOS = [
   "referencia", "titulo", "organismo", "ambito", "comunidad", "provincia", "grupo_codigo", "grupos", "grupo_incompleto",
-  "servicios", "cuerpo", "via", "cierre", "estado", "plazas", "descripcion", "titulacion", "palabras",
+  "servicios", "cuerpo", "via", "cierre", "estado", "plazas", "descripcion", "titulacion",
 ] as const;
 
 /** Solo lo que hace falta para buscar, sin campos vacíos: es lo que descarga el navegador. */

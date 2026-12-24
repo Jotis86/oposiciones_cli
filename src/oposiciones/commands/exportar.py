@@ -13,7 +13,7 @@ from .. import config, progreso, seguibles, web
 from ..db import refresh_states
 from ..errors import OposicionesError
 from ..normalize import parse_date, today
-from ..providers import boe, boe_convocatorias, cido, cyl, doga
+from ..providers import boe, boe_convocatorias, cyl, doga
 from ..providers import correcciones as correcciones_boe
 from ..runtime import State, cobertura_boe, emit, ensure_index, state_of
 from .analizar import _from_record
@@ -218,21 +218,6 @@ def _cyl(
     return fichas, analisis
 
 
-def _cido(
-    state: State, base: date, publicadas: list[dict[str, Any]]
-) -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]]]:
-    """Fichas vigentes de Cataluña que no salen en el BOE; ninguna, con aviso, si no responde."""
-    try:
-        fichas, analisis, avisos = cido.sincronizar(state.fetcher, base, publicadas)
-    except OposicionesError as error:
-        state.warnings.append(f"CIDO: no se pudo leer ({error})")
-        return [], {}
-    for ficha in fichas:
-        refresh_states(ficha, base)
-    state.warnings.extend(avisos)
-    return fichas, analisis
-
-
 def register(app: typer.Typer) -> None:
     @app.command(
         "exportar",
@@ -290,14 +275,6 @@ def register(app: typer.Typer) -> None:
                 "abiertos. Si no responden, se exporta sin ellas.",
             ),
         ] = False,
-        con_cido: Annotated[
-            bool,
-            typer.Option(
-                "--con-cido",
-                help="Añade las oposiciones de Cataluña que no salen en el BOE, de los datos "
-                "abiertos del CIDO. Si no responden, se exporta sin ellas.",
-            ),
-        ] = False,
         seguibles_: Annotated[
             int,
             typer.Option(
@@ -350,12 +327,6 @@ def register(app: typer.Typer) -> None:
                 if analisis is not None:
                     analisis.update(suyos)
                 fuentes = (*fuentes, "CYL")
-            if con_cido:
-                catalanas, suyos = _cido(state, base, records)
-                records = [*records, *catalanas]
-                if analisis is not None:
-                    analisis.update(suyos)
-                fuentes = (*fuentes, "CIDO")
             documentos = web.construir(
                 records,
                 fuente=source_info(index),

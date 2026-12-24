@@ -46,9 +46,6 @@ quien construye, y un build hecho en un equipo con una versión que Vercel no ad
 - `--con-cyl`: añade las oposiciones de la Junta de Castilla y León, de sus datos abiertos (CC BY 4.0). Su referencia empieza
   por CYL y su `diario` es BOCYL. No se puede leer su texto ni seguirlas. La titulación del personal
   laboral sale de su convenio (`titulacion_origen`) y se dice.
-- `--con-cido`: añade las oposiciones de Cataluña que no salen en el BOE, de los datos abiertos del CIDO (CC BY 4.0). Su
-  referencia empieza por CIDO, igual que su `diario`. Los textos están en catalán; `palabras` lleva el puesto en castellano
-  y solo se usa para buscar. No se puede leer su texto ni seguirlas.
 - `--solo-boe`: el resto sale solo del BOE, que tiene licencia de reutilización clara.
   El PAG no concede licencia expresa, así que no se publica: sus fichas con anuncio en el BOE se
   rehacen desde ese anuncio y las que solo están en boletines autonómicos se omiten. El PAG solo
@@ -69,14 +66,14 @@ la función al construir, así que van siempre a la par.
 | --- | --- |
 | `buscar_convocatorias` | Busca por texto, lugar (comunidad, provincia o municipio), grupo, turno, administración, fecha de cierre o de publicación, plazo reabierto o plazas mínimas |
 | `a_que_me_puedo_presentar` | Según los estudios (y si ya es funcionario), separa las que encajan por nivel de las dudosas, agrupadas por motivo; admite lugar, puesto y carrera |
-| `ver_convocatoria` | Detalle de una convocatoria por su referencia (BOE, DOG, CYL o CIDO): plazos, plazas por turno, tasa, temario y en qué boletín, número y fecha están las bases |
+| `ver_convocatoria` | Detalle de una convocatoria por su referencia (BOE, DOG o CYL): plazos, plazas por turno, tasa, temario y en qué boletín, número y fecha están las bases |
 | `leer_convocatoria` | Lee el anuncio en el BOE o en el DOG cuando se pide y devuelve un apartado (requisitos, examen, temario…) o los párrafos que mencionan algo |
 | `como_va_mi_convocatoria` | Lo que el BOE ha publicado después de una convocatoria, también si ya cerró: admitidos, tribunal, fecha del examen, aprobados y nombramientos. Por referencia o por nombre |
 | `proximos_cierres` | Lo que cierra en los próximos días, agrupado por fecha; admite lugar, grupo y turno |
 | `resumen_convocatorias` | Convocatorias y plazas (total, turno libre y promoción interna) por comunidad, provincia, grupo o administración |
 
 Cada respuesta lleva la cita «Basado en datos de la Agencia Estatal Boletín Oficial del Estado»
-(o la del Diario Oficial de Galicia la Junta de Castilla y León o el CIDO) con su enlace, y las fechas estimadas incluyen `presentar_antes_de` (un día de margen; si ya no
+(o la del Diario Oficial de Galicia o la Junta de Castilla y León) con su enlace, y las fechas estimadas incluyen `presentar_antes_de` (un día de margen; si ya no
 queda, es `null` y `aviso` lo explica). GET y DELETE responden 405: en modo sin sesión no hay flujo que
 abrir ni sesión que cerrar.
 
@@ -122,7 +119,7 @@ HTTP) y `src/pages/mcp.ts` (la ruta, que Vercel ejecuta como función).
 
 ## API (`/api/v1`)
 
-JSON de solo lectura, sin claves ni registro, para que otras webs o programas usen los datos (BOE, DOG, BOCYL y CIDO; `diario` dice de cuál es cada una). Dos direcciones:
+JSON de solo lectura, sin claves ni registro, para que otras webs o programas usen los datos (BOE, DOG y BOCYL; `diario` dice de cuál es cada una). Dos direcciones:
 
 | Dirección | Qué devuelve | Cómo se sirve |
 | --- | --- | --- |
