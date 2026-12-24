@@ -182,17 +182,33 @@ Solo para `exportar --con-cyl` (lo que publica la web); no entra en el índice d
 - Licencia CC BY 4.0, según el [conjunto de datos](https://datosabiertos.jcyl.es/web/jcyl/set/es/sector-publico/convocatoriaspublicas/1284165772128)
   y los [términos de uso](https://datosabiertos.jcyl.es/web/es/catalogo-datos/terminos.html): hay que citar la fuente.
 
+## Cataluña: CIDO (Diputación de Barcelona)
+
+Solo para `exportar --con-cido` (lo que publica la web); no entra en el índice del CLI.
+
+- Una petición al día a su [API](https://api.diba.cat/dadesobertes/cido/v1/oposicions), sin clave ([campos](https://dadesobertes.diba.cat/sites/default/files/public/cido_jsonapi_web_diba.pdf)).
+- Entran las abiertas y con fecha de cierre, por oposición o concurso-oposición. No entran bolsas,
+  las que el CIDO marca como temporales (de las demás de personal laboral no dice expresamente que sean fijas), contratos de relevo, concursos de méritos ni lo reservado a quien ya es funcionario. La fecha que el CIDO da como orientativa tampoco.
+- Lo que tiene anuncio en el BOE se quita, porque ya sale de allí: por la referencia que enlaza el CIDO y, si aún no la
+  enlaza, por organismo y último día.
+- La provincia sale del boletín provincial del anuncio antes que del ámbito del CIDO, que a veces se equivoca.
+- El grupo es el del CIDO, solo en funcionarios. En personal laboral, el nivel de estudios se da si el texto y ese grupo coinciden.
+- Los textos (en catalán) no se traducen. `palabras` es un pequeño glosario para que se encuentren al buscar en castellano.
+- No se copia el resumen de los anuncios enlazados: puede llevar nombres de personas.
+- Licencia CC BY 4.0, según el [conjunto de datos](https://dadesobertes.diba.cat/datasets/cido-processos-selectius).
+
 ## Atribución y reutilización
 
 - Punto de Acceso General, Administración General del Estado.
 - Boletín Oficial del Estado, Agencia Estatal Boletín Oficial del Estado.
 - Diario Oficial de Galicia, Xunta de Galicia (solo en la web).
 - Junta de Castilla y León, datos abiertos (solo en la web).
+- CIDO, Diputación de Barcelona, datos abiertos (solo en la web).
 
 El programa de terminal no redistribuye los datos: consulta las fuentes en cada ejecución y enlaza a la
 convocatoria oficial. La web sí publica fichas hechas con datos del BOE, cuya licencia lo permite citando la
 fuente («Basado en datos de la Agencia Estatal Boletín Oficial del Estado»), del Diario Oficial de Galicia
-y de los datos abiertos de Castilla y León. Del PAG, que no concede
+y de los datos abiertos de Castilla y León y del CIDO (Cataluña). Del PAG, que no concede
 licencia expresa, no publica ningún dato: solo lo usa para localizar anuncios del BOE y para dejar vacías
 las plazas o el grupo que no cuadran. Revisa las condiciones de reutilización de cada boletín antes de
 redistribuir. Proyecto no oficial.

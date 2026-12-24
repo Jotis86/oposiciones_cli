@@ -83,7 +83,7 @@ const v = vistaPlazo(plazo, hoy);
 // Las observaciones traen la fecha como 03/12/2026: igual que en el resto de la ficha.
 const observaciones = c.observaciones?.replace(/\b(\d{2})\/(\d{2})\/(\d{4})\b/g, (_, d, m, y) => fecha(`${y}-${m}-${d}`));
 const fuenteDe = (t: string) => (/^boe$/i.test(t) ? "BOE" : titulo(t));
-const diario = c.diario ? (/^boe$/i.test(c.diario) ? "el BOE" : c.diario === "DOG" ? "el Diario Oficial de Galicia (DOG)" : c.diario === "BOCYL" ? "el Boletín Oficial de Castilla y León (BOCYL)" : titulo(c.diario)) : null;
+const diario = c.diario ? (/^boe$/i.test(c.diario) ? "el BOE" : c.diario === "DOG" ? "el Diario Oficial de Galicia (DOG)" : c.diario === "BOCYL" ? "el Boletín Oficial de Castilla y León (BOCYL)" : c.diario === "CIDO" ? null : titulo(c.diario)) : null;
 ---
 
 <Base title={nombre} description={`${c.organismo ? `${c.organismo}. ` : ""}${resumenPlazo(c, hoy)}.`}>
@@ -301,7 +301,7 @@ const diario = c.diario ? (/^boe$/i.test(c.diario) ? "el BOE" : c.diario === "DO
         <div class="kv"><dt>Publicada</dt><dd>{fecha(c.fecha_publicacion)}{diario && ` en ${diario}`}</dd></div>
         {c.descripcion && frase(c.descripcion) !== nombre && <div class="kv"><dt>Disposición</dt><dd>{c.descripcion}</dd></div>}
         <div class="kv"><dt>Referencia</dt><dd>{c.referencia}</dd></div>
-        <div class="kv"><dt>Fuente del dato</dt><dd>{c.fuente === "BOE" ? "Anuncio del BOE" : c.fuente === "DOG" ? "Anuncio del DOG" : c.fuente === "CYL" ? "Datos abiertos de la Junta de Castilla y León" : "Punto de Acceso General (PAG)"}</dd></div>
+        <div class="kv"><dt>Fuente del dato</dt><dd>{c.fuente === "BOE" ? "Anuncio del BOE" : c.fuente === "DOG" ? "Anuncio del DOG" : c.fuente === "CYL" ? "Datos abiertos de la Junta de Castilla y León" : c.fuente === "CIDO" ? "CIDO, de la Diputación de Barcelona (textos en catalán)" : "Punto de Acceso General (PAG)"}</dd></div>
       </dl></div>
     </section>
   </div>
