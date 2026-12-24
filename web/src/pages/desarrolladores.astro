@@ -46,7 +46,7 @@ const cita = meta.atribucion.find((a) => a.nombre.includes("BOE")) ?? meta.atrib
     {json && (
       <section>
         <h2>Qué devuelve</h2>
-        <p class="intro">La respuesta de hoy a la primera dirección, recortada a una convocatoria y a sus campos principales.</p>
+        <p class="intro">Una respuesta real a la primera dirección, recortada a una convocatoria y a sus campos principales.</p>
         <div class="ventana"><pre set:text={json} /></div>
       </section>
     )}
@@ -84,7 +84,7 @@ const cita = meta.atribucion.find((a) => a.nombre.includes("BOE")) ?? meta.atrib
       <h2>Antes de usarlos</h2>
       <ul class="bullets">
         <li><b>Cita la fuente:</b> «{cita.cita}», con enlace a <a class="enlace" href={cita.url} rel="noopener" target="_blank">boe.es</a>. Lo piden sus <a class="enlace" href={cita.condiciones} rel="noopener" target="_blank">condiciones</a>.</li>
-        <li><b>Fechas estimadas:</b> con <code class="s">cierre_estimado</code>, usa <code class="s">presentar_antes_de</code>, que deja un día de margen.</li>
+        <li><b>Fechas estimadas:</b> con <code class="s">cierre_estimado</code>, usa <code class="s">presentar_antes_de</code>, que deja un día de margen. Si esa fecha ya ha pasado, el plazo puede haber terminado: hay que confirmarlo en las bases.</li>
         <li><b>Datos vacíos:</b> es que no constan o no se aplican. Enseña también los <code class="s">avisos</code>, que dicen qué falta.</li>
         <li><b>Límite:</b> {LIMITE_POR_MINUTO} peticiones por minuto y por IP, sumando API y MCP. Si te pasas, error 429.</li>
         <li><b>Errores:</b> 400 si un filtro no vale y 404 si la convocatoria no está.</li>
@@ -128,6 +128,11 @@ const cita = meta.atribucion.find((a) => a.nombre.includes("BOE")) ?? meta.atrib
   /* Ancho fijo: al pasar a «Copiada» no se mueve nada. */
   .url button { flex: none; width: 92px; padding: 0; }
   .url a:hover, .fact-value a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+
+  /* Se pulsa la casilla entera, no solo las letras. */
+  .fact { position: relative; }
+  .fact-value a::after { content: ""; position: absolute; inset: 0; }
+  @media (hover: hover) { .fact:hover .fact-value a { text-decoration-thickness: 2px; } }
 
   .ventana { min-height: 0; }
   pre { margin: 0; padding: 20px 24px; font: 14px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }

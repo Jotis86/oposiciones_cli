@@ -1,6 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "astro",
+  "rewrites": [
+    { "source": "/api/v1/convocatorias/:ref(BOE-[A-Z]-\\d{4}-\\d+)", "destination": "/api/v1/convocatorias/:ref.json" }
+  ],
   "headers": [
     {
       "source": "/api/v1/(.*)",
