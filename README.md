@@ -59,7 +59,8 @@ Y pregunta con tus palabras:
 
 Qué puedes esperar:
 
-- **Lo que se anuncia en el BOE y, de Galicia, en el DOG** (Xunta y Servicio Gallego de Salud). Lo que sale
+- **Lo que se anuncia en el BOE y, de Galicia, en el DOG** (Xunta y Servicio Gallego de Salud), más las
+  oposiciones de la Junta de Castilla y León, de sus datos abiertos. Lo que sale
   únicamente en otros boletines autonómicos o provinciales (muchas bolsas y contrataciones temporales) no aparece.
 - **Muchos cierres son estimados.** Se calculan desde la publicación y pueden variar un día: la
   respuesta recomienda presentarse con margen. Confírmalos en las bases.
@@ -420,7 +421,8 @@ oposiciones exportar --out web-data       # solo vigentes (~1 MB)
 oposiciones exportar --out web-data --historico --incluir-bolsas   # todo (~28 MB)
 oposiciones exportar --out web-data --requisitos  # + lo que extrae `analizar` en cada ficha
 oposiciones exportar --out web-data --solo-boe     # solo datos del BOE
-oposiciones exportar --out web-data --solo-boe --con-doga   # + Diario Oficial de Galicia (lo que publica la web)
+oposiciones exportar --out web-data --solo-boe --con-doga   # + Diario Oficial de Galicia
+oposiciones exportar --out web-data --solo-boe --con-doga --con-cyl   # + Castilla y León (lo que publica la web)
 oposiciones exportar --out web-data --seguibles 540   # + convocatorias pasadas del BOE que se pueden seguir
 ```
 
@@ -441,6 +443,10 @@ solo están en boletines autonómicos se omiten.
 Oficial de Galicia, cuyo aviso legal permite reutilizarlo citando la fuente. Solo entran las convocatorias
 de acceso (no bolsas, listas ni traslados); las de ayuntamientos y universidades siguen saliendo del BOE.
 No van al índice del CLI. Si el DOG no responde, se exporta sin ellas y se avisa.
+
+`--con-cyl` añade las oposiciones de la Junta de Castilla y León (ingreso libre y promoción interna; no bolsas ni
+interinidades), de su portal de datos abiertos, con licencia CC BY 4.0. El listado no dice la titulación:
+la del personal laboral sale de su convenio (y se avisa); si no la da, se deja vacía. Siempre se enlaza a la ficha oficial. Tampoco van al índice, y si no responde se exporta sin ellas y se avisa.
 
 `--requisitos` ejecuta `analizar` sobre cada ficha exportada: lee el anuncio del BOE (ya en
 caché tras `actualizar`) o descarga el PDF de las bases (se guarda 7 días). En las
@@ -526,6 +532,7 @@ La skill para agentes está en [`skills/oposiciones/SKILL.md`](https://github.co
 - Punto de Acceso General (PAG), Administración General del Estado.
 - Boletín Oficial del Estado (BOE), Agencia Estatal Boletín Oficial del Estado.
 - Diario Oficial de Galicia (DOG), Xunta de Galicia; solo en `exportar --con-doga`.
+- Datos abiertos de la Junta de Castilla y León (CC BY 4.0); solo en `exportar --con-cyl`.
 
 El CLI no redistribuye los datos: los descarga de las fuentes oficiales a tu equipo, consulta esa
 copia local y enlaza a la convocatoria oficial. `exportar` genera ficheros locales; si los publicas (por ejemplo, en una

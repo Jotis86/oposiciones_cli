@@ -63,6 +63,14 @@ ATRIBUCION = [
         "condiciones": "https://www.xunta.gal/aviso-legal-do-portal-da-xunta",
     },
     {
+        # CC BY 4.0, según la ficha del conjunto de datos y los términos de uso del portal.
+        "nombre": "Empleo público de Castilla y León (BOCYL)",
+        "titular": "Junta de Castilla y León",
+        "cita": "Basado en datos abiertos de la Junta de Castilla y León (CC BY 4.0)",
+        "url": "https://datosabiertos.jcyl.es/web/jcyl/set/es/sector-publico/convocatoriaspublicas/1284165772128",
+        "condiciones": "https://datosabiertos.jcyl.es/web/es/catalogo-datos/terminos.html",
+    },
+    {
         "nombre": "Punto de Acceso General (PAG)",
         "titular": "Ministerio para la Transformación Digital y de la Función Pública",
         "cita": "Origen de los datos: Punto de Acceso General, Ministerio para la Transformación "
@@ -71,6 +79,8 @@ ATRIBUCION = [
         "condiciones": "https://administracion.gob.es/pag_Home/avisoLegal.html",
     },
 ]
+# Clave de la fuente → siglas de su diario, cuando no son las mismas.
+_DIARIO = {"CYL": "BOCYL"}
 
 # Campos de la ficha que no están en ``compact``. Son datos cortos y estructurados de la
 # fuente (titulación, requisitos), no el texto del anuncio.
@@ -143,7 +153,11 @@ def ficha(record: dict[str, Any]) -> dict[str, Any]:
     nivel = None
     if not record.get("grupo_codigo") and not raw.get("grupos"):
         if ";" not in str(record.get("titulo") or ""):
-            nivel = nivel_exigido(record.get("titulacion"))
+            if raw.get("titulacion_origen"):
+                # No la dice la convocatoria, sino una norma, y con ella el nivel.
+                data["titulacion_origen"], nivel = raw["titulacion_origen"], raw.get("nivel_exigido")
+            else:
+                nivel = nivel_exigido(record.get("titulacion"))
         if nivel:
             data["nivel_exigido"] = nivel
     if record.get("grupo_codigo") or nivel:
@@ -314,7 +328,9 @@ def meta(
         # Qué grupos encajan con cada nivel de estudios y cuáles hay que confirmar.
         "estudios": para_web(),
         "aviso": AVISO,
-        "atribucion": [a for a in ATRIBUCION if any(f"({f})" in a["nombre"] for f in fuentes)],
+        "atribucion": [
+            a for a in ATRIBUCION if any(f"({_DIARIO.get(f, f)})" in a["nombre"] for f in fuentes)
+        ],
     }
 
 

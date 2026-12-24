@@ -21,7 +21,7 @@ import {
 const MOTIVOS = {
   carrera_concreta: "Es de nivel universitario (A1 o A2), pero puede pedir una carrera concreta: compara «titulacion_segun_anuncio», si está, con la del usuario; si no, hay que mirarlo en las bases.",
   tecnico_superior: "Pide un título de Técnico Superior (FP), como todo el grupo B: puede exigir uno concreto, y con un título universitario hay que confirmar en las bases que lo admiten.",
-  personal_laboral: "Es de personal laboral: no tiene grupo A1-C2 y el anuncio no deja clara la titulación, que fijan las bases.",
+  personal_laboral: "Es de personal laboral: no tiene grupo A1-C2 y no queda claro si basta ese nivel o piden un título concreto. Lo fijan las bases.",
   grupo_desconocido: "El anuncio no dice el grupo, o no el de todas las plazas: hay que mirar la titulación en las bases.",
   promocion_interna: "Las plazas a las que podría optar son para quien ya trabaja en la Administración (promoción interna o movilidad): depende de su cuerpo, su grupo y su antigüedad.",
   solo_discapacidad: "Solo tiene plazas reservadas a personas con discapacidad reconocida.",

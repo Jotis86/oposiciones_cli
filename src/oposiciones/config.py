@@ -34,6 +34,10 @@ BOE_SUMARIO = "https://www.boe.es/datosabiertos/api/boe/sumario/{fecha}"
 BOE_DOC_XML = "https://www.boe.es/diario_boe/xml.php?id={boe_id}"
 BOE_DOC_HTML = "https://www.boe.es/diario_boe/txt.php?id={boe_id}"
 DOGA_BASE = "https://www.xunta.gal"
+CYL_LISTADO = (
+    "https://datosabiertos.jcyl.es/web/jcyl/risp/es/sector-publico/convocatoriaspublicas/"
+    "1284165772128.csv"
+)
 DOGA_SECCION = DOGA_BASE + "/dog/Publicados/{fecha:%Y}/{fecha:%Y%m%d}/Secciones{n}_es.html"
 
 MCP_INSTALL = "uv tool install 'oposiciones-cli[mcp]'"
