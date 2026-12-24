@@ -79,6 +79,13 @@ ATRIBUCION = [
         "condiciones": "https://www.euskadi.eus/gobierno-vasco/-/informacion-legal-opendata/",
     },
     {
+        "nombre": "Boletín Oficial de la Junta de Andalucía (BOJA)",
+        "titular": "Junta de Andalucía",
+        "cita": "Basado en datos del Boletín Oficial de la Junta de Andalucía (CC BY 4.0)",
+        "url": "https://www.juntadeandalucia.es/boja",
+        "condiciones": "https://www.juntadeandalucia.es/datosabiertos/portal/dataset/boja-disposiciones-del-ano-2026",
+    },
+    {
         "nombre": "Punto de Acceso General (PAG)",
         "titular": "Ministerio para la Transformación Digital y de la Función Pública",
         "cita": "Origen de los datos: Punto de Acceso General, Ministerio para la Transformación "

@@ -42,6 +42,13 @@ BOPV_ACTOS = (
     "https://api.euskadi.eus/bopv/administrative-acts/{anio}/{mes:02}"
     "?currentPage={pagina}&itemsOfPage=100&lang=SPANISH"
 )
+BOJA_API = "https://datos.juntadeandalucia.es/api/v0/boja"
+BOJA_CALENDARIO = BOJA_API + "/get/calendar?year={anio}"
+BOJA_TITULOS = (
+    BOJA_API + "/get/search_pagination?campos=id&campos=date&campos=titleSec&campos=organisation&campos=summaryNoHtml"
+    "&size={por_pagina}&page={pagina}&date_from={dia}&date_to={dia}&order_by=dateUTC&mode=ASC"
+)
+BOJA_TEXTO = BOJA_API + "/{id}"
 DOGA_SECCION = DOGA_BASE + "/dog/Publicados/{fecha:%Y}/{fecha:%Y%m%d}/Secciones{n}_es.html"
 
 MCP_INSTALL = "uv tool install 'oposiciones-cli[mcp]'"

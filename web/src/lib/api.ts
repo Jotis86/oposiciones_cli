@@ -60,7 +60,7 @@ function basica(c: Convocatoria, ctx: Contexto) {
   const ruta = (r: string) => new URL(`${ctx.base.replace(/\/?$/, "/")}${r}`, ctx.origen).href;
   return {
     referencia: c.referencia,
-    /** Diario oficial del anuncio: BOE, DOG (Galicia), BOCYL (Castilla y León) o BOPV (País Vasco). */
+    /** Diario oficial del anuncio: BOE, DOG (Galicia), BOCYL (Castilla y León), BOPV (País Vasco) o BOJA (Andalucía). */
     diario: diarioDe(c),
     titulo: frase(c.titulo) || c.referencia,
     organismo: c.organismo,
@@ -117,7 +117,7 @@ export function detalle(meta: Meta, c: Convocatoria, ctx: Contexto) {
 
 /** Las que tienen detalle: todas menos las cerradas al generar los datos. */
 export const publicables = (convocatorias: Convocatoria[]) =>
-  convocatorias.filter((c) => c.estado !== "cerrado" && /^(?:BOE-[A-Z]-\d{4}-\d+|DOG-[\w-]+|CYL-\d+|BOPV-\d{9}(?:-\d+)?)$/.test(c.referencia));
+  convocatorias.filter((c) => c.estado !== "cerrado" && /^(?:BOE-[A-Z]-\d{4}-\d+|DOG-[\w-]+|CYL-\d+|BOPV-\d{9}(?:-\d+)?|BOJA-\d{4}-\d+-\d+(?:-\d+)?)$/.test(c.referencia));
 
 // ------------------------------------------------------------------- filtros
 

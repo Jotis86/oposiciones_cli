@@ -6,7 +6,7 @@
 // participación de la Agencia y mencionar la fecha de la última actualización.
 import Base from "../layouts/Base.astro";
 import Migas from "../components/Migas.astro";
-import { conBopv, conCyl, conDoga, conPag, datos } from "../lib/datos";
+import { conBoja, conBopv, conCyl, conDoga, conPag, datos } from "../lib/datos";
 import { fecha, url } from "../lib/formato";
 import { REPO } from "../lib/portada";
 
@@ -15,11 +15,12 @@ const boe = meta.atribucion.find((a) => a.nombre.includes("BOE"))!;
 const dog = meta.atribucion.find((a) => a.nombre.includes("DOG"));
 const cyl = meta.atribucion.find((a) => a.nombre.includes("(BOCYL)"));
 const bopv = meta.atribucion.find((a) => a.nombre.includes("(BOPV)"));
+const boja = meta.atribucion.find((a) => a.nombre.includes("(BOJA)"));
 const pag = meta.atribucion.find((a) => a.nombre.includes("PAG"));
 const organismos = conPag()
   ? "la Agencia Estatal Boletín Oficial del Estado ni con el Ministerio para la Transformación Digital y de la Función Pública"
-  : ["la Agencia Estatal Boletín Oficial del Estado", dog && "la Xunta de Galicia", cyl && "la Junta de Castilla y León", bopv && "el Gobierno Vasco"].filter(Boolean).join(" ni con ");
-const n = conPag() || conDoga() || conCyl() || conBopv() ? "n" : "";
+  : ["la Agencia Estatal Boletín Oficial del Estado", dog && "la Xunta de Galicia", cyl && "la Junta de Castilla y León", bopv && "el Gobierno Vasco", boja && "la Junta de Andalucía"].filter(Boolean).join(" ni con ");
+const n = conPag() || conDoga() || conCyl() || conBopv() || conBoja() ? "n" : "";
 ---
 
 <Base title="Aviso legal y privacidad" seccion="fuentes" description="Aviso legal, condiciones de uso de los datos y política de privacidad.">
@@ -80,6 +81,18 @@ const n = conPag() || conDoga() || conCyl() || conBopv() ? "n" : "";
             <a href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener" target="_blank" style="text-decoration:underline">Creative Commons Atribución 4.0</a> y
             según la{" "}
             <a href={bopv.condiciones} rel="noopener" target="_blank" style="text-decoration:underline">información legal de Open Data Euskadi</a>. Aquí
+            se han reorganizado y resumido.
+          </p>
+        )
+      }
+      {
+        boja && (
+          <p>
+            <a href={boja.url} rel="noopener" target="_blank" style="text-decoration:underline">{boja.cita}</a>. Se
+            reutilizan con la licencia{" "}
+            <a href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener" target="_blank" style="text-decoration:underline">Creative Commons Atribución 4.0</a> y
+            según la{" "}
+            <a href={boja.condiciones} rel="noopener" target="_blank" style="text-decoration:underline">ficha del conjunto de datos</a>. Aquí
             se han reorganizado y resumido.
           </p>
         )

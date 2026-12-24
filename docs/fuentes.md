@@ -197,6 +197,20 @@ Solo para `exportar --con-bopv` (lo que publica la web); no entra en el índice 
   ese, y si tocan las plazas, dejan de darse. Si la convocatoria es más antigua que lo leído, sale una ficha con el plazo nuevo.
 - Licencia CC BY 4.0, según el [conjunto de datos](https://datos.gob.es/es/catalogo/a16003011-publicaciones-del-boletin-oficial-del-pais-vasco-desde-el-ano-2008).
 
+## Boletín Oficial de la Junta de Andalucía (BOJA)
+
+Solo para `exportar --con-boja` (lo que publica la web); no entra en el índice del CLI.
+
+- API de datos abiertos, sin clave: el calendario del año, los títulos de cada día y el texto de un anuncio. Se pide de día
+  en día, porque al pasar páginas de varios repite unos anuncios y se salta otros; un día sin boletín responde con un error.
+- Entran las convocatorias de la Junta, sus agencias y empresas, el Parlamento y la Cámara de Cuentas. No entran bolsas, listas,
+  traslados, jefaturas, puestos directivos ni lo reservado a la plantilla de una agencia. Los cuerpos docentes, tampoco.
+- Una ficha por fila de la tabla de plazas. La segunda tabla, de plazas adicionales, no se suma: son para otro momento del proceso.
+- Grupo: el del código del cuerpo (`A2.2010` es A2). El personal laboral no lo tiene.
+- Cierre: solo se estima si el plazo cuenta desde el BOJA. Si cuenta desde la web de una agencia, queda sin fecha y se copia la frase.
+- Cambios: se emparejan por la fecha de la resolución que citan y su título. Los que solo cambian la comisión no se cuentan.
+- Licencia CC BY 4.0, según el [conjunto de datos](https://www.juntadeandalucia.es/datosabiertos/portal/dataset/boja-disposiciones-del-ano-2026).
+
 ## Atribución y reutilización
 
 - Punto de Acceso General, Administración General del Estado.
@@ -204,11 +218,12 @@ Solo para `exportar --con-bopv` (lo que publica la web); no entra en el índice 
 - Diario Oficial de Galicia, Xunta de Galicia (solo en la web).
 - Junta de Castilla y León, datos abiertos (solo en la web).
 - Boletín Oficial del País Vasco, Open Data Euskadi (solo en la web).
+- Boletín Oficial de la Junta de Andalucía, datos abiertos (solo en la web).
 
 El programa de terminal no redistribuye los datos: consulta las fuentes en cada ejecución y enlaza a la
 convocatoria oficial. La web sí publica fichas hechas con datos del BOE, cuya licencia lo permite citando la
 fuente («Basado en datos de la Agencia Estatal Boletín Oficial del Estado»), del Diario Oficial de Galicia,
-de los datos abiertos de Castilla y León y del Boletín Oficial del País Vasco. Del PAG, que no concede
+de los datos abiertos de Castilla y León y de los boletines del País Vasco y de Andalucía. Del PAG, que no concede
 licencia expresa, no publica ningún dato: solo lo usa para localizar anuncios del BOE y para dejar vacías
 las plazas o el grupo que no cuadran. Revisa las condiciones de reutilización de cada boletín antes de
 redistribuir. Proyecto no oficial.

@@ -66,6 +66,14 @@ SOURCES: dict[str, Source] = {
         "json",
         "Oposiciones del Gobierno Vasco y de Osakidetza; solo con `exportar --con-bopv`",
     ),
+    "boja": Source(
+        "boja",
+        "BOJA - Boletín Oficial de la Junta de Andalucía (datos abiertos)",
+        "https://datos.juntadeandalucia.es/api/v0/boja/get/calendar?year=2026",
+        config.TTL_BOE_SUMARIO,
+        "json",
+        "Oposiciones de la Junta de Andalucía y sus agencias; solo con `exportar --con-boja`",
+    ),
     "pdf": Source(
         "pdf",
         "PDF de la convocatoria",
