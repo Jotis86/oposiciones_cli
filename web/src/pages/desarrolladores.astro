@@ -1,117 +1,148 @@
 ---
-// Documentación técnica de la API y del MCP. Para opositores está /como-funciona/.
+// Documentación técnica de la API y del MCP, con las piezas de la portada, el buscador y las fichas.
+// Para opositores está /como-funciona/: lo que ya cuenta esa página no se repite aquí.
 import Base from "../layouts/Base.astro";
 import Migas from "../components/Migas.astro";
+import "../styles/portada.css";
 import { FILTROS } from "../lib/api";
 import { datos } from "../lib/datos";
 import { FILTROS_DOC, HERRAMIENTAS_DOC, LIMITE_POR_MINUTO, ejemplo } from "../lib/desarrolladores";
 import { url } from "../lib/formato";
-import { REPO } from "../lib/portada";
 
 const { meta, convocatorias } = datos();
 const origen = (Astro.site ?? new URL("https://opositai.es")).origin;
 const api = `${origen}${url("api/v1/convocatorias")}`;
 const mcp = `${origen}${url("mcp")}`;
 const muestra = ejemplo({ meta, convocatorias }, { hoy: meta.estados_a_fecha, origen, base: import.meta.env.BASE_URL });
+const direcciones = [
+  { que: "Todas, o las que filtres", href: `${api}${muestra?.consulta ?? ""}` },
+  ...(muestra ? [{ que: "Una, con todos sus datos", href: `${api}/${muestra.referencia}.json` }] : []),
+];
+const filtros = [
+  ...FILTROS.map((f) => ({ ...FILTROS_DOC[f], consulta: `?${f}=${FILTROS_DOC[f].ejemplo}` })),
+  { por: "Varios a la vez", consulta: "?comunidad=andalucia&grupo=C1", nota: "Únelos con &" },
+];
+// Las listas cortas, en una línea: «["C1"]».
+const json = muestra && JSON.stringify(muestra.respuesta, null, 2).replace(/\[\s+("[^"]*"(?:,\s+"[^"]*")*)\s+\]/g, (_, dentro) => `[${dentro.replace(/\s+/g, " ")}]`);
+const herramientas = Object.entries(HERRAMIENTAS_DOC);
 const cita = meta.atribucion.find((a) => a.nombre.includes("BOE")) ?? meta.atribucion[0];
 ---
 
 <Base title="API y MCP" description="Cómo usar los datos de OpositAI desde tu programa o tu asistente: API JSON y servidor MCP, gratis y sin claves.">
-  <div class="wrap">
+  <div class="wrap portada">
     <Migas pasos={[{ texto: "API y MCP" }]} />
-    <div class="results-head">
-      <h1>API y MCP</h1>
+    <h1>Para tu código</h1>
+    <p class="resumen">Las oposiciones abiertas del BOE en tu programa, con la <b>API</b>, o en tu asistente, con el <b>MCP</b>. Gratis y sin claves.</p>
+
+    <div class="direcciones" id="api">
+      {direcciones.map((d) => (
+        <div>
+          <p>{d.que}</p>
+          <div class="url"><code><a href={d.href}>{d.href}</a></code><button type="button" data-copiar={d.href}>Copiar</button></div>
+        </div>
+      ))}
     </div>
 
-    <section class="block">
-      <p>
-        Las oposiciones abiertas del BOE, para usarlas en tu programa o en tu asistente. Las dos
-        formas son gratis, de solo lectura y sin claves ni registro.
-      </p>
-      <ul class="bullets">
-        <li><b>API:</b> si estás programando una web, un bot o un análisis. Devuelve JSON.</li>
-        <li><b>MCP:</b> si quieres que un asistente como Claude o ChatGPT consulte los datos.</li>
-      </ul>
-    </section>
-
-    <section class="block" id="api">
-      <h2>API</h2>
-      <dl class="panel">
-        <div class="kv"><dt>Lista, con filtros</dt><dd><a class="enlace" href={api}>GET /api/v1/convocatorias</a></dd></div>
-        <div class="kv"><dt>Detalle de una</dt><dd>{muestra ? <a class="enlace" href={`${api}/${muestra.referencia}.json`}>GET /api/v1/convocatorias/{muestra.referencia}.json</a> : "GET /api/v1/convocatorias/{referencia}.json"}</dd></div>
-      </dl>
-      <p>
-        La lista trae las convocatorias sin cerrar. El detalle añade las plazas por turno, todos los
-        plazos, las correcciones del BOE y en qué boletín están las bases.
-      </p>
-    </section>
-
-    <section class="block">
-      <h2>Filtros de la lista</h2>
-      <dl class="panel">
-        {FILTROS.map((f) => (
-          <div class="kv"><dt>{f}</dt><dd>{FILTROS_DOC[f].que} <a class="enlace ejemplo" href={`${api}?${f}=${FILTROS_DOC[f].ejemplo}`}>?{f}={FILTROS_DOC[f].ejemplo}</a></dd></div>
-        ))}
-      </dl>
-      <p>
-        Se combinan con «&». Si un anuncio no da el dato por el que filtras, esa convocatoria no sale
-        en la lista, pero se cuenta en <code>sin_dato</code>.
-      </p>
-    </section>
-
-    {muestra && (
-      <section class="block">
-        <h2>Ejemplo</h2>
-        <pre class="panel" set:text={`curl '${api}${muestra.consulta}'`} />
-        <p>Respuesta de hoy, recortada a una convocatoria y a sus campos principales:</p>
-        <pre class="panel" set:text={JSON.stringify(muestra.respuesta, null, 2)} />
+    {json && (
+      <section>
+        <h2>Qué devuelve</h2>
+        <p class="intro">La respuesta de hoy a la primera dirección, recortada a una convocatoria y a sus campos principales.</p>
+        <div class="ventana"><pre set:text={json} /></div>
       </section>
     )}
 
-    <section class="block" id="mcp">
+    <section>
+      <h2>Filtros</h2>
+      <p class="intro">Si un anuncio no da el dato por el que filtras, no sale en la lista, pero se cuenta en <code class="s">sin_dato</code>.</p>
+      <div class="facts">
+        {filtros.map((f) => (
+          <div class="fact">
+            <div class="fact-label">{f.por}</div>
+            <div class="fact-value"><a href={`${api}${f.consulta}`}>{f.consulta}</a></div>
+            <div class="fact-note">{f.nota}</div>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section id="mcp">
       <h2>MCP</h2>
-      <p>
-        Añade <b class="direccion">{mcp}</b> como conector o servidor MCP remoto (HTTP), sin autenticación.
-        En la portada están <a class="enlace" href={url("/#conectar")}>los pasos para cada asistente</a>. Tiene estas herramientas:
-      </p>
-      <dl class="panel">
-        {Object.entries(HERRAMIENTAS_DOC).map(([nombre, que]) => <div class="kv"><dt>{nombre}</dt><dd>{que}</dd></div>)}
-      </dl>
+      <p class="intro">Para que lo consulte un asistente. Sin autenticación.</p>
+      <div class="conecta">
+        <div class="url"><code>{mcp}</code><button type="button" data-copiar={mcp}>Copiar</button></div>
+        <p>En la portada están <a class="enlace" href={url("/#conectar")}>los pasos para cada asistente</a>.</p>
+        <details>
+          <summary>Sus {herramientas.length} herramientas</summary>
+          <dl class="clientes">
+            {herramientas.map(([nombre, que]) => <div><dt><code class="s">{nombre}</code></dt><dd>{que}</dd></div>)}
+          </dl>
+        </details>
+      </div>
     </section>
 
-    <section class="block">
-      <h2>Qué hay que saber</h2>
+    <section>
+      <h2>Antes de usarlos</h2>
       <ul class="bullets">
-        <li><b>Cita la fuente:</b> si publicas estos datos, pon «{cita.cita}» con enlace a <a class="enlace" href={cita.url} rel="noopener" target="_blank">boe.es</a>. Son sus <a class="enlace" href={cita.condiciones} rel="noopener" target="_blank">condiciones de reutilización</a>.</li>
-        <li><b>Fechas estimadas:</b> con <code>cierre_estimado</code>, el cierre está calculado y puede variar. Usa <code>presentar_antes_de</code>, que deja un día de margen.</li>
-        <li><b>Datos vacíos:</b> <code>null</code> o una lista vacía es que no consta o que no aplica. Muestra también los <code>avisos</code>: dicen qué falta.</li>
-        <li><b>Límite:</b> {LIMITE_POR_MINUTO} peticiones por minuto y por IP, sumando la API y el MCP. Si te pasas, recibes un error 429.</li>
-        <li><b>Errores:</b> 400 si un filtro no existe o su valor no es válido, y 404 si la convocatoria no está.</li>
-        <li><b>Sin garantías:</b> es un proyecto personal. Puede fallar, equivocarse o dejar de funcionar.</li>
+        <li><b>Cita la fuente:</b> «{cita.cita}», con enlace a <a class="enlace" href={cita.url} rel="noopener" target="_blank">boe.es</a>. Lo piden sus <a class="enlace" href={cita.condiciones} rel="noopener" target="_blank">condiciones</a>.</li>
+        <li><b>Fechas estimadas:</b> con <code class="s">cierre_estimado</code>, usa <code class="s">presentar_antes_de</code>, que deja un día de margen.</li>
+        <li><b>Datos vacíos:</b> es que no constan o no se aplican. Enseña también los <code class="s">avisos</code>, que dicen qué falta.</li>
+        <li><b>Límite:</b> {LIMITE_POR_MINUTO} peticiones por minuto y por IP, sumando API y MCP. Si te pasas, error 429.</li>
+        <li><b>Errores:</b> 400 si un filtro no vale y 404 si la convocatoria no está.</li>
+        <li><b>Sin garantías:</b> es un proyecto personal y puede fallar o dejar de funcionar.</li>
       </ul>
-    </section>
-
-    <section class="block">
-      <h2>Cómo se hace por dentro</h2>
-      <p>
-        Una vez al día, sin hora fija, un programa en Python lee el BOE, saca los datos de cada anuncio y genera
-        ficheros JSON. Con ellos se construyen la web, la API y el MCP, así que los tres dicen lo mismo.
-        No hay base de datos.
-      </p>
-      <p>El código está en <a class="enlace" href={REPO} rel="noopener" target="_blank">GitHub</a>, también el del programa de terminal.</p>
+      <p class="nota-caja"><span>Datos actualizados una vez al día</span> <a href={url("como-funciona/")}>Cómo funciona</a></p>
     </section>
   </div>
+
+  <script>
+    for (const boton of document.querySelectorAll<HTMLButtonElement>("[data-copiar]")) {
+      boton.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(boton.dataset.copiar!);
+          boton.textContent = "Copiada";
+          boton.classList.add("ok");
+        } catch {
+          boton.textContent = "No se pudo";
+        }
+        setTimeout(() => {
+          boton.textContent = "Copiar";
+          boton.classList.remove("ok");
+        }, 1800);
+      });
+    }
+  </script>
 </Base>
 
 <style>
-  .enlace { text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
-  .ejemplo { display: block; width: fit-content; }
-  .direccion { overflow-wrap: anywhere; }
-  .panel { margin: 0 0 12px; }
-  .panel:last-child { margin-bottom: 0; }
-  dt { overflow-wrap: anywhere; }
-  /* Código para copiar: la única letra de ancho fijo de la web. Parte las líneas en vez de desplazarse. */
-  pre { padding: 12px var(--pad); font: 14px/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
-  /* En el móvil, más pequeña: así caben enteras las líneas con fechas. */
-  @media (max-width: 520px) { pre { font-size: 12px; } }
+  /* El título, como el del buscador. */
+  h1 { font: 700 clamp(34px, 9vw, 56px)/1 var(--display); letter-spacing: -0.04em; }
+  .resumen { margin-top: 16px; }
+  .enlace { text-decoration: underline; text-underline-offset: 3px; }
+
+  /* Lámina naranja con las dos direcciones, como la caja del buscador. */
+  .direcciones { display: grid; gap: 16px; margin-top: 24px; padding: 20px; border: 1.5px solid var(--ink); border-radius: 18px; background: var(--lamina); box-shadow: 6px 6px 0 var(--ink); }
+  .direcciones p { margin: 0 0 8px; font-weight: 600; }
+  .direcciones .url { border: 1.5px solid #111; background: #fff; color: #111; }
+  .direcciones button { background: #111; color: #fff; }
+  .direcciones button.ok { background: #ffae82; color: #111; }
+  /* Ancho fijo: al pasar a «Copiada» no se mueve nada. */
+  .url button { flex: none; width: 92px; padding: 0; }
+  .url a:hover, .fact-value a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+
+  .ventana { min-height: 0; }
+  pre { margin: 0; padding: 20px 24px; font: 14px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .clientes > div { grid-template-columns: 240px 1fr; }
+  .clientes dt { font-weight: 400; }
+  .bullets { margin-top: 16px; }
+
+  @media (max-width: 560px) {
+    .direcciones { padding: 16px; }
+    /* En el móvil la dirección se ve entera: lo que cambia está al final. */
+    .direcciones .url code { white-space: normal; overflow-wrap: anywhere; font-size: 14px; }
+    pre { padding: 16px; font-size: 12px; }
+    .facts { grid-template-columns: 1fr; }
+    .fact:nth-child(2n) { border-left: 0; }
+    .fact:nth-child(n + 2) { border-top: 1.5px solid var(--ink); }
+    .clientes > div { grid-template-columns: 1fr; gap: 4px; }
+  }
 </style>

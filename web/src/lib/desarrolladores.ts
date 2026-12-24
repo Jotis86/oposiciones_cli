@@ -6,12 +6,12 @@ import type { Contexto, Datos } from "./mcp/consultas";
 /** Peticiones por minuto y por IP: la regla «Limite por IP» del firewall de Vercel (web/README.md). */
 export const LIMITE_POR_MINUTO = 200;
 
-export const FILTROS_DOC: Record<Filtro, { que: string; ejemplo: string }> = {
-  provincia: { que: "Nombre de la provincia, con o sin tildes.", ejemplo: "sevilla" },
-  comunidad: { que: "Nombre de la comunidad autónoma, con o sin tildes.", ejemplo: "andalucia" },
-  grupo: { que: "A1, A2, B, C1, C2 o SIN (sin titulación).", ejemplo: "C1" },
-  turno: { que: "libre, interna o discapacidad.", ejemplo: "libre" },
-  cierra_antes: { que: "Cierran antes de ese día (AAAA-MM-DD).", ejemplo: "2027-01-31" },
+export const FILTROS_DOC: Record<Filtro, { por: string; ejemplo: string; nota: string }> = {
+  provincia: { por: "Provincia", ejemplo: "sevilla", nota: "Con o sin tildes" },
+  comunidad: { por: "Comunidad", ejemplo: "andalucia", nota: "Con o sin tildes" },
+  grupo: { por: "Grupo", ejemplo: "C1", nota: "A1, A2, B, C1, C2 o SIN (sin titulación)" },
+  turno: { por: "Turno", ejemplo: "libre", nota: "libre, interna o discapacidad" },
+  cierra_antes: { por: "Fecha de cierre", ejemplo: "2027-01-31", nota: "Cierran antes de ese día" },
 };
 
 export const HERRAMIENTAS_DOC: Record<string, string> = {
