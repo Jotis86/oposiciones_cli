@@ -9,8 +9,8 @@ import { hoyEnEspana, plazoDe } from "./plazo";
 
 const GRUPOS_API = ["A1", "A2", "B", "C1", "C2", "SIN"] as const;
 const TURNOS_API = ["libre", "interna", "discapacidad"] as const;
-const FILTROS = ["provincia", "comunidad", "grupo", "turno", "cierra_antes"] as const;
-type Filtro = (typeof FILTROS)[number];
+export const FILTROS = ["provincia", "comunidad", "grupo", "turno", "cierra_antes"] as const;
+export type Filtro = (typeof FILTROS)[number];
 
 /** Más largo que cualquier combinación válida de filtros: lo demás ni se analiza. */
 const MAXIMO_CONSULTA = 300;

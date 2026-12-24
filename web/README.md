@@ -155,6 +155,9 @@ npx vercel firewall diff      # revisar
 npx vercel firewall publish   # activar
 ```
 
+La explicación para quien la usa está en `/desarrolladores/`; si cambia el límite por IP, cambia también
+`LIMITE_POR_MINUTO` en `src/lib/desarrolladores.ts`.
+
 Código: `src/lib/api.ts` (filtros, respuestas y cabeceras), `src/pages/api/v1/convocatorias/` (rutas) y `tests/api.test.ts`.
 
 ## Despliegue en Vercel
