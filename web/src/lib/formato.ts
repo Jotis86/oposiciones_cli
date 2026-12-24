@@ -117,7 +117,8 @@ export function titulacionUnica(c: Convocatoria): string | null {
 }
 
 /** Diario en el que salió el anuncio, para nombrarlo («el anuncio del DOG»). */
-export const diarioDe = (c: Convocatoria): "BOE" | "DOG" | "BOCYL" => (c.fuente === "DOG" ? "DOG" : c.fuente === "CYL" ? "BOCYL" : "BOE");
+export const diarioDe = (c: Convocatoria): "BOE" | "DOG" | "BOCYL" | "CIDO" =>
+  c.fuente === "DOG" || c.fuente === "CIDO" ? c.fuente : c.fuente === "CYL" ? "BOCYL" : "BOE";
 
 /** Estudios mínimos en pocas palabras: por el grupo o, sin él, por el título que piden. `null` si no se sabe. */
 export function estudiosMinimos(c: Convocatoria): string | null {
@@ -138,6 +139,8 @@ export function datoQueFalta(c: Convocatoria): { falta: "grupo" | "grupo_de_algu
   // Aquí no se lee el anuncio, sino un listado que no trae la titulación: no es que el anuncio no la diga.
   if (c.fuente === "CYL")
     return hayTitulacion ? null : { falta: c.laboral ? "titulacion" : "grupo", texto: "El listado de la Junta de Castilla y León no dice qué titulación piden." };
+  if (c.fuente === "CIDO")
+    return hayTitulacion ? null : { falta: c.laboral ? "titulacion" : "grupo", texto: "El CIDO no dice qué titulación piden: hay que mirarlo en las bases." };
   if (c.laboral)
     return hayTitulacion ? null : { falta: "titulacion", texto: `El anuncio del ${diarioDe(c)} no dice qué titulación piden: son plazas de personal laboral, y eso lo fijan las bases.` };
   if (c.grupos?.length)

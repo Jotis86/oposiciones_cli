@@ -71,6 +71,14 @@ ATRIBUCION = [
         "condiciones": "https://datosabiertos.jcyl.es/web/es/catalogo-datos/terminos.html",
     },
     {
+        # CC BY 4.0, según la ficha del conjunto de datos.
+        "nombre": "Procesos selectivos de Cataluña (CIDO)",
+        "titular": "Diputació de Barcelona",
+        "cita": "Basado en datos abiertos del CIDO, de la Diputación de Barcelona (CC BY 4.0)",
+        "url": "https://cido.diba.cat/oposicions",
+        "condiciones": "https://dadesobertes.diba.cat/datasets/cido-processos-selectius",
+    },
+    {
         "nombre": "Punto de Acceso General (PAG)",
         "titular": "Ministerio para la Transformación Digital y de la Función Pública",
         "cita": "Origen de los datos: Punto de Acceso General, Ministerio para la Transformación "
@@ -156,6 +164,8 @@ def ficha(record: dict[str, Any]) -> dict[str, Any]:
             if raw.get("titulacion_origen"):
                 # No la dice la convocatoria, sino una norma, y con ella el nivel.
                 data["titulacion_origen"], nivel = raw["titulacion_origen"], raw.get("nivel_exigido")
+            elif "nivel_exigido" in raw:  # lo da la fuente, que no está en castellano
+                nivel = raw["nivel_exigido"]
             else:
                 nivel = nivel_exigido(record.get("titulacion"))
         if nivel:
@@ -165,6 +175,8 @@ def ficha(record: dict[str, Any]) -> dict[str, Any]:
             data["titulacion_generica"] = True
         if exige_doctorado(record.get("titulacion")):
             data["exige_doctorado"] = True
+    if raw.get("palabras"):  # en castellano, solo para buscar
+        data["palabras"] = raw["palabras"]
     # Sin fecha de cierre: la frase del anuncio que da el plazo ("…desde la publicación en el
     # «Diari Oficial de la Generalitat de Catalunya»").
     data["plazo_segun_anuncio"] = None if record.get("plazos") else raw.get("plazo_texto")

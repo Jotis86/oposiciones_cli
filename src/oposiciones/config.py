@@ -38,6 +38,12 @@ CYL_LISTADO = (
     "https://datosabiertos.jcyl.es/web/jcyl/risp/es/sector-publico/convocatoriaspublicas/"
     "1284165772128.csv"
 )
+# Una sola petición: abiertas, no temporales, por oposición o concurso-oposición y sin bolsas.
+CIDO_OPOSICIONS = (
+    "https://api.diba.cat/dadesobertes/cido/v1/oposicions?filter%5BidEstat%5D=3"
+    "&filter%5BidTipusPersonal%5D=2,5,10&filter%5BidSistemaSeleccio%5D=4,6"
+    "&filter%5BborsaTreball%5D=false&page%5Blimit%5D=2000&include=documents"
+)
 DOGA_SECCION = DOGA_BASE + "/dog/Publicados/{fecha:%Y}/{fecha:%Y%m%d}/Secciones{n}_es.html"
 
 MCP_INSTALL = "uv tool install 'oposiciones-cli[mcp]'"

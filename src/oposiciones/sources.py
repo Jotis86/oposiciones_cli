@@ -58,6 +58,14 @@ SOURCES: dict[str, Source] = {
         "csv",
         "Oposiciones de la Junta de Castilla y León; solo con `exportar --con-cyl`",
     ),
+    "cido": Source(
+        "cido",
+        "CIDO - Procesos selectivos de Cataluña (Diputación de Barcelona)",
+        config.CIDO_OPOSICIONS,
+        config.TTL_BOE_SUMARIO,
+        "json",
+        "Oposiciones de la Generalitat y los ayuntamientos catalanes; solo con `exportar --con-cido`",
+    ),
     "pdf": Source(
         "pdf",
         "PDF de la convocatoria",

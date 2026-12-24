@@ -50,7 +50,7 @@ export const contiene = (texto: string, palabra: string) =>
 
 const conBordes = (partes: (string | null | undefined)[]) => ` ${partes.filter(Boolean).map((p) => clave(p!)).join(" ")} `;
 
-export const textoDe = (c: Convocatoria) => conBordes([c.titulo, c.cuerpo, c.organismo, c.descripcion, c.titulacion, c.referencia, ...(c.servicios ?? [])]);
+export const textoDe = (c: Convocatoria) => conBordes([c.titulo, c.cuerpo, c.organismo, c.descripcion, c.titulacion, c.palabras, c.referencia, ...(c.servicios ?? [])]);
 
 export interface Consulta {
   coincide: (c: Convocatoria) => boolean;
@@ -118,7 +118,7 @@ export function consultaCarrera(carrera: string | undefined): ((c: Convocatoria)
   const dicha = pedidas.join(" ");
   const alternativas = [pedidas, ...CARRERAS.filter(([nombre]) => ` ${dicha} `.includes(` ${nombre} `)).flatMap(([, puestos]) => puestos.map(palabras))];
   return (c) => {
-    const t = conBordes([c.titulo, c.cuerpo, c.titulacion]);
+    const t = conBordes([c.titulo, c.cuerpo, c.titulacion, c.palabras]);
     return alternativas.some((a) => a.every((p) => contiene(t, p)));
   };
 }
