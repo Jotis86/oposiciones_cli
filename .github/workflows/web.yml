@@ -135,6 +135,7 @@ jobs:
           npx --yes vercel@68.5.0 pull --yes --environment=production --token="${{ secrets.VERCEL_TOKEN }}"
           npx --yes vercel@68.5.0 build --prod --token="${{ secrets.VERCEL_TOKEN }}"
 
+      # En un solo paquete: el plan gratuito de Vercel solo deja subir 5.000 archivos al día y cada publicación lleva más de mil.
       - name: Publicar
         working-directory: web
-        run: npx --yes vercel@68.5.0 deploy --prebuilt --prod --token="${{ secrets.VERCEL_TOKEN }}"
+        run: npx --yes vercel@68.5.0 deploy --prebuilt --prod --archive=tgz --token="${{ secrets.VERCEL_TOKEN }}"
