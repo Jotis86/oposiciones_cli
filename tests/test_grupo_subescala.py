@@ -172,7 +172,7 @@ def test_universidad_estatal_es_nacional():
     assert granada["ambito"] == "AUTONÓMICO"
     assert granada["comunidad"] == "ANDALUCÍA" and granada["provincia"] == ""
     item["titulo"] = item["titulo"].replace("de Granada", "Rey Juan Carlos")
-    assert bc.registro(item, {"texto": ""}, date(2026, 12, 1))["comunidad"] == ""
+    assert bc.registro(item, {"texto": ""}, date(2026, 12, 1))["comunidad"] == "MADRID, COMUNIDAD DE"
 
 
 def test_registro_con_grupo_deducido():

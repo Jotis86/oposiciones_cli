@@ -93,6 +93,24 @@ def comunidad_de_departamento(departamento: str | None) -> str | None:
     return _COMUNIDADES.get(clave)
 
 
+# Universidades públicas cuyo nombre no es el de una provincia ni el de su comunidad.
+_UNIVERSIDADES = {
+    "la laguna": CAN, "jaume i": VAL, "miguel hernandez": VAL, "rey juan carlos": MAD,
+    "alcala": MAD, "pablo de olavide": AND, "pompeu fabra": CAT, "rovira i virgili": CAT,
+    "politecnica de catalunya": CAT, "vigo": GAL, "santiago de compostela": GAL,
+    "castilla la mancha": CLM, "extremadura": EXT, "publica de navarra": NAV,
+    "del pais vasco": PV, "illes balears": BAL,
+}
+
+
+def comunidad_de_universidad(organismo: str | None) -> str | None:
+    """"Universidad de La Laguna" -> CANARIAS. ``None`` si no es una de las conocidas."""
+    clave = norm(organismo)
+    if not clave.startswith("universi"):
+        return None
+    return next((c for nombre, c in _UNIVERSIDADES.items() if f" {nombre}" in clave), None)
+
+
 # Otras formas de pedir una comunidad o una provincia. No están en ``_VARIANTES`` porque ahí se
 # reconoce la provincia de un anuncio, y estas no lo son ("Castellón de la Plana" sí es capital).
 _OTRAS_COMUNIDADES = {

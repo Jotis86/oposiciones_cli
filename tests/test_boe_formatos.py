@@ -438,3 +438,21 @@ def test_provincia_del_boletin_y_del_nombre_con_articulo():
     assert _registro(dos, titulo=titulo)["provincia"] == ""
     ulpgc = "Universidad de Las Palmas de Gran Canaria"
     assert bc._provincia_de_organismo(ulpgc) == "LAS PALMAS"
+
+
+def test_turno_libre_y_promocion_interna_en_la_misma_frase():
+    texto = ("Bases para la cobertura por el sistema de concurso-oposición, turno libre, de seis (6) "
+             "plazas y por promoción interna, de cuatro (4) plazas, vacantes en la Escala de Gestión.")
+    total = bc._total_plazas(texto)
+    assert total == 10
+    assert bc.plazas_por_turno(texto, [], "", total) == {"libres": 6, "internas": 4}
+
+
+def test_comunidad_de_una_universidad_que_no_la_nombra():
+    from oposiciones import geografia
+
+    assert geografia.comunidad_de_universidad("Universidad de La Laguna") == "CANARIAS"
+    assert geografia.comunidad_de_universidad("Universitat Jaume I") == "COMUNITAT VALENCIANA"
+    assert geografia.comunidad_de_universidad("Universidad de Castilla-La Mancha") == "CASTILLA-LA MANCHA"
+    assert geografia.comunidad_de_universidad("Universidad Internacional Menéndez Pelayo") is None
+    assert geografia.comunidad_de_universidad("Ayuntamiento de Vigo") is None
