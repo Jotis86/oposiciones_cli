@@ -6,18 +6,19 @@
 // participación de la Agencia y mencionar la fecha de la última actualización.
 import Base from "../layouts/Base.astro";
 import Migas from "../components/Migas.astro";
-import { conDoga, conPag, datos } from "../lib/datos";
+import { conCyl, conDoga, conPag, datos } from "../lib/datos";
 import { fecha, url } from "../lib/formato";
 import { REPO } from "../lib/portada";
 
 const { meta } = datos();
 const boe = meta.atribucion.find((a) => a.nombre.includes("BOE"))!;
 const dog = meta.atribucion.find((a) => a.nombre.includes("DOG"));
+const cyl = meta.atribucion.find((a) => a.nombre.includes("(BOCYL)"));
 const pag = meta.atribucion.find((a) => a.nombre.includes("PAG"));
 const organismos = conPag()
   ? "la Agencia Estatal Boletín Oficial del Estado ni con el Ministerio para la Transformación Digital y de la Función Pública"
-  : dog ? "la Agencia Estatal Boletín Oficial del Estado ni con la Xunta de Galicia" : "la Agencia Estatal Boletín Oficial del Estado";
-const n = conPag() || conDoga() ? "n" : "";
+  : ["la Agencia Estatal Boletín Oficial del Estado", dog && "la Xunta de Galicia", cyl && "la Junta de Castilla y León"].filter(Boolean).join(" ni con ");
+const n = conPag() || conDoga() || conCyl() ? "n" : "";
 ---
 
 <Base title="Aviso legal y privacidad" seccion="fuentes" description="Aviso legal, condiciones de uso de los datos y política de privacidad.">
@@ -55,6 +56,18 @@ const n = conPag() || conDoga() ? "n" : "";
             reutilizan conforme a las{" "}
             <a href={dog.condiciones} rel="noopener" target="_blank" style="text-decoration:underline">condiciones del portal de la Xunta de Galicia</a>, que
             incluye el Diario Oficial de Galicia.
+          </p>
+        )
+      }
+      {
+        cyl && (
+          <p>
+            <a href={cyl.url} rel="noopener" target="_blank" style="text-decoration:underline">{cyl.cita}</a>. Se
+            reutilizan con la licencia{" "}
+            <a href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener" target="_blank" style="text-decoration:underline">Creative Commons Atribución 4.0</a> y
+            según los{" "}
+            <a href={cyl.condiciones} rel="noopener" target="_blank" style="text-decoration:underline">términos de uso de su portal de datos abiertos</a>. Aquí
+            se han reorganizado y resumido.
           </p>
         )
       }
@@ -112,7 +125,7 @@ const n = conPag() || conDoga() ? "n" : "";
       </p>
       <p>
         Este sitio no recoge necesariamente todas las convocatorias existentes, en particular las
-        publicadas únicamente en {dog ? "otros " : ""}boletines autonómicos o provinciales.
+        publicadas únicamente en {dog || cyl ? "otros " : ""}boletines autonómicos o provinciales.
       </p>
     </section>
 

@@ -117,12 +117,27 @@ export function titulacionUnica(c: Convocatoria): string | null {
 }
 
 /** Diario en el que salió el anuncio, para nombrarlo («el anuncio del DOG»). */
-export const diarioDe = (c: Convocatoria): "BOE" | "DOG" => (c.fuente === "DOG" ? "DOG" : "BOE");
+export const diarioDe = (c: Convocatoria): "BOE" | "DOG" | "BOCYL" => (c.fuente === "DOG" ? "DOG" : c.fuente === "CYL" ? "BOCYL" : "BOE");
+
+/** Estudios mínimos en pocas palabras: por el grupo o, sin él, por el título que piden. `null` si no se sabe. */
+export function estudiosMinimos(c: Convocatoria): string | null {
+  if (c.grupo_codigo) return GRUPOS[c.grupo_codigo]?.estudios ?? null;
+  if (c.nivel_exigido) return GRUPOS[c.nivel_exigido]?.estudios ?? null;
+  // El convenio va sin nivel solo cuando pide un título concreto de grado medio (tests/test_cyl.py lo comprueba).
+  return c.titulacion_origen === "convenio" ? "Técnico (FP)" : null;
+}
+
+/** De dónde sale la titulación cuando no la dice la convocatoria. */
+export const avisoTitulacion = (c: Convocatoria): string | undefined =>
+  c.titulacion_origen === "convenio" ? "Es lo que pide el convenio del personal laboral de la Junta para esta categoría. Las bases pueden concretar algo más: compruébalo en la convocatoria oficial." : undefined;
 
 /** Qué dato de titulación no da el anuncio, dicho claro. `null` si no falta nada. */
 export function datoQueFalta(c: Convocatoria): { falta: "grupo" | "grupo_de_algunas_plazas" | "titulacion"; texto: string } | null {
   const hayTitulacion = !!(c.titulacion ?? c.analisis?.titulacion?.valor);
   if (c.grupo_codigo) return null;
+  // Aquí no se lee el anuncio, sino un listado que no trae la titulación: no es que el anuncio no la diga.
+  if (c.fuente === "CYL")
+    return hayTitulacion ? null : { falta: c.laboral ? "titulacion" : "grupo", texto: "El listado de la Junta de Castilla y León no dice qué titulación piden." };
   if (c.laboral)
     return hayTitulacion ? null : { falta: "titulacion", texto: `El anuncio del ${diarioDe(c)} no dice qué titulación piden: son plazas de personal laboral, y eso lo fijan las bases.` };
   if (c.grupos?.length)

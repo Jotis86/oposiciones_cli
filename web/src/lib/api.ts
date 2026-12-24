@@ -3,7 +3,7 @@
 // se cuenta en `sin_dato`. No salen frases de los anuncios ni nada que caduque («abierto», «quedan
 // 3 días»): solo fechas. Cambiar o quitar un campo rompe a quien la use: iría en /api/v2.
 import type { CitaBoletin, Convocatoria, Meta } from "./datos";
-import { GRUPOS, comunidad, datoQueFalta, diarioDe, frase, margen, normalizar, provincia } from "./formato";
+import { avisoTitulacion, estudiosMinimos, GRUPOS, comunidad, datoQueFalta, diarioDe, frase, margen, normalizar, provincia } from "./formato";
 import { atribucionDe, avisoDatos, sinFecha, sinGrupo, tieneTurno, vigentes, type Contexto, type Datos } from "./mcp/consultas";
 import { hoyEnEspana, plazoDe } from "./plazo";
 
@@ -51,7 +51,7 @@ function avisos(c: Convocatoria, falta: string | undefined): string[] {
     falta,
     c.cierre ? undefined : "No consta la fecha de cierre: puede haber terminado ya.",
     c.observaciones || c.plazo_reabierto
-      ? `El ${c.fuente} la corrigió o reabrió su plazo después de publicarla, y puede afectar solo a algunas plazas: hay que leer las correcciones.`
+      ? `El ${diarioDe(c)} la corrigió o reabrió su plazo después de publicarla, y puede afectar solo a algunas plazas: hay que leer las correcciones.`
       : undefined,
   ].filter((a): a is string => !!a);
 }
@@ -60,7 +60,7 @@ function basica(c: Convocatoria, ctx: Contexto) {
   const ruta = (r: string) => new URL(`${ctx.base.replace(/\/?$/, "/")}${r}`, ctx.origen).href;
   return {
     referencia: c.referencia,
-    /** Diario oficial del anuncio: BOE o DOG (Diario Oficial de Galicia). */
+    /** Diario oficial del anuncio: BOE, DOG (Galicia) o BOCYL (Castilla y León). */
     diario: diarioDe(c),
     titulo: frase(c.titulo) || c.referencia,
     organismo: c.organismo,
@@ -94,7 +94,9 @@ export function detalle(meta: Meta, c: Convocatoria, ctx: Contexto) {
     convocatoria: {
       ...basica(c, ctx),
       avisos: avisos(c, avisoDatos(c)),
-      titulacion_minima: c.grupo_codigo ? (GRUPOS[c.grupo_codigo]?.estudios ?? null) : null,
+      titulacion_minima: estudiosMinimos(c),
+      /** Personal laboral de Castilla y León: lo que pide su convenio para esa categoría. */
+      segun_convenio: c.titulacion_origen === "convenio" ? { titulacion: c.titulacion, otros_requisitos: c.requisitos, aviso: avisoTitulacion(c) } : null,
       plazas_por_turno: {
         libre: d.libres ?? null,
         promocion_interna: d.internas ?? null,
@@ -113,7 +115,7 @@ export function detalle(meta: Meta, c: Convocatoria, ctx: Contexto) {
 
 /** Las que tienen detalle: todas menos las cerradas al generar los datos. */
 export const publicables = (convocatorias: Convocatoria[]) =>
-  convocatorias.filter((c) => c.estado !== "cerrado" && /^(?:BOE-[A-Z]-\d{4}-\d+|DOG-[\w-]+)$/.test(c.referencia));
+  convocatorias.filter((c) => c.estado !== "cerrado" && /^(?:BOE-[A-Z]-\d{4}-\d+|DOG-[\w-]+|CYL-\d+)$/.test(c.referencia));
 
 // ------------------------------------------------------------------- filtros
 

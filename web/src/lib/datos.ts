@@ -54,9 +54,11 @@ export interface Convocatoria {
   plazas_internas: number | null;
   plazas_discapacidad: number | null;
   plazas_detalle: Record<string, number | null>;
-  fuente: "PAG" | "BOE" | "DOG";
+  fuente: "PAG" | "BOE" | "DOG" | "CYL";
   descripcion: string | null;
   titulacion: string | null;
+  /** «convenio»: no la dice la convocatoria, sino el convenio del personal laboral. */
+  titulacion_origen?: "convenio";
   /** A1 o A2 en la que vale cualquier título universitario de ese nivel. */
   titulacion_generica?: boolean;
   exige_doctorado?: boolean;
@@ -199,6 +201,11 @@ export function conPag(): boolean {
 /** ¿Los datos publicados incluyen el Diario Oficial de Galicia? (exportar con --con-doga) */
 export function conDoga(): boolean {
   return (datos().meta.seleccion.fuentes ?? []).includes("DOG");
+}
+
+/** ¿Y los datos abiertos de la Junta de Castilla y León? (exportar con --con-cyl) */
+export function conCyl(): boolean {
+  return (datos().meta.seleccion.fuentes ?? []).includes("CYL");
 }
 
 /** Nombre de las fuentes publicadas, para «publicadas en …» y «a partir de los anuncios de …». */

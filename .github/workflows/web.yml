@@ -1,7 +1,7 @@
 name: web
 
 # Cada mañana: datos del día (PAG + BOE, con la caché del BOE entre ejecuciones), exportación
-# de BOE y Diario Oficial de Galicia (nunca del PAG), tests y despliegue en Vercel ya construido (Vercel no ejecuta Python ni descarga el
+# de BOE, Diario Oficial de Galicia y datos abiertos de Castilla y León (nunca del PAG), tests y despliegue en Vercel ya construido (Vercel no ejecuta Python ni descarga el
 # BOE). Si algo falla, no se publica y la web sigue con la versión anterior.
 #
 # Secretos del repositorio: VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID.
@@ -83,8 +83,8 @@ jobs:
       - name: Actualizar datos
         run: uv run --no-sync oposiciones actualizar
 
-      - name: Exportar para la web (BOE y DOG)
-        run: uv run --no-sync oposiciones exportar --out web/data --requisitos --solo-boe --con-doga --seguibles 540
+      - name: Exportar para la web (BOE, DOG y Castilla y León)
+        run: uv run --no-sync oposiciones exportar --out web/data --requisitos --solo-boe --con-doga --con-cyl --seguibles 540
 
       # No publicar datos viejos ni una exportación sospechosamente pequeña.
       - name: Comprobar los datos antes de publicar
@@ -108,13 +108,15 @@ jobs:
               errores.append(f"los datos son del {actualizado}, no de hoy")
           if total < 100:
               errores.append(f"solo {total} convocatorias: el BOE o el PAG han podido fallar")
-          if meta["seleccion"].get("fuentes") != ["BOE", "DOG"]:
-              errores.append("la exportación incluye fuentes distintas del BOE y el DOG")
-          # Sin ninguna del DOG se publica igual (el BOE no debe esperar), pero queda avisado.
-          gallegas = sum(c["fuente"] == "DOG" for c in json.load(open("web/data/convocatorias.json"))["convocatorias"])
-          print(f"del DOG={gallegas}")
-          if not gallegas:
-              print("::warning::Ninguna convocatoria del Diario Oficial de Galicia: puede haber fallado")
+          if meta["seleccion"].get("fuentes") != ["BOE", "DOG", "CYL"]:
+              errores.append("la exportación incluye fuentes que no son las tres publicadas")
+          # Sin ninguna del DOG o de Castilla y León se publica igual (el BOE no debe esperar), pero queda avisado.
+          fichas = json.load(open("web/data/convocatorias.json"))["convocatorias"]
+          for clave, nombre in (("DOG", "del Diario Oficial de Galicia"), ("CYL", "de Castilla y León")):
+              cuantas = sum(c["fuente"] == clave for c in fichas)
+              print(f"{clave}={cuantas}")
+              if not cuantas:
+                  print(f"::warning::Ninguna convocatoria {nombre}: puede haber fallado")
           if errores:
               sys.exit("No se publica: " + "; ".join(errores))
           EOF

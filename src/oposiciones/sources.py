@@ -50,6 +50,14 @@ SOURCES: dict[str, Source] = {
         "html",
         "Oposiciones de la Xunta y del Servicio Gallego de Salud; solo con `exportar --con-doga`",
     ),
+    "cyl": Source(
+        "cyl",
+        "Castilla y León - Convocatorias de empleo público (datos abiertos)",
+        config.CYL_LISTADO,
+        config.TTL_BOE_SUMARIO,
+        "csv",
+        "Oposiciones de la Junta de Castilla y León; solo con `exportar --con-cyl`",
+    ),
     "pdf": Source(
         "pdf",
         "PDF de la convocatoria",

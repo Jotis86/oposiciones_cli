@@ -2,7 +2,7 @@
 // los datos y «hoy», devuelven objetos listos para serializar. Sin red ni estado.
 import { estadoEn, plazoDe } from "../plazo";
 import type { CitaBoletin, Convocatoria, Meta } from "../datos";
-import { GRUPOS, ORIGEN_GRUPO, ambito, comunidad, datoQueFalta, diarioDe, diasEntre, frase, lugar, margen, provincia, titulacionUnica } from "../formato";
+import { GRUPOS, ORIGEN_GRUPO, ambito, avisoTitulacion, comunidad, datoQueFalta, diarioDe, diasEntre, frase, lugar, margen, provincia, titulacionUnica } from "../formato";
 import { consultaLugar, consultaTexto, type ConsultaLugar } from "./busqueda";
 
 export interface Datos {
@@ -426,7 +426,8 @@ export function verConvocatoria(datos: Datos, referencia: string, ctx: Contexto)
         : undefined,
       aviso_titulacion: (c.grupos?.length ?? 0) > 1
         ? `Convoca plazas de varios grupos (${c.grupos!.join(", ")}): la titulación depende de la plaza. Para la de una en concreto, usa leer_convocatoria.`
-        : undefined,
+        : avisoTitulacion(c),
+      otros_requisitos: c.titulacion_origen ? (c.requisitos ?? undefined) : undefined,
       tasa_examen_euros: a?.tasa?.por_grupo
         ? { valor: null, por_grupo: a.tasa.por_grupo, nota: "Depende del grupo de la plaza: da la del grupo que interese al usuario." }
         : conValor(a?.tasa),

@@ -167,15 +167,32 @@ Solo para `exportar --con-doga` (lo que publica la web); no entra en el índice 
 - El [aviso legal de la Xunta](https://www.xunta.gal/aviso-legal-do-portal-da-xunta) permite reutilizarlo citando la
   fuente y sin desnaturalizar el contenido.
 
+## Castilla y León: datos abiertos de empleo público
+
+Solo para `exportar --con-cyl` (lo que publica la web); no entra en el índice del CLI.
+
+- Un CSV diario con todas las convocatorias: plazas por turno, tasa y plazo con sus dos fechas (no son estimadas).
+- Entran las de ingreso libre y promoción interna. No entran bolsas, interinidades ni pruebas para quien ya tiene el puesto.
+- El reparto por turnos solo se da si suma el total. El grupo de los funcionarios sale del de la tasa (A, B, C y D son
+  A1, A2, C1 y C2: disposición transitoria tercera del Estatuto Básico, BOE-A-2015-11719). El personal laboral no tiene.
+- No dice la titulación ni el temario. Están en PDF que el `robots.txt` pide no recorrer, igual que los anuncios del
+  BOCYL: no se leen, y se enlaza a la ficha oficial.
+- La titulación del personal laboral sale de su convenio colectivo (Resolución de 19 de junio de 2023, anexos), categoría
+  por categoría, y solo si el grupo coincide. La ficha avisa de que las bases pueden concretar más.
+- Licencia CC BY 4.0, según el [conjunto de datos](https://datosabiertos.jcyl.es/web/jcyl/set/es/sector-publico/convocatoriaspublicas/1284165772128)
+  y los [términos de uso](https://datosabiertos.jcyl.es/web/es/catalogo-datos/terminos.html): hay que citar la fuente.
+
 ## Atribución y reutilización
 
 - Punto de Acceso General, Administración General del Estado.
 - Boletín Oficial del Estado, Agencia Estatal Boletín Oficial del Estado.
 - Diario Oficial de Galicia, Xunta de Galicia (solo en la web).
+- Junta de Castilla y León, datos abiertos (solo en la web).
 
 El programa de terminal no redistribuye los datos: consulta las fuentes en cada ejecución y enlaza a la
 convocatoria oficial. La web sí publica fichas hechas con datos del BOE, cuya licencia lo permite citando la
-fuente («Basado en datos de la Agencia Estatal Boletín Oficial del Estado»), y del Diario Oficial de Galicia. Del PAG, que no concede
+fuente («Basado en datos de la Agencia Estatal Boletín Oficial del Estado»), del Diario Oficial de Galicia
+y de los datos abiertos de Castilla y León. Del PAG, que no concede
 licencia expresa, no publica ningún dato: solo lo usa para localizar anuncios del BOE y para dejar vacías
 las plazas o el grupo que no cuadran. Revisa las condiciones de reutilización de cada boletín antes de
 redistribuir. Proyecto no oficial.
