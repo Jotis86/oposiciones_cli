@@ -128,9 +128,11 @@ discapacidad) y `cierra_antes` (AAAA-MM-DD, sin incluir ese día).
 curl 'https://opositai.es/api/v1/convocatorias?comunidad=andalucia&grupo=C1'
 ```
 
+- El detalle responde también sin `.json` (lo hace `vercel.json`, así que en local no).
 - `sin_dato` cuenta, por filtro, las que podrían cumplir pero cuyo anuncio no da ese dato. No están en la lista.
   El personal laboral no tiene grupo, así que no cuenta como dato que falta.
-- Sin `cierre` no consta la fecha y puede haber terminado. Con `cierre_estimado`, usa `presentar_antes_de` (un día de margen).
+- Sin `cierre` no consta la fecha y puede haber terminado. Con `cierre_estimado`, usa `presentar_antes_de` (un día de margen); si
+  ya ha pasado, el plazo puede haber terminado y hay que confirmarlo en las bases.
 - No hay «abierto» ni «días restantes» porque caducan: calcúlalos con `inicio` y `cierre`.
 - Quien publique estos datos tiene que citar la fuente (`fuente.cita`, con enlace) y mostrar los `avisos`.
 - Los campos no se quitan ni cambian de sentido en `v1`; se pueden añadir.
@@ -154,6 +156,9 @@ npx vercel firewall rules add "Limite por IP" \
 npx vercel firewall diff      # revisar
 npx vercel firewall publish   # activar
 ```
+
+La explicación para quien la usa está en `/desarrolladores/`; si cambia el límite por IP, cambia también
+`LIMITE_POR_MINUTO` en `src/lib/desarrolladores.ts`.
 
 Código: `src/lib/api.ts` (filtros, respuestas y cabeceras), `src/pages/api/v1/convocatorias/` (rutas) y `tests/api.test.ts`.
 

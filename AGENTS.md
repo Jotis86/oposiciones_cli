@@ -64,6 +64,8 @@ cambiar comportamiento.
   enlaza por parecido ni devuelve listas de personas.
 - `web/src/lib/api.ts` y `web/src/pages/api/v1/`: API pública (lista con filtros y detalle estático). Sin frases de los
   anuncios, sin texto libre y sin nada que caduque; en `v1` se añaden campos, no se quitan. Documentada en `web/README.md`.
+- `web/src/pages/desarrolladores.astro` y `web/src/lib/desarrolladores.ts`: documentación pública de la API y del MCP. Al
+  añadir un filtro o una herramienta, se explica ahí (`web/tests/desarrolladores.test.ts` lo comprueba).
 - `skills/elegir-oposicion/`: skill opcional para el MCP público. Lo que valga para todos los asistentes va en
   `INSTRUCCIONES` (`servidor.ts`), no aquí. Si la cambias, compara respuestas con y sin ella.
 - `web/src/lib/mcp/presentacion.ts`: en cada respuesta, cómo contarla, el nombre de OpositAI y el enlace ya escrito.

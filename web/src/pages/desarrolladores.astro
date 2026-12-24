@@ -1,0 +1,152 @@
+---
+// Documentación técnica de la API y del MCP, con las piezas de la portada, el buscador y las fichas.
+// Para opositores está /como-funciona/: lo que ya cuenta esa página no se repite aquí.
+import Base from "../layouts/Base.astro";
+import Migas from "../components/Migas.astro";
+import "../styles/portada.css";
+import { FILTROS } from "../lib/api";
+import { datos } from "../lib/datos";
+import { FILTROS_DOC, HERRAMIENTAS_DOC, LIMITE_POR_MINUTO, ejemplo } from "../lib/desarrolladores";
+import { url } from "../lib/formato";
+
+const { meta, convocatorias } = datos();
+const origen = (Astro.site ?? new URL("https://opositai.es")).origin;
+const api = `${origen}${url("api/v1/convocatorias")}`;
+const mcp = `${origen}${url("mcp")}`;
+const muestra = ejemplo({ meta, convocatorias }, { hoy: meta.estados_a_fecha, origen, base: import.meta.env.BASE_URL });
+const direcciones = [
+  { que: "Todas, o las que filtres", href: `${api}${muestra?.consulta ?? ""}` },
+  ...(muestra ? [{ que: "Una, con todos sus datos", href: `${api}/${muestra.referencia}.json` }] : []),
+];
+const filtros = [
+  ...FILTROS.map((f) => ({ ...FILTROS_DOC[f], consulta: `?${f}=${FILTROS_DOC[f].ejemplo}` })),
+  { por: "Varios a la vez", consulta: "?comunidad=andalucia&grupo=C1", nota: "Únelos con &" },
+];
+// Las listas cortas, en una línea: «["C1"]».
+const json = muestra && JSON.stringify(muestra.respuesta, null, 2).replace(/\[\s+("[^"]*"(?:,\s+"[^"]*")*)\s+\]/g, (_, dentro) => `[${dentro.replace(/\s+/g, " ")}]`);
+const herramientas = Object.entries(HERRAMIENTAS_DOC);
+const cita = meta.atribucion.find((a) => a.nombre.includes("BOE")) ?? meta.atribucion[0];
+---
+
+<Base title="API y MCP" description="Cómo usar los datos de OpositAI desde tu programa o tu asistente: API JSON y servidor MCP, gratis y sin claves.">
+  <div class="wrap portada">
+    <Migas pasos={[{ texto: "API y MCP" }]} />
+    <h1>Datos abiertos</h1>
+    <p class="resumen">Las oposiciones abiertas del BOE en tu programa, con la <b>API</b>, o en tu asistente, con el <b>MCP</b>. Gratis y sin claves.</p>
+
+    <div class="direcciones" id="api">
+      {direcciones.map((d) => (
+        <div>
+          <p>{d.que}</p>
+          <div class="url"><code><a href={d.href}>{d.href}</a></code><button type="button" data-copiar={d.href}>Copiar</button></div>
+        </div>
+      ))}
+    </div>
+
+    {json && (
+      <section>
+        <h2>Qué devuelve</h2>
+        <p class="intro">Una respuesta real a la primera dirección, recortada a una convocatoria y a sus campos principales.</p>
+        <div class="ventana"><pre set:text={json} /></div>
+      </section>
+    )}
+
+    <section>
+      <h2>Filtros</h2>
+      <p class="intro">Si un anuncio no da el dato por el que filtras, no sale en la lista, pero se cuenta en <code class="s">sin_dato</code>.</p>
+      <div class="facts">
+        {filtros.map((f) => (
+          <div class="fact">
+            <div class="fact-label">{f.por}</div>
+            <div class="fact-value"><a href={`${api}${f.consulta}`}>{f.consulta}</a></div>
+            <div class="fact-note">{f.nota}</div>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section id="mcp">
+      <h2>MCP</h2>
+      <p class="intro">Para que lo consulte un asistente. Sin autenticación.</p>
+      <div class="conecta">
+        <div class="url"><code>{mcp}</code><button type="button" data-copiar={mcp}>Copiar</button></div>
+        <p>En la portada están <a class="enlace" href={url("/#conectar")}>los pasos para cada asistente</a>.</p>
+        <details>
+          <summary>Sus {herramientas.length} herramientas</summary>
+          <dl class="clientes">
+            {herramientas.map(([nombre, que]) => <div><dt><code class="s">{nombre}</code></dt><dd>{que}</dd></div>)}
+          </dl>
+        </details>
+      </div>
+    </section>
+
+    <section>
+      <h2>Antes de usarlos</h2>
+      <ul class="bullets">
+        <li><b>Cita la fuente:</b> «{cita.cita}», con enlace a <a class="enlace" href={cita.url} rel="noopener" target="_blank">boe.es</a>. Lo piden sus <a class="enlace" href={cita.condiciones} rel="noopener" target="_blank">condiciones</a>.</li>
+        <li><b>Fechas estimadas:</b> con <code class="s">cierre_estimado</code>, usa <code class="s">presentar_antes_de</code>, que deja un día de margen. Si esa fecha ya ha pasado, el plazo puede haber terminado: hay que confirmarlo en las bases.</li>
+        <li><b>Datos vacíos:</b> es que no constan o no se aplican. Enseña también los <code class="s">avisos</code>, que dicen qué falta.</li>
+        <li><b>Límite:</b> {LIMITE_POR_MINUTO} peticiones por minuto y por IP, sumando API y MCP. Si te pasas, error 429.</li>
+        <li><b>Errores:</b> 400 si un filtro no vale y 404 si la convocatoria no está.</li>
+      </ul>
+      <p class="nota-caja"><span>Datos actualizados una vez al día</span> <a href={url("como-funciona/")}>Cómo funciona</a></p>
+    </section>
+  </div>
+
+  <script>
+    for (const boton of document.querySelectorAll<HTMLButtonElement>("[data-copiar]")) {
+      boton.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(boton.dataset.copiar!);
+          boton.textContent = "Copiada";
+          boton.classList.add("ok");
+        } catch {
+          boton.textContent = "No se pudo";
+        }
+        setTimeout(() => {
+          boton.textContent = "Copiar";
+          boton.classList.remove("ok");
+        }, 1800);
+      });
+    }
+  </script>
+</Base>
+
+<style>
+  /* El título, como el del buscador. */
+  h1 { font: 700 clamp(34px, 9vw, 56px)/1 var(--display); letter-spacing: -0.04em; }
+  .resumen { margin-top: 16px; }
+  .enlace { text-decoration: underline; text-underline-offset: 3px; }
+
+  /* Lámina naranja con las dos direcciones, como la caja del buscador. */
+  .direcciones { display: grid; gap: 16px; margin-top: 24px; padding: 20px; border: 1.5px solid var(--ink); border-radius: 18px; background: var(--lamina); box-shadow: 6px 6px 0 var(--ink); }
+  .direcciones p { margin: 0 0 8px; font-weight: 600; }
+  .direcciones .url { border: 1.5px solid #111; background: #fff; color: #111; }
+  .direcciones button { background: #111; color: #fff; }
+  .direcciones button.ok { background: #ffae82; color: #111; }
+  /* Ancho fijo: al pasar a «Copiada» no se mueve nada. */
+  .url button { flex: none; width: 92px; padding: 0; }
+  .url a:hover, .fact-value a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+
+  /* Se pulsa la casilla entera, no solo las letras. */
+  .fact { position: relative; }
+  .fact-value a::after { content: ""; position: absolute; inset: 0; }
+  @media (hover: hover) { .fact:hover .fact-value a { text-decoration-thickness: 2px; } }
+
+  .ventana { min-height: 0; }
+  pre { margin: 0; padding: 20px 24px; font: 14px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .clientes > div { grid-template-columns: 240px 1fr; }
+  .clientes dt { font-weight: 400; }
+  .bullets { margin-top: 16px; }
+
+  @media (max-width: 560px) {
+    .direcciones { padding: 16px; }
+    /* En el móvil la dirección se ve entera: lo que cambia está al final. */
+    .direcciones .url code { white-space: normal; overflow-wrap: anywhere; font-size: 14px; }
+    pre { padding: 16px; font-size: 12px; }
+    .facts { grid-template-columns: 1fr; }
+    .fact:nth-child(2n) { border-left: 0; }
+    .fact:nth-child(n + 2) { border-top: 1.5px solid var(--ink); }
+    .clientes > div { grid-template-columns: 1fr; gap: 4px; }
+  }
+</style>

@@ -257,7 +257,9 @@ h1, h2, h3 { font-family: var(--display); letter-spacing: -0.025em; line-height:
 /* Enlaces del pie: separados por «·» con aire; cada uno entero (no se parte), salvo la cita, que es larga. */
 .enlaces-pie { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 12px; }
 .enlaces-pie a { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-.enlaces-pie a.cita { white-space: normal; }
+/* La cita, en su línea; debajo, los enlaces. */
+.enlaces-pie a.cita { white-space: normal; flex-basis: 100%; justify-content: center; }
+.enlaces-pie .cita + .sep { display: none; }
 .enlaces-pie .sep { color: var(--muted); }
 @media (max-width: 600px) {
   .footer { margin-top: 72px; }
@@ -266,7 +268,6 @@ h1, h2, h3 { font-family: var(--display); letter-spacing: -0.025em; line-height:
   .enlaces-pie a { padding: 10px 4px; }
   .footer .pie { padding-top: 22px; gap: 2px; }
   .enlaces-pie .sep { display: none; }
-  .enlaces-pie a.cita { flex-basis: 100%; justify-content: center; }
 }
 
 .hidden { display: none !important; }
