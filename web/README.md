@@ -149,7 +149,7 @@ cd web
 npx vercel firewall rules add "Limite por IP" \
   --condition '{"type":"path","op":"pre","value":"/api/"}' \
   --or --condition '{"type":"path","op":"pre","value":"/mcp"}' \
-  --action rate_limit --rate-limit-window 60 --rate-limit-requests 300 \
+  --action rate_limit --rate-limit-window 60 --rate-limit-requests 200 \
   --rate-limit-keys ip --rate-limit-action rate_limit --yes
 npx vercel firewall diff      # revisar
 npx vercel firewall publish   # activar
