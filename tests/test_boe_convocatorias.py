@@ -43,6 +43,9 @@ from oposiciones.providers.pag import compact
         ("Resolución de 27 de noviembre de 2026, de la Universidad de Zaragoza, por la que se "
          "publica la convocatoria de proceso selectivo para ingreso, por el sistema general de "
          "acceso libre, en la Escala de Oficiales de Laboratorio y Talleres.", True),
+        ("Resolución de 16 de diciembre de 2026, de la Universidad de La Laguna, por la que se "
+         "publica convocatoria de proceso selectivo para ingreso, por el sistema general de "
+         "acceso libre y promoción interna, en la Escala de Gestión.", True),
         ("Resolución de 26 de noviembre de 2026, de la Consejería de Educación, por la que se "
          "publica la convocatoria del procedimiento selectivo de ingreso al Cuerpo de "
          "Maestros.", True),

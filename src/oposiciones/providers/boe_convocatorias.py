@@ -40,7 +40,7 @@ _NUEVA = re.compile(
     # Convocatorias publicadas en un boletín autonómico y anunciadas en el BOE: "se publica la
     # convocatoria del proceso selectivo / de concurso oposición / del proceso excepcional de
     # estabilización", "se publican los procedimientos selectivos de ingreso".
-    r"se publica\w* (?:la convocatoria de(?:l)? |los )(?:proceso|procedimiento|"
+    r"se publica\w* (?:(?:la )?convocatoria de(?:l)? |los )(?:proceso|procedimiento|"
     r"concurso[- ]oposici|oposici)",
     re.IGNORECASE,
 )
@@ -633,6 +633,14 @@ def _plazas_por_turno(texto: str) -> int | None:
     return sum(t for t in tramos if t is not None)
 
 
+# "turno libre, de seis (6) plazas y por promoción interna, de cuatro (4) plazas".
+_LIBRE_Y_LUEGO_INTERNA = re.compile(
+    r"\bturno (?:de acceso )?libre, (?:de )?[a-záéíóúñ]+ \((\d{1,4})\) plazas?,? y (?:por|en) (?:el turno de )?"
+    r"promoci[oó]n interna, (?:de )?[a-záéíóúñ]+ \((\d{1,4})\) plazas?\b",
+    re.IGNORECASE,
+)
+
+
 # Turno de cada plaza: "…, en turno libre", "turno de movilidad", "turno reservado a personas
 # con discapacidad". El orden importa: "promoción interna" puede ir con "turno libre" cerca.
 _TURNO = re.compile(
@@ -942,7 +950,7 @@ def plazas_por_turno(
     for turnos in (
         _turnos_de_tablas(tablas), _fila_turno_libre(tablas), _turnos_de_parrafos(texto),
         _turnos_de_frase(texto), _turnos_de_bases(texto), _turnos_de_lista(texto),
-        _turnos_de_reserva(texto),
+        _turnos_de_reserva(texto), _turnos_libre_e_interna(texto),
     ):
         if turnos and sum(turnos.values()) == total:
             return {t: n for t, n in _sin_militares(turnos, texto).items() if n}
@@ -973,7 +981,15 @@ def plazas_de_tablas(tablas: list[dict[str, Any]]) -> int | None:
     )
 
 
+def _turnos_libre_e_interna(texto: str) -> dict[str, int] | None:
+    match = _LIBRE_Y_LUEGO_INTERNA.search(texto)
+    return {"libres": int(match.group(1)), "internas": int(match.group(2))} if match else None
+
+
 def _total_plazas(texto: str) -> int | None:
+    dos_turnos = _turnos_libre_e_interna(texto)
+    if dos_turnos:
+        return sum(dos_turnos.values())
     mixta = _LIBRE_E_INTERNA.search(texto)
     if mixta and mixta.group(2):
         return (_entero(mixta.group(1)) or 0) + (_entero(mixta.group(2)) or 0)
@@ -1166,10 +1182,11 @@ def registro(item: dict[str, Any], documento: dict[str, Any], publicado: date) -
     if not comunidad and ambito == "LOCAL":
         comunidad = _comunidad_del_titulo(titulo_boe)
     if not comunidad and ambito == "AUTONÓMICO":
-        # Universidades: "Universidad de Granada" -> Andalucía. Sin provincia en el nombre
-        # ("Universidad Rey Juan Carlos"), se queda vacía.
+        # Universidades: "Universidad de Granada" -> Andalucía; "Universidad Jaume I", de una lista.
         sede = _provincia_de_organismo(organismo)
-        comunidad = geografia.comunidad_de(sede) if sede else None
+        comunidad = (
+            geografia.comunidad_de(sede) if sede else geografia.comunidad_de_universidad(organismo)
+        )
 
     plazas = (
         plazas_de_tablas(documento.get("tablas") or [])
