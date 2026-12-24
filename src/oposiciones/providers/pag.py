@@ -21,6 +21,7 @@ from ..http import Fetched, Fetcher
 from ..normalize import (
     clean_text,
     days_between,
+    fuente_de,
     group_code,
     iso_date,
     norm,
@@ -263,7 +264,7 @@ def compact(record: dict[str, Any]) -> dict[str, Any]:
     )
     data["enlaces"] = record.get("enlaces")
     # Las convocatorias que el PAG aún no tiene vienen del BOE, con el cierre estimado.
-    data["fuente"] = "BOE" if str(record.get("referencia") or "").startswith("BOE-") else "PAG"
+    data["fuente"] = fuente_de(record.get("referencia"))
     raw = record.get("raw") or {}
     data["grupo_origen"] = raw.get("grupo_origen") or (
         (data["fuente"] if record.get("grupo_codigo") else None)

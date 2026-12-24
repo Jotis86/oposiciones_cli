@@ -3,8 +3,8 @@
 // se cuenta en `sin_dato`. No salen frases de los anuncios ni nada que caduque («abierto», «quedan
 // 3 días»): solo fechas. Cambiar o quitar un campo rompe a quien la use: iría en /api/v2.
 import type { CitaBoletin, Convocatoria, Meta } from "./datos";
-import { GRUPOS, comunidad, datoQueFalta, frase, margen, normalizar, provincia } from "./formato";
-import { avisoDatos, sinFecha, sinGrupo, tieneTurno, vigentes, type Contexto, type Datos } from "./mcp/consultas";
+import { GRUPOS, comunidad, datoQueFalta, diarioDe, frase, margen, normalizar, provincia } from "./formato";
+import { atribucionDe, avisoDatos, sinFecha, sinGrupo, tieneTurno, vigentes, type Contexto, type Datos } from "./mcp/consultas";
 import { hoyEnEspana, plazoDe } from "./plazo";
 
 const GRUPOS_API = ["A1", "A2", "B", "C1", "C2", "SIN"] as const;
@@ -29,8 +29,8 @@ export class ErrorConsulta extends Error {
 
 // ---------------------------------------------------------------- respuestas
 
-function cabecera(meta: Meta) {
-  const boe = meta.atribucion.find((a) => a.nombre.includes("BOE"));
+function cabecera(meta: Meta, c?: Convocatoria) {
+  const boe = atribucionDe(meta, c);
   return {
     datos_a_fecha: meta.estados_a_fecha,
     fuente: {
@@ -38,6 +38,8 @@ function cabecera(meta: Meta) {
       url: boe?.url ?? "https://www.boe.es",
       condiciones: boe?.condiciones ?? "https://www.boe.es/informacion/aviso_legal/index.php",
     },
+    /** Todas las fuentes de los datos: hay que citar las de las convocatorias que se usen. */
+    fuentes: (c ? [boe] : meta.atribucion).map((a) => ({ diario: /\((\w+)\)$/.exec(a.nombre)?.[1] ?? null, cita: a.cita, url: a.url, condiciones: a.condiciones })),
     aviso:
       "Proyecto no oficial. Prevalecen la convocatoria y sus bases. Los cierres con «cierre_estimado» se calculan " +
       "desde la publicación y pueden variar un día. Un dato vacío es que no consta, no que no exista.",
@@ -49,7 +51,7 @@ function avisos(c: Convocatoria, falta: string | undefined): string[] {
     falta,
     c.cierre ? undefined : "No consta la fecha de cierre: puede haber terminado ya.",
     c.observaciones || c.plazo_reabierto
-      ? "El BOE la corrigió o reabrió su plazo después de publicarla, y puede afectar solo a algunas plazas: hay que leer las correcciones."
+      ? `El ${c.fuente} la corrigió o reabrió su plazo después de publicarla, y puede afectar solo a algunas plazas: hay que leer las correcciones.`
       : undefined,
   ].filter((a): a is string => !!a);
 }
@@ -58,6 +60,8 @@ function basica(c: Convocatoria, ctx: Contexto) {
   const ruta = (r: string) => new URL(`${ctx.base.replace(/\/?$/, "/")}${r}`, ctx.origen).href;
   return {
     referencia: c.referencia,
+    /** Diario oficial del anuncio: BOE o DOG (Diario Oficial de Galicia). */
+    diario: diarioDe(c),
     titulo: frase(c.titulo) || c.referencia,
     organismo: c.organismo,
     comunidad: c.comunidad ? comunidad(c.comunidad) : null,
@@ -86,7 +90,7 @@ export function detalle(meta: Meta, c: Convocatoria, ctx: Contexto) {
   const d = c.plazas_detalle ?? {};
   const bases = c.analisis?.bases;
   return {
-    ...cabecera(meta),
+    ...cabecera(meta, c),
     convocatoria: {
       ...basica(c, ctx),
       avisos: avisos(c, avisoDatos(c)),
@@ -109,7 +113,7 @@ export function detalle(meta: Meta, c: Convocatoria, ctx: Contexto) {
 
 /** Las que tienen detalle: todas menos las cerradas al generar los datos. */
 export const publicables = (convocatorias: Convocatoria[]) =>
-  convocatorias.filter((c) => c.estado !== "cerrado" && /^BOE-[A-Z]-\d{4}-\d+$/.test(c.referencia));
+  convocatorias.filter((c) => c.estado !== "cerrado" && /^(?:BOE-[A-Z]-\d{4}-\d+|DOG-[\w-]+)$/.test(c.referencia));
 
 // ------------------------------------------------------------------- filtros
 

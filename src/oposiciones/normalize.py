@@ -190,3 +190,9 @@ def paginate(items: list[Any], page: int, limit: int | None) -> list[Any]:
         limit = len(items)
     start = max(0, (page - 1) * limit)
     return items[start : start + limit]
+
+
+def fuente_de(referencia: Any) -> str:
+    """De dónde sale una ficha, por su referencia: ``BOE-A-…``, ``DOG-…`` o el número del PAG."""
+    prefijo = str(referencia or "").split("-")[0]
+    return prefijo if prefijo in ("BOE", "DOG") else "PAG"

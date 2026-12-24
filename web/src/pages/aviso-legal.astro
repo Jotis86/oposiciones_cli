@@ -6,17 +6,18 @@
 // participación de la Agencia y mencionar la fecha de la última actualización.
 import Base from "../layouts/Base.astro";
 import Migas from "../components/Migas.astro";
-import { conPag, datos } from "../lib/datos";
+import { conDoga, conPag, datos } from "../lib/datos";
 import { fecha, url } from "../lib/formato";
 import { REPO } from "../lib/portada";
 
 const { meta } = datos();
 const boe = meta.atribucion.find((a) => a.nombre.includes("BOE"))!;
+const dog = meta.atribucion.find((a) => a.nombre.includes("DOG"));
 const pag = meta.atribucion.find((a) => a.nombre.includes("PAG"));
 const organismos = conPag()
   ? "la Agencia Estatal Boletín Oficial del Estado ni con el Ministerio para la Transformación Digital y de la Función Pública"
-  : "la Agencia Estatal Boletín Oficial del Estado";
-const n = conPag() ? "n" : "";
+  : dog ? "la Agencia Estatal Boletín Oficial del Estado ni con la Xunta de Galicia" : "la Agencia Estatal Boletín Oficial del Estado";
+const n = conPag() || conDoga() ? "n" : "";
 ---
 
 <Base title="Aviso legal y privacidad" seccion="fuentes" description="Aviso legal, condiciones de uso de los datos y política de privacidad.">
@@ -48,6 +49,16 @@ const n = conPag() ? "n" : "";
         (licencia tipo aprobada por Resolución de 27 de junio de 2024).
       </p>
       {
+        dog && (
+          <p>
+            <a href={dog.url} rel="noopener" target="_blank" style="text-decoration:underline">{dog.cita}</a>. Se
+            reutilizan conforme a las{" "}
+            <a href={dog.condiciones} rel="noopener" target="_blank" style="text-decoration:underline">condiciones del portal de la Xunta de Galicia</a>, que
+            incluye el Diario Oficial de Galicia.
+          </p>
+        )
+      }
+      {
         pag && (
           <p>
             {pag.cita}. Se cita su origen conforme a su{" "}
@@ -69,7 +80,7 @@ const n = conPag() ? "n" : "";
       <p>
         <b>Fechas de cierre aproximadas.</b> Muchos anuncios no dan una fecha de cierre, sino un
         plazo en días contado desde su publicación. En ese caso la fecha se calcula a partir de la
-        publicación en el Boletín Oficial del Estado teniendo en cuenta los festivos nacionales,
+        publicación en el diario oficial teniendo en cuenta los festivos nacionales,
         pero no los autonómicos ni los locales, por lo que puede variar un día. Esas fechas se
         marcan como «aprox.» y se recomienda presentar la solicitud al menos un día antes o
         confirmar la fecha exacta en las bases.
@@ -101,7 +112,7 @@ const n = conPag() ? "n" : "";
       </p>
       <p>
         Este sitio no recoge necesariamente todas las convocatorias existentes, en particular las
-        publicadas únicamente en boletines autonómicos o provinciales.
+        publicadas únicamente en {dog ? "otros " : ""}boletines autonómicos o provinciales.
       </p>
     </section>
 

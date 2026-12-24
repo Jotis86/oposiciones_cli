@@ -42,6 +42,14 @@ SOURCES: dict[str, Source] = {
         "xml",
         "Texto completo y metadatos de una disposición",
     ),
+    "doga": Source(
+        "doga",
+        "DOG - Diario Oficial de Galicia",
+        "https://www.xunta.gal/diario-oficial-galicia",
+        config.TTL_BOE_SUMARIO,
+        "html",
+        "Oposiciones de la Xunta y del Servicio Gallego de Salud; solo con `exportar --con-doga`",
+    ),
     "pdf": Source(
         "pdf",
         "PDF de la convocatoria",

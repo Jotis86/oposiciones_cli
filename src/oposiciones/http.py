@@ -179,6 +179,14 @@ class Fetcher:
             return None
         return fetched
 
+    def recordar_ausente(self, url: str, *, source: str, cuerpo: bytes) -> None:
+        """Guarda que ``url`` no existe (404), para no volver a pedirla. ``cuerpo`` es la marca que
+        verá ``validate`` la próxima vez. Solo para direcciones que ya no van a aparecer."""
+        self.cache.put(self._key(source, url, None), cuerpo, {
+            "source": source, "url": url, "method": "GET", "fetched_at": _iso_now(),
+            "content_type": None,
+        })
+
     def _request(
         self,
         method: str,

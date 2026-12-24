@@ -1,7 +1,7 @@
 // Texto de una convocatoria, leído en el BOE cuando se pide (no se publica ni se guarda en los
 // datos de la web). Aquí solo se separa en apartados y se busca: no se interpretan requisitos.
 import type { Convocatoria } from "../datos";
-import { frase, normalizar, raiz } from "../formato";
+import { diarioDe, frase, normalizar, raiz } from "../formato";
 import { boletinDeLasBases, fuente, plazo, type Contexto, type Datos } from "./consultas";
 
 const DOCUMENTO = "https://www.boe.es/diario_boe/xml.php?id=";
@@ -223,24 +223,52 @@ export type Lector = (boeId: string, maximoMs?: number) => Promise<string>;
 
 const memoria = new Map<string, { texto: Promise<string>; hora: number }>();
 
-async function descargar(boeId: string): Promise<string> {
-  const pedir = () => fetch(DOCUMENTO + boeId, { headers: { "User-Agent": AGENTE, Accept: "application/xml" }, signal: AbortSignal.timeout(ESPERA_MS) });
+async function descargar(direccion: string, diario = "BOE"): Promise<string> {
+  const pedir = () => fetch(direccion, { headers: { "User-Agent": AGENTE, Accept: "application/xml, text/html" }, signal: AbortSignal.timeout(ESPERA_MS) });
   // Un solo reintento, y solo si no hubo respuesta: el BOE a veces tarda en aceptar la conexión.
   const r = await pedir().catch(pedir);
-  if (!r.ok) throw new Error(`el BOE respondió ${r.status}`);
+  if (!r.ok) throw new Error(`el ${diario} respondió ${r.status}`);
   return r.text();
 }
 
-/** Lee del BOE con copia en memoria: un anuncio publicado no cambia. Los fallos no se guardan. */
-export const leerDelBoe: Lector = (boeId, maximoMs = Infinity) => {
-  const copia = memoria.get(boeId);
+/** Copia en memoria: un anuncio publicado no cambia. Los fallos no se guardan. */
+function recordar(clave: string, pedir: () => Promise<string>, maximoMs = Infinity): Promise<string> {
+  const copia = memoria.get(clave);
   if (copia && Date.now() - copia.hora <= maximoMs) return copia.texto;
-  const nueva = { texto: descargar(boeId), hora: Date.now() };
-  memoria.set(boeId, nueva);
-  nueva.texto.catch(() => memoria.get(boeId) === nueva && memoria.delete(boeId));
+  const nueva = { texto: pedir(), hora: Date.now() };
+  memoria.set(clave, nueva);
+  nueva.texto.catch(() => memoria.get(clave) === nueva && memoria.delete(clave));
   if (memoria.size > EN_MEMORIA) memoria.delete(memoria.keys().next().value!);
   return nueva.texto;
-};
+}
+
+export const leerDelBoe: Lector = (boeId, maximoMs) => recordar(boeId, () => descargar(DOCUMENTO + boeId), maximoMs);
+
+// ------------------------------------------------- Diario Oficial de Galicia
+
+const ANUNCIO_DOG = /^https:\/\/www\.xunta\.gal\/dog\/Publicados\/\d{4}\/\d{8}\/Anuncio[\w-]+_es\.html$/;
+/** «I.2. Requisitos de las personas aspirantes.»: el DOG numera los apartados, pero no los marca. */
+const TITULO_DOG = /^((?:[IVX]+|\d+)(?:\.\d+)*)\.? (?=[A-ZÁÉÍÓÚÑ]).{3,110}$/;
+
+/** Página de un anuncio del DOG con la forma del XML del BOE, para leerla con las mismas funciones. */
+export function dogComoBoe(pagina: string): string {
+  const inicio = pagina.indexOf('class="dog-texto-sumario"');
+  const fin = pagina.indexOf('class="navegacionAnuncio"');
+  if (inicio < 0 || fin < inicio) throw new Error("el anuncio del DOG no tiene el formato esperado");
+  const partes = [...pagina.slice(pagina.indexOf(">", inicio) + 1, fin).matchAll(/<table\b[\s\S]*?<\/table>|<p\b([^>]*)>([\s\S]*?)<\/p>/g)].map((m) => {
+    if (m[2] === undefined) return m[0];
+    const texto = limpiar(m[2]);
+    const numero = TITULO_DOG.exec(texto)?.[1];
+    const clase = /dog-anexo-encabezado/.test(m[1]) ? (/^anexo/i.test(texto) ? "anexo" : "parrafo")
+      : !numero || /: .|\. ./.test(texto.slice(numero.length + 2)) ? "parrafo"
+      : ["centro_negrita", "centro_cursiva"][numero.split(".").length - 1] ?? "centro_redonda";
+    return `<p class="${clase}">${m[2]}</p>`;
+  });
+  return `<texto>${partes.join("\n")}</texto>`;
+}
+
+export type LectorDog = (url: string) => Promise<string>;
+export const leerDelDog: LectorDog = (url) => recordar(url, () => descargar(url, "DOG"));
 
 export interface FiltrosTexto {
   referencia: string;
@@ -287,13 +315,14 @@ async function leerOtroAnuncio(datos: Datos, f: FiltrosTexto, leer: Lector) {
   };
 }
 
-export async function leerConvocatoria(datos: Datos, f: FiltrosTexto, ctx: Contexto, leer: Lector = leerDelBoe) {
+export async function leerConvocatoria(datos: Datos, f: FiltrosTexto, ctx: Contexto, leer: Lector = leerDelBoe, leerDog: LectorDog = leerDelDog) {
   const ref = f.referencia.trim().toUpperCase();
   const c: Convocatoria | undefined = datos.convocatorias.find((x) => x.referencia.toUpperCase() === ref);
   if (!c) return leerOtroAnuncio(datos, { ...f, referencia: ref }, leer);
   const boeId = /^BOE-[A-Z]-\d{4}-\d+$/.exec(c.boe_id ?? c.referencia)?.[0];
-  if (!boeId) return null;
-  const todos = apartados(await leer(boeId));
+  const dog = c.fuente === "DOG" && ANUNCIO_DOG.test(c.enlaces?.info ?? "") ? c.enlaces.info : null;
+  if (!boeId && !dog) return null;
+  const todos = apartados(dog ? sinPersonas(dogComoBoe(await leerDog(dog))) : await leer(boeId!));
   const { apartados: lista, como } = seleccionar(todos, f);
   const paginas = paginar(lista);
   const pagina = Math.min(Math.max(f.pagina ?? 1, 1), paginas.length);
@@ -316,7 +345,7 @@ export async function leerConvocatoria(datos: Datos, f: FiltrosTexto, ctx: Conte
           : undefined
       : !hayApartado
         ? `El anuncio no tiene ningún apartado que se llame «${f.apartado}». Elige uno de «indice», o usa «tema» o «buscar». No digas que el anuncio no trata de ello.`
-        : `El anuncio del BOE no menciona ${pedido || "nada más"}. Eso no significa que no se pida: ${basesEn ? "hay que mirarlo en las bases." : "puede estar en las bases o en otra norma que cite el anuncio."}`,
+        : `El anuncio del ${diarioDe(c)} no menciona ${pedido || "nada más"}. Eso no significa que no se pida: ${basesEn ? "hay que mirarlo en las bases." : "puede estar en las bases o en otra norma que cite el anuncio."}`,
     donde_estan_las_bases: basesEn,
     boletin_de_las_bases: boletinDeLasBases(c),
     pagina,
@@ -327,6 +356,6 @@ export async function leerConvocatoria(datos: Datos, f: FiltrosTexto, ctx: Conte
     plazo: plazo(c, ctx),
     aviso_boe: c.observaciones ?? undefined,
     url_oficial: c.enlaces?.info ?? c.enlaces?.pdf ?? null,
-    fuente: fuente(datos.meta),
+    fuente: fuente(datos.meta, c),
   };
 }

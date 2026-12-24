@@ -59,8 +59,8 @@ Y pregunta con tus palabras:
 
 Qué puedes esperar:
 
-- **Solo lo que se anuncia en el BOE.** Lo que sale únicamente en boletines autonómicos o provinciales
-  (muchas bolsas y contrataciones temporales) no aparece.
+- **Lo que se anuncia en el BOE y, de Galicia, en el DOG** (Xunta y Servicio Gallego de Salud). Lo que sale
+  únicamente en otros boletines autonómicos o provinciales (muchas bolsas y contrataciones temporales) no aparece.
 - **Muchos cierres son estimados.** Se calculan desde la publicación y pueden variar un día: la
   respuesta recomienda presentarse con margen. Confírmalos en las bases.
 - **Lo que el anuncio no dice, no se inventa.** El temario, la tasa o el grupo a veces solo están en las
@@ -309,7 +309,8 @@ Si el plazo cuenta desde otro boletín y el anuncio no da su fecha, no se estima
 Si el BOE corrige después una convocatoria, la ficha lo recoge: aplica los cambios literales
 («donde dice… debe decir…»), añade el plazo que se reabre y retira las que se dejan sin efecto.
 `observaciones` lo explica y `disposiciones` enlaza la corrección. Si no está claro a qué anuncio se
-refiere o la fecha nueva no consta, solo avisa.
+refiere o la fecha nueva no consta, solo avisa. En `exportar --con-doga` se hace lo mismo con las
+correcciones del Diario Oficial de Galicia.
 
 ## Fuentes y actualidad
 
@@ -418,7 +419,8 @@ oposiciones actualizar                    # primero, datos al día
 oposiciones exportar --out web-data       # solo vigentes (~1 MB)
 oposiciones exportar --out web-data --historico --incluir-bolsas   # todo (~28 MB)
 oposiciones exportar --out web-data --requisitos  # + lo que extrae `analizar` en cada ficha
-oposiciones exportar --out web-data --solo-boe     # solo datos del BOE (lo que publica la web)
+oposiciones exportar --out web-data --solo-boe     # solo datos del BOE
+oposiciones exportar --out web-data --solo-boe --con-doga   # + Diario Oficial de Galicia (lo que publica la web)
 oposiciones exportar --out web-data --seguibles 540   # + convocatorias pasadas del BOE que se pueden seguir
 ```
 
@@ -434,6 +436,11 @@ También hay una API JSON de solo lectura en `/api/v1/convocatorias`: filtros, c
 concede licencia expresa). Las fichas del PAG con anuncio en el BOE se rehacen desde ese anuncio
 y, si sus plazas no cuadran con las del PAG (comprobación local), se exportan sin cifra; las que
 solo están en boletines autonómicos se omiten.
+
+`--con-doga` añade las oposiciones de la Xunta y del Servicio Gallego de Salud que publica el Diario
+Oficial de Galicia, cuyo aviso legal permite reutilizarlo citando la fuente. Solo entran las convocatorias
+de acceso (no bolsas, listas ni traslados); las de ayuntamientos y universidades siguen saliendo del BOE.
+No van al índice del CLI. Si el DOG no responde, se exporta sin ellas y se avisa.
 
 `--requisitos` ejecuta `analizar` sobre cada ficha exportada: lee el anuncio del BOE (ya en
 caché tras `actualizar`) o descarga el PDF de las bases (se guarda 7 días). En las
@@ -518,6 +525,7 @@ La skill para agentes está en [`skills/oposiciones/SKILL.md`](https://github.co
 
 - Punto de Acceso General (PAG), Administración General del Estado.
 - Boletín Oficial del Estado (BOE), Agencia Estatal Boletín Oficial del Estado.
+- Diario Oficial de Galicia (DOG), Xunta de Galicia; solo en `exportar --con-doga`.
 
 El CLI no redistribuye los datos: los descarga de las fuentes oficiales a tu equipo, consulta esa
 copia local y enlaza a la convocatoria oficial. `exportar` genera ficheros locales; si los publicas (por ejemplo, en una

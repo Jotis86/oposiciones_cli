@@ -116,24 +116,27 @@ export function titulacionUnica(c: Convocatoria): string | null {
   return c.titulacion ?? (typeof leida === "string" ? leida : null);
 }
 
+/** Diario en el que salió el anuncio, para nombrarlo («el anuncio del DOG»). */
+export const diarioDe = (c: Convocatoria): "BOE" | "DOG" => (c.fuente === "DOG" ? "DOG" : "BOE");
+
 /** Qué dato de titulación no da el anuncio, dicho claro. `null` si no falta nada. */
 export function datoQueFalta(c: Convocatoria): { falta: "grupo" | "grupo_de_algunas_plazas" | "titulacion"; texto: string } | null {
   const hayTitulacion = !!(c.titulacion ?? c.analisis?.titulacion?.valor);
   if (c.grupo_codigo) return null;
   if (c.laboral)
-    return hayTitulacion ? null : { falta: "titulacion", texto: "El anuncio del BOE no dice qué titulación piden: son plazas de personal laboral, y eso lo fijan las bases." };
+    return hayTitulacion ? null : { falta: "titulacion", texto: `El anuncio del ${diarioDe(c)} no dice qué titulación piden: son plazas de personal laboral, y eso lo fijan las bases.` };
   if (c.grupos?.length)
     return c.grupo_incompleto
       ? {
           falta: "grupo_de_algunas_plazas",
-          texto: `El anuncio del BOE solo permite saber el grupo de una parte de las plazas (${c.grupos.map((g) => GRUPOS[g]?.corto ?? g).join(", ")}). De las demás no se sabe el grupo ni qué titulación piden.`,
+          texto: `El anuncio del ${diarioDe(c)} solo permite saber el grupo de una parte de las plazas (${c.grupos.map((g) => GRUPOS[g]?.corto ?? g).join(", ")}). De las demás no se sabe el grupo ni qué titulación piden.`,
         }
       : null;
   return {
     falta: "grupo",
     texto: hayTitulacion
-      ? "El anuncio del BOE no dice el grupo (A1, A2, B, C1, C2), pero sí habla de la titulación."
-      : "El anuncio del BOE no dice el grupo (A1, A2, B, C1, C2) ni qué titulación piden.",
+      ? `El anuncio del ${diarioDe(c)} no dice el grupo (A1, A2, B, C1, C2), pero sí habla de la titulación.`
+      : `El anuncio del ${diarioDe(c)} no dice el grupo (A1, A2, B, C1, C2) ni qué titulación piden.`,
   };
 }
 

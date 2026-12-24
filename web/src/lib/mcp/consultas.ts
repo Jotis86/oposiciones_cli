@@ -2,7 +2,7 @@
 // los datos y «hoy», devuelven objetos listos para serializar. Sin red ni estado.
 import { estadoEn, plazoDe } from "../plazo";
 import type { CitaBoletin, Convocatoria, Meta } from "../datos";
-import { GRUPOS, ORIGEN_GRUPO, ambito, comunidad, datoQueFalta, diasEntre, frase, lugar, margen, provincia, titulacionUnica } from "../formato";
+import { GRUPOS, ORIGEN_GRUPO, ambito, comunidad, datoQueFalta, diarioDe, diasEntre, frase, lugar, margen, provincia, titulacionUnica } from "../formato";
 import { consultaLugar, consultaTexto, type ConsultaLugar } from "./busqueda";
 
 export interface Datos {
@@ -45,10 +45,15 @@ export const AGRUPACIONES_MCP = ["comunidad", "provincia", "grupo", "administrac
 /** Día de hoy en España (las fechas de cierre son de calendario español). */
 export { hoyEnEspana } from "../plazo";
 
-export function fuente(meta: Meta) {
-  const boe = meta.atribucion.find((a) => a.nombre.includes("BOE")) ?? meta.atribucion[0];
+/** Atribución de una convocatoria, según el diario en el que salió. */
+export const atribucionDe = (meta: Meta, c?: Convocatoria) =>
+  meta.atribucion.find((a) => a.nombre.includes(`(${c ? diarioDe(c) : "BOE"})`)) ?? meta.atribucion[0];
+
+/** Con `c`, la cita de esa convocatoria; sin ella, la de todas las fuentes que se publican. */
+export function fuente(meta: Meta, c?: Convocatoria) {
+  const boe = atribucionDe(meta, c);
   return {
-    cita: boe?.cita ?? "Basado en datos de la Agencia Estatal Boletín Oficial del Estado",
+    cita: (c ? boe?.cita : meta.atribucion.map((a) => a.cita).join(" · ")) || "Basado en datos de la Agencia Estatal Boletín Oficial del Estado",
     url: boe?.url ?? "https://www.boe.es",
     datos_actualizados: meta.indice_actualizado,
     aviso:
@@ -432,7 +437,7 @@ export function verConvocatoria(datos: Datos, referencia: string, ctx: Contexto)
       boletin_de_las_bases: boletinDeLasBases(c),
     },
     enlaces_oficiales: Object.fromEntries(Object.entries(c.enlaces ?? {}).filter(([, v]) => v)),
-    fuente: fuente(datos.meta),
+    fuente: fuente(datos.meta, c),
   };
 }
 

@@ -3,6 +3,7 @@
 // Lo exigible legalmente está en el aviso legal.
 import Base from "../layouts/Base.astro";
 import Migas from "../components/Migas.astro";
+import { conDoga } from "../lib/datos";
 import { url } from "../lib/formato";
 import { REPO } from "../lib/portada";
 ---
@@ -17,7 +18,7 @@ import { REPO } from "../lib/portada";
     <section class="block">
       <h2>Qué hace</h2>
       <p>
-        Cada día, OpositAI lee el Boletín Oficial del Estado (BOE) y apunta las oposiciones que
+        Cada día, OpositAI lee el Boletín Oficial del Estado (BOE){conDoga() && " y el Diario Oficial de Galicia (DOG)"} y apunta las oposiciones que
         tienen el plazo abierto. Cuando le preguntas a tu IA (ChatGPT, Claude u otra), ella
         consulta esos datos y te contesta con el enlace al anuncio oficial.
       </p>
@@ -38,7 +39,7 @@ import { REPO } from "../lib/portada";
     <section class="block">
       <h2>De qué te puedes fiar</h2>
       <p>
-        Los datos salen del BOE, pero los saca un programa y puede equivocarse. Tu IA también
+        Los datos salen de los anuncios oficiales, pero los saca un programa y puede equivocarse. Tu IA también
         puede explicarlos mal. <b>Antes de apuntarte, mira siempre las bases oficiales.</b>
       </p>
       <ul class="bullets">
@@ -61,7 +62,7 @@ import { REPO } from "../lib/portada";
     <section class="block">
       <h2>Qué no hace</h2>
       <ul class="bullets">
-        <li>No incluye las oposiciones que solo salen en boletines autonómicos o provinciales.</li>
+        <li>No incluye las oposiciones que solo salen en {conDoga() ? "otros boletines autonómicos o en los provinciales" : "boletines autonómicos o provinciales"}.</li>
         <li>No presenta solicitudes ni paga tasas por ti.</li>
         <li>No te pide cuenta ni datos personales.</li>
         <li>No es una web oficial: es un proyecto personal y gratuito.</li>

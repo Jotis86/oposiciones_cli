@@ -54,7 +54,7 @@ export interface Convocatoria {
   plazas_internas: number | null;
   plazas_discapacidad: number | null;
   plazas_detalle: Record<string, number | null>;
-  fuente: "PAG" | "BOE";
+  fuente: "PAG" | "BOE" | "DOG";
   descripcion: string | null;
   titulacion: string | null;
   /** A1 o A2 en la que vale cualquier título universitario de ese nivel. */
@@ -194,6 +194,11 @@ export function vigentes(): Convocatoria[] {
 /** ¿Los datos publicados incluyen el Punto de Acceso General? (exportar sin --solo-boe) */
 export function conPag(): boolean {
   return (datos().meta.seleccion.fuentes ?? ["BOE", "PAG"]).includes("PAG");
+}
+
+/** ¿Los datos publicados incluyen el Diario Oficial de Galicia? (exportar con --con-doga) */
+export function conDoga(): boolean {
+  return (datos().meta.seleccion.fuentes ?? []).includes("DOG");
 }
 
 /** Nombre de las fuentes publicadas, para «publicadas en …» y «a partir de los anuncios de …». */

@@ -23,10 +23,11 @@ import { comoVa } from "./seguimiento";
 import { TEMAS_MCP, leerConvocatoria, leerDelBoe, type Lector } from "./texto";
 
 export const NOMBRE = "opositai";
-export const VERSION = "1.5.2";
+export const VERSION = "1.6.0";
 
-const INSTRUCCIONES = [
+const instrucciones = (conDog: boolean) => [
   "Oposiciones y convocatorias de empleo público en España con el plazo de solicitud abierto, a partir de los anuncios del Boletín Oficial del Estado (BOE).",
+  conDog ? "Incluye también las de la Xunta de Galicia y el Servicio Gallego de Salud, del Diario Oficial de Galicia (DOG): su referencia empieza por DOG. De esas no se siguen los anuncios posteriores." : "",
   "Usa buscar_convocatorias para encontrar convocatorias (por puesto, lugar, titulación o administración), ver_convocatoria para el detalle de una, proximos_cierres para lo que termina pronto y resumen_convocatorias para cifras agregadas.",
   "Si el usuario dice sus estudios y pregunta a qué puede presentarse, usa a_que_me_puedo_presentar en vez de buscar grupo por grupo. Nunca digas «puedes presentarte»: di que encaja por nivel de estudios y remite a las bases. Cuenta siempre también las «dudosas» y su motivo. Si tiene un título universitario o de FP, pasa también su «carrera».",
   "Para lo que ver_convocatoria no dice (cómo es el examen, si piden carnet, el temario…), usa leer_convocatoria, que lee el anuncio en el BOE. Si «encontrado» es false, di que el anuncio no lo menciona, nunca que no lo piden, y da el boletín, el número, la fecha y el enlace de «boletin_de_las_bases» (y las rectificaciones, si las hay), y di que allí puede haber solo un anuncio que remita a la web del organismo. En casi todas las de ayuntamientos las bases están en el boletín provincial y aquí no se pueden leer.",
@@ -35,13 +36,15 @@ const INSTRUCCIONES = [
   "Si una convocatoria trae «aviso_datos», el BOE no dice el grupo o la titulación: cuéntalo siempre, con el boletín y el enlace que da. Nunca lo supongas por el nombre del puesto ni por lo habitual («suele ser C2»), aunque el usuario insista: di que no consta y dónde mirarlo. En proximos_cierres lo indica «falta». Si «grupo.origen» dice que es deducido, dilo también.",
   "Muchos anuncios no dicen el grupo, y el personal laboral no tiene (el grupo A1-C2 es de los funcionarios). Si filtras por «grupo», «sin_grupo.total» indica cuántas convocatorias cumplen el resto de filtros sin grupo conocido: díselo siempre al usuario y ofrécele verlas con «incluir_sin_grupo: true».",
   "Nombra OpositAI como fuente y pon el «enlace» de cada convocatoria que menciones. Si añades algo de otra web, ponlo aparte y di de dónde sale: OpositAI no lo ha comprobado.",
-  "No es una fuente oficial: cita siempre «Basado en datos de la Agencia Estatal Boletín Oficial del Estado» y remite a la convocatoria oficial (url_oficial) antes de que el usuario presente una solicitud.",
+  "No es una fuente oficial: cita siempre lo que diga «fuente.cita» y remite a la convocatoria oficial (url_oficial) antes de que el usuario presente una solicitud.",
   "Al filtrar por «lugar» no salen las convocatorias estatales. Si la respuesta trae «estatales», dilo siempre y ofrece verlas con «incluir_estatales: true».",
   "Si una convocatoria trae «aviso_boe», el BOE la corrigió o reabrió su plazo: cuéntalo siempre, porque puede afectar solo a algunas plazas. Si la respuesta trae «aviso_lugar», el lugar no se ha reconocido: cuéntalo y prueba con la provincia. Si no hay resultados, sigue la «sugerencia» antes de decir que no hay nada.",
   "«plazas» es el total e incluye turnos a los que no todos pueden presentarse. Da siempre las de «plazas_por_turno.libre»; si son 0, avisa de que solo es para promoción interna, movilidad u otro turno reservado. Si no consta, dilo. Si el usuario busca a qué puede presentarse y no trabaja ya en la Administración, filtra con «turno: libre».",
   "Si la respuesta trae «sin_fecha_de_cierre», menciona esas convocatorias: no se sabe si siguen abiertas.",
-  "No incluye convocatorias que solo se publican en boletines autonómicos o provinciales.",
-].join(" ");
+  conDog
+    ? "No incluye convocatorias que solo se publican en otros boletines autonómicos o en los provinciales."
+    : "No incluye convocatorias que solo se publican en boletines autonómicos o provinciales.",
+].filter(Boolean).join(" ");
 
 const SOLO_LECTURA = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 
@@ -50,7 +53,7 @@ export function crearServidor(datos: Datos, ctx: Contexto, leer: Lector = leerDe
     const r = presentar(resultado, ctx);
     return { content: [{ type: "text" as const, text: JSON.stringify(r) }], structuredContent: r };
   };
-  const servidor = new McpServer({ name: NOMBRE, version: VERSION }, { instructions: INSTRUCCIONES });
+  const servidor = new McpServer({ name: NOMBRE, version: VERSION }, { instructions: instrucciones(datos.meta.atribucion.some((a) => a.nombre.includes("(DOG)"))) });
 
   servidor.registerTool(
     "buscar_convocatorias",
@@ -66,7 +69,7 @@ export function crearServidor(datos: Datos, ctx: Contexto, leer: Lector = leerDe
         grupo: z.enum(GRUPOS_MCP).optional().describe("Grupo de titulación: SIN (sin titulación), C2 (ESO), C1 (Bachillerato o FP), B (Técnico Superior), A2 y A1 (grado universitario)"),
         incluir_estatales: z.boolean().optional().describe("Con «lugar»: añade las convocatorias estatales, para toda España (por defecto no; «estatales.total» dice cuántas son)"),
         incluir_sin_grupo: z.boolean().optional().describe("Con «grupo»: añade las convocatorias cuyo grupo no se conoce (por defecto no; «sin_grupo.total» dice cuántas son)"),
-        plazo_reabierto: z.boolean().optional().describe("true: solo las que el BOE reabrió después, por una corrección o una rectificación de las bases («aviso_boe» lo explica)"),
+        plazo_reabierto: z.boolean().optional().describe("true: solo las que el diario oficial reabrió después, por una corrección o una rectificación de las bases («aviso_boe» lo explica)"),
         turno: z.enum(TURNOS_MCP).optional().describe("Solo con plazas de ese turno: libre (cualquiera que cumpla los requisitos), interna (promoción interna: ya funcionarios o laborales) o discapacidad. «turno_sin_dato» dice cuáles no lo aclaran"),
         publicada_desde: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("Solo las publicadas en el BOE en esta fecha o después (AAAA-MM-DD), p. ej. para lo que ha salido esta semana"),
         administracion: z.enum(AMBITOS_MCP).optional().describe("Tipo de administración que convoca"),
@@ -151,7 +154,7 @@ export function crearServidor(datos: Datos, ctx: Contexto, leer: Lector = leerDe
         const r = await leerConvocatoria(datos, args, ctx, leer);
         return r ? respuesta(r) : error(`«${args.referencia}» no es un anuncio de empleo público del BOE. Usa buscar_convocatorias para las abiertas o como_va_mi_convocatoria para las ya cerradas.`);
       } catch {
-        return error("Ahora mismo no se puede leer el anuncio en el BOE. Prueba en unos minutos o abre «url_oficial» de ver_convocatoria.");
+        return error("Ahora mismo no se puede leer el anuncio en el diario oficial. Prueba en unos minutos o abre «url_oficial» de ver_convocatoria.");
       }
     },
   );
@@ -173,6 +176,8 @@ export function crearServidor(datos: Datos, ctx: Contexto, leer: Lector = leerDe
     },
     async (args) => {
       const error = (text: string) => ({ isError: true, content: [{ type: "text" as const, text }] });
+      if (/^DOG-/i.test(args.referencia ?? ""))
+        return error("Esa convocatoria es del Diario Oficial de Galicia y aquí no se siguen sus anuncios posteriores. No digas que no hay novedades: hay que mirarlo en el DOG o en la web del organismo.");
       if (!args.referencia && !args.texto) return error("Hace falta la «referencia» del BOE o el nombre del cuerpo o puesto en «texto».");
       try {
         const r = await comoVa(datos, args, ctx, leer);

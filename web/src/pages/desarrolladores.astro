@@ -25,14 +25,13 @@ const filtros = [
 // Las listas cortas, en una línea: «["C1"]».
 const json = muestra && JSON.stringify(muestra.respuesta, null, 2).replace(/\[\s+("[^"]*"(?:,\s+"[^"]*")*)\s+\]/g, (_, dentro) => `[${dentro.replace(/\s+/g, " ")}]`);
 const herramientas = Object.entries(HERRAMIENTAS_DOC);
-const cita = meta.atribucion.find((a) => a.nombre.includes("BOE")) ?? meta.atribucion[0];
 ---
 
 <Base title="API y MCP" description="Cómo usar los datos de OpositAI desde tu programa o tu asistente: API JSON y servidor MCP, gratis y sin claves.">
   <div class="wrap portada">
     <Migas pasos={[{ texto: "API y MCP" }]} />
     <h1>Datos abiertos</h1>
-    <p class="resumen">Las oposiciones abiertas del BOE en tu programa, con la <b>API</b>, o en tu asistente, con el <b>MCP</b>. Gratis y sin claves.</p>
+    <p class="resumen">Las oposiciones abiertas en tu programa, con la <b>API</b>, o en tu asistente, con el <b>MCP</b>. Gratis y sin claves.</p>
 
     <div class="direcciones" id="api">
       {direcciones.map((d) => (
@@ -83,7 +82,7 @@ const cita = meta.atribucion.find((a) => a.nombre.includes("BOE")) ?? meta.atrib
     <section>
       <h2>Antes de usarlos</h2>
       <ul class="bullets">
-        <li><b>Cita la fuente:</b> «{cita.cita}», con enlace a <a class="enlace" href={cita.url} rel="noopener" target="_blank">boe.es</a>. Lo piden sus <a class="enlace" href={cita.condiciones} rel="noopener" target="_blank">condiciones</a>.</li>
+        <li><b>Cita la fuente:</b> {meta.atribucion.map((a, i) => <>{i > 0 && " o "}«<a class="enlace" href={a.url} rel="noopener" target="_blank">{a.cita}</a>» (<a class="enlace" href={a.condiciones} rel="noopener" target="_blank">condiciones</a>)</>)}{meta.atribucion.length > 1 && <>, según el <code class="s">diario</code> de cada convocatoria</>}, con su enlace.</li>
         <li><b>Fechas estimadas:</b> con <code class="s">cierre_estimado</code>, usa <code class="s">presentar_antes_de</code>, que deja un día de margen. Si esa fecha ya ha pasado, el plazo puede haber terminado: hay que confirmarlo en las bases.</li>
         <li><b>Datos vacíos:</b> es que no constan o no se aplican. Enseña también los <code class="s">avisos</code>, que dicen qué falta.</li>
         <li><b>Límite:</b> {LIMITE_POR_MINUTO} peticiones por minuto y por IP, sumando API y MCP. Si te pasas, error 429.</li>

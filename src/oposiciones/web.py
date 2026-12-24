@@ -54,6 +54,15 @@ ATRIBUCION = [
         "condiciones": "https://www.boe.es/informacion/aviso_legal/index.php",
     },
     {
+        # Aviso legal del portal de la Xunta, que nombra el DOG: permite reproducir, modificar y
+        # distribuir, también con fines comerciales, citando la fuente y sin desnaturalizarlo.
+        "nombre": "Diario Oficial de Galicia (DOG)",
+        "titular": "Xunta de Galicia",
+        "cita": "Basado en datos del Diario Oficial de Galicia (Xunta de Galicia)",
+        "url": "https://www.xunta.gal/diario-oficial-galicia",
+        "condiciones": "https://www.xunta.gal/aviso-legal-do-portal-da-xunta",
+    },
+    {
         "nombre": "Punto de Acceso General (PAG)",
         "titular": "Ministerio para la Transformación Digital y de la Función Pública",
         "cita": "Origen de los datos: Punto de Acceso General, Ministerio para la Transformación "
@@ -281,8 +290,8 @@ def meta(
         "totales": {
             "convocatorias": len(fichas),
             "por_fuente": {
-                "PAG": sum(1 for item in fichas if item.get("fuente") == "PAG"),
-                "BOE": sum(1 for item in fichas if item.get("fuente") == "BOE"),
+                nombre: sum(1 for item in fichas if item.get("fuente") == nombre)
+                for nombre in dict.fromkeys(("PAG", "BOE", *fuentes))
             },
             "por_estado": dict(sorted(estados.items())),
         },
