@@ -3,6 +3,7 @@ import Base from "../../layouts/Base.astro";
 import Migas from "../../components/Migas.astro";
 import Icono from "../../components/Icono.astro";
 import { datos, type Convocatoria } from "../../lib/datos";
+import { fuente } from "../../lib/mcp/consultas";
 import { cabezaEnviar, resumenPlazo } from "../../lib/enviar";
 import { plazoDe, vistaPlazo } from "../../lib/plazo";
 import { corto } from "../../lib/mcp/consultas";
@@ -78,6 +79,8 @@ const dondeNota = prov && com && prov !== com ? com : ambito(c.ambito);
 
 // Todo lo del plazo sale de vistaPlazo: el navegador lo recalcula si ya es otro día.
 const hoy = datos().meta.estados_a_fecha;
+// Cita exigida por la licencia de cada fuente (la de la AEBOE, cláusula cuarta.2), con su enlace.
+const origenDato = fuente(datos().meta, c);
 const plazo = plazoDe(c);
 const v = vistaPlazo(plazo, hoy);
 // Las observaciones traen la fecha como 03/12/2026: igual que en el resto de la ficha.
@@ -301,7 +304,7 @@ const diario = c.diario ? (/^boe$/i.test(c.diario) ? "el BOE" : c.diario === "DO
         <div class="kv"><dt>Publicada</dt><dd>{fecha(c.fecha_publicacion)}{diario && ` en ${diario}`}</dd></div>
         {c.descripcion && frase(c.descripcion) !== nombre && <div class="kv"><dt>Disposición</dt><dd>{c.descripcion}</dd></div>}
         <div class="kv"><dt>Referencia</dt><dd>{c.referencia}</dd></div>
-        <div class="kv"><dt>Fuente del dato</dt><dd>{c.fuente === "BOE" ? "Anuncio del BOE" : c.fuente === "DOG" ? "Anuncio del DOG" : c.fuente === "CYL" ? "Datos abiertos de la Junta de Castilla y León" : c.fuente === "BOPV" ? "Anuncio del BOPV (Open Data Euskadi)" : c.fuente === "BOJA" ? "Anuncio del BOJA" : "Punto de Acceso General (PAG)"}</dd></div>
+        <div class="kv"><dt>Fuente del dato</dt><dd><a href={origenDato.url} rel="noopener" target="_blank" style="text-decoration:underline">{origenDato.cita}</a></dd></div>
       </dl></div>
     </section>
   </div>
