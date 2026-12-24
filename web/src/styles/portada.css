@@ -186,7 +186,9 @@ html:has(.ventana), .lamina { overflow-anchor: none; }
 
 @media (max-width: 600px) {
   .p-hero { padding-top: 16px; }
-  .p-hero h1 { font-size: min(46px, 13vw); white-space: normal; text-wrap: balance; }
+  /* El título, en una línea como en el ordenador; el texto llena la línea hasta el margen de los botones. */
+  .resumen { text-wrap: wrap; }
+  .resumen .detalle { display: none; }
   .p-entrada { grid-template-columns: 1fr; gap: 20px; }
   .p-accion { grid-template-columns: 1fr 1fr; }
   .p-accion .boton { min-height: 52px; }

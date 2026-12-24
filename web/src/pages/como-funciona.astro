@@ -3,16 +3,11 @@
 // Lo exigible legalmente está en el aviso legal.
 import Base from "../layouts/Base.astro";
 import Migas from "../components/Migas.astro";
-import { conBoja, conBopv, conCyl, conDoga } from "../lib/datos";
+import { datos } from "../lib/datos";
 import { url } from "../lib/formato";
 import { REPO } from "../lib/portada";
-const otras = [
-  conDoga() && "el Diario Oficial de Galicia (DOG)",
-  conCyl() && "los datos abiertos de Castilla y León",
-  conBopv() && "el Boletín Oficial del País Vasco (BOPV)",
-  conBoja() && "el de la Junta de Andalucía (BOJA)",
-].filter((f): f is string => !!f);
-const fuentes = ["el Boletín Oficial del Estado (BOE)", ...otras].join(", ").replace(/, ([^,]*)$/, " y $1");
+const fuentes = datos().meta.atribucion;
+const otras = fuentes.length > 1;
 ---
 
 <Base title="Cómo funciona" seccion="fuentes" description="Qué hace OpositAI, qué le puedes preguntar y de qué te puedes fiar.">
@@ -25,7 +20,7 @@ const fuentes = ["el Boletín Oficial del Estado (BOE)", ...otras].join(", ").re
     <section class="block">
       <h2>Qué hace</h2>
       <p>
-        Cada día, OpositAI lee {fuentes} y apunta las oposiciones que
+        Cada día, OpositAI lee el Boletín Oficial del Estado (BOE){otras && <> y las <a class="enlace" href="#fuentes">fuentes oficiales de varias comunidades</a></>} y apunta las oposiciones que
         tienen el plazo abierto. Cuando le preguntas a tu IA (ChatGPT, Claude u otra), ella
         consulta esos datos y te contesta con el enlace al anuncio oficial.
       </p>
@@ -41,6 +36,14 @@ const fuentes = ["el Boletín Oficial del Estado (BOE)", ...otras].join(", ").re
         <li><b>Los detalles:</b> «¿Qué dice el anuncio sobre la tasa?»</li>
         <li><b>Cómo va la tuya:</b> «¿Ha salido algo nuevo de mi convocatoria?»</li>
       </ul>
+    </section>
+
+    <section class="block" id="fuentes">
+      <h2>De dónde salen los datos</h2>
+      <ul class="bullets">
+        {fuentes.map((a) => <li><a class="enlace" href={a.url} rel="noopener" target="_blank">{a.nombre}</a></li>)}
+      </ul>
+      <p>La cita y las condiciones de uso de cada una están en el <a class="enlace" href={url("aviso-legal/")}>aviso legal</a>.</p>
     </section>
 
     <section class="block">
@@ -69,7 +72,7 @@ const fuentes = ["el Boletín Oficial del Estado (BOE)", ...otras].join(", ").re
     <section class="block">
       <h2>Qué no hace</h2>
       <ul class="bullets">
-        <li>No incluye las oposiciones que solo salen en {otras.length ? "otros boletines autonómicos o en los provinciales" : "boletines autonómicos o provinciales"}.</li>
+        <li>No incluye las oposiciones que solo salen en {otras ? "otros boletines autonómicos o en los provinciales" : "boletines autonómicos o provinciales"}.</li>
         <li>No presenta solicitudes ni paga tasas por ti.</li>
         <li>No te pide cuenta ni datos personales.</li>
         <li>No es una web oficial: es un proyecto personal y gratuito.</li>
