@@ -60,7 +60,7 @@ function basica(c: Convocatoria, ctx: Contexto) {
   const ruta = (r: string) => new URL(`${ctx.base.replace(/\/?$/, "/")}${r}`, ctx.origen).href;
   return {
     referencia: c.referencia,
-    /** Diario oficial del anuncio: BOE, DOG (Galicia) o BOCYL (Castilla y León). */
+    /** Diario oficial del anuncio: BOE, DOG (Galicia), BOCYL (Castilla y León) o BOPV (País Vasco). */
     diario: diarioDe(c),
     titulo: frase(c.titulo) || c.referencia,
     organismo: c.organismo,
@@ -95,6 +95,8 @@ export function detalle(meta: Meta, c: Convocatoria, ctx: Contexto) {
       ...basica(c, ctx),
       avisos: avisos(c, avisoDatos(c)),
       titulacion_minima: estudiosMinimos(c),
+      /** Convocatorias del BOPV: qué perfil lingüístico piden, si el anuncio lo dice. */
+      euskera: c.fuente === "BOPV" ? c.requisitos : null,
       /** Personal laboral de Castilla y León: lo que pide su convenio para esa categoría. */
       segun_convenio: c.titulacion_origen === "convenio" ? { titulacion: c.titulacion, otros_requisitos: c.requisitos, aviso: avisoTitulacion(c) } : null,
       plazas_por_turno: {
@@ -115,7 +117,7 @@ export function detalle(meta: Meta, c: Convocatoria, ctx: Contexto) {
 
 /** Las que tienen detalle: todas menos las cerradas al generar los datos. */
 export const publicables = (convocatorias: Convocatoria[]) =>
-  convocatorias.filter((c) => c.estado !== "cerrado" && /^(?:BOE-[A-Z]-\d{4}-\d+|DOG-[\w-]+|CYL-\d+)$/.test(c.referencia));
+  convocatorias.filter((c) => c.estado !== "cerrado" && /^(?:BOE-[A-Z]-\d{4}-\d+|DOG-[\w-]+|CYL-\d+|BOPV-\d{9}(?:-\d+)?)$/.test(c.referencia));
 
 // ------------------------------------------------------------------- filtros
 

@@ -58,6 +58,14 @@ SOURCES: dict[str, Source] = {
         "csv",
         "Oposiciones de la Junta de Castilla y León; solo con `exportar --con-cyl`",
     ),
+    "bopv": Source(
+        "bopv",
+        "BOPV - Boletín Oficial del País Vasco (Open Data Euskadi)",
+        "https://opendata.euskadi.eus/api-bopv/?api=bopv",
+        config.TTL_BOE_SUMARIO,
+        "json",
+        "Oposiciones del Gobierno Vasco y de Osakidetza; solo con `exportar --con-bopv`",
+    ),
     "pdf": Source(
         "pdf",
         "PDF de la convocatoria",

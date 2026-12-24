@@ -182,17 +182,33 @@ Solo para `exportar --con-cyl` (lo que publica la web); no entra en el índice d
 - Licencia CC BY 4.0, según el [conjunto de datos](https://datosabiertos.jcyl.es/web/jcyl/set/es/sector-publico/convocatoriaspublicas/1284165772128)
   y los [términos de uso](https://datosabiertos.jcyl.es/web/es/catalogo-datos/terminos.html): hay que citar la fuente.
 
+## Boletín Oficial del País Vasco (BOPV)
+
+Solo para `exportar --con-bopv` (lo que publica la web); no entra en el índice del CLI.
+
+- API de [Open Data Euskadi](https://opendata.euskadi.eus/api-bopv/?api=bopv), sin clave: los anuncios de cada mes, con su texto.
+- Entran las convocatorias del Gobierno Vasco, sus organismos y Osakidetza. No entran bolsas, listas, jefaturas ni
+  traslados. Las de maestros y profesores se quedan fuera porque también salen en el BOE.
+- Una ficha por escala cuando la orden trae un anexo para cada una. Las tablas no vienen en la API («Véase el .PDF»):
+  si la titulación está en una, queda vacía.
+- Grupo: el de Osakidetza lo dice junto a la tasa; el del Gobierno Vasco lo fija su cuerpo (Ley 7/2021, arts. 9 y 10,
+  BOE-A-2021-20732). Los cuerpos penitenciarios son de otra ley y se quedan sin grupo.
+- Cambios: se emparejan por la fecha de la orden que citan y su título. Se avisa y se enlaza; si abren otro plazo, se usa
+  ese, y si tocan las plazas, dejan de darse. Si la convocatoria es más antigua que lo leído, sale una ficha con el plazo nuevo.
+- Licencia CC BY 4.0, según el [conjunto de datos](https://datos.gob.es/es/catalogo/a16003011-publicaciones-del-boletin-oficial-del-pais-vasco-desde-el-ano-2008).
+
 ## Atribución y reutilización
 
 - Punto de Acceso General, Administración General del Estado.
 - Boletín Oficial del Estado, Agencia Estatal Boletín Oficial del Estado.
 - Diario Oficial de Galicia, Xunta de Galicia (solo en la web).
 - Junta de Castilla y León, datos abiertos (solo en la web).
+- Boletín Oficial del País Vasco, Open Data Euskadi (solo en la web).
 
 El programa de terminal no redistribuye los datos: consulta las fuentes en cada ejecución y enlaza a la
 convocatoria oficial. La web sí publica fichas hechas con datos del BOE, cuya licencia lo permite citando la
-fuente («Basado en datos de la Agencia Estatal Boletín Oficial del Estado»), del Diario Oficial de Galicia
-y de los datos abiertos de Castilla y León. Del PAG, que no concede
+fuente («Basado en datos de la Agencia Estatal Boletín Oficial del Estado»), del Diario Oficial de Galicia,
+de los datos abiertos de Castilla y León y del Boletín Oficial del País Vasco. Del PAG, que no concede
 licencia expresa, no publica ningún dato: solo lo usa para localizar anuncios del BOE y para dejar vacías
 las plazas o el grupo que no cuadran. Revisa las condiciones de reutilización de cada boletín antes de
 redistribuir. Proyecto no oficial.

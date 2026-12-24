@@ -20,11 +20,11 @@ cambiar comportamiento.
 - No redistribuyas PDFs ni datos completos de terceros; enlaza a la fuente oficial.
 - `exportar` (`web.py`) solo saca campos de la ficha y enlaces: nunca `raw`, textos de los
   anuncios ni PDFs. Si cambias la forma de los JSON de forma incompatible, sube `SCHEMA_VERSION`.
-- La web pública solo publica datos del BOE, del Diario Oficial de Galicia y de los datos abiertos de Castilla y León
-  (`exportar --solo-boe --con-doga --con-cyl`). Del BOE: su licencia tipo permite
+- La web pública solo publica datos del BOE, del Diario Oficial de Galicia, de los datos abiertos de Castilla y León y del BOPV
+  (`exportar --solo-boe --con-doga --con-cyl --con-bopv`). Del BOE: su licencia tipo permite
   reutilizar citando «Basado en datos de la Agencia Estatal Boletín Oficial del Estado» con enlace
   a boe.es. El aviso legal de la Xunta permite reutilizar el DOG citando la fuente y sin desnaturalizarlo; su
-  `robots.txt` no deja recorrer los PDF: solo HTML. Castilla y León: CC BY 4.0, solo su CSV (ni los PDF ni el BOCYL, por su `robots.txt`). Otro boletín, solo si su licencia lo permite de forma expresa. El PAG no concede licencia expresa: úsalo solo en local (CLI y comprobaciones), nunca
+  `robots.txt` no deja recorrer los PDF: solo HTML. Castilla y León: CC BY 4.0, solo su CSV (ni los PDF ni el BOCYL, por su `robots.txt`). BOPV: CC BY 4.0, por su API. Otro boletín, solo si su licencia lo permite de forma expresa. El PAG no concede licencia expresa: úsalo solo en local (CLI y comprobaciones), nunca
   en lo que se publica.
 - Las fechas de cierre estimadas no se prorrogan por defecto (fecha prudente) y la web las muestra
   como aproximadas y con un día de margen. No presentes una estimación como fecha exacta.
@@ -44,6 +44,8 @@ cambiar comportamiento.
   correcciones del DOG, emparejadas por las dos fechas que citan y el título.
 - `src/oposiciones/providers/cyl.py`: datos abiertos de la Junta de Castilla y León, solo para `exportar --con-cyl`. No dicen la
   titulación: la del personal laboral, de `cyl_convenio.py` (su convenio; no añadas una categoría sin leerla allí). Si falla, se publica sin ellas.
+- `src/oposiciones/providers/bopv.py`: Boletín Oficial del País Vasco, solo para `exportar --con-bopv`. Una ficha por anexo; el grupo, por la Ley
+  7/2021 o la tasa de Osakidetza. Maestros y profesores, del BOE, para no duplicar. Si falla, se publica sin él.
 - `src/oposiciones/providers/pdf.py`: extracción determinista de requisitos.
 - `src/oposiciones/providers/boletines.py`: en qué boletín, número y fecha están las bases, y la
   página de cada boletín. No añadas una dirección sin comprobarla; sin ella se enlaza al directorio del BOE.

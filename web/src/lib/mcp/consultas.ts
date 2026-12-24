@@ -427,7 +427,7 @@ export function verConvocatoria(datos: Datos, referencia: string, ctx: Contexto)
       aviso_titulacion: (c.grupos?.length ?? 0) > 1
         ? `Convoca plazas de varios grupos (${c.grupos!.join(", ")}): la titulación depende de la plaza. Para la de una en concreto, usa leer_convocatoria.`
         : avisoTitulacion(c),
-      otros_requisitos: c.titulacion_origen ? (c.requisitos ?? undefined) : undefined,
+      otros_requisitos: c.titulacion_origen || c.fuente === "BOPV" ? (c.requisitos ?? undefined) : undefined,
       tasa_examen_euros: a?.tasa?.por_grupo
         ? { valor: null, por_grupo: a.tasa.por_grupo, nota: "Depende del grupo de la plaza: da la del grupo que interese al usuario." }
         : conValor(a?.tasa),

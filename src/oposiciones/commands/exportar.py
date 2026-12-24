@@ -13,7 +13,7 @@ from .. import config, progreso, seguibles, web
 from ..db import refresh_states
 from ..errors import OposicionesError
 from ..normalize import parse_date, today
-from ..providers import boe, boe_convocatorias, cyl, doga
+from ..providers import boe, boe_convocatorias, bopv, cyl, doga
 from ..providers import correcciones as correcciones_boe
 from ..runtime import State, cobertura_boe, emit, ensure_index, state_of
 from .analizar import _from_record
@@ -218,6 +218,20 @@ def _cyl(
     return fichas, analisis
 
 
+def _bopv(
+    state: State, base: date, historico: bool
+) -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]]]:
+    """Fichas vigentes del Boletín Oficial del País Vasco y su análisis."""
+    fichas, analisis, avisos = bopv.sincronizar(
+        state.fetcher, base - timedelta(days=config.BOE_DIAS), base
+    )
+    for ficha in fichas:
+        refresh_states(ficha, base)
+    fichas = [f for f in fichas if historico or _vigente(f, base)]
+    state.warnings.extend(avisos)
+    return fichas, analisis
+
+
 def register(app: typer.Typer) -> None:
     @app.command(
         "exportar",
@@ -275,6 +289,14 @@ def register(app: typer.Typer) -> None:
                 "abiertos. Si no responden, se exporta sin ellas.",
             ),
         ] = False,
+        con_bopv: Annotated[
+            bool,
+            typer.Option(
+                "--con-bopv",
+                help="Añade las convocatorias del Gobierno Vasco y de Osakidetza que publica el "
+                "Boletín Oficial del País Vasco. Si no responde, se exporta sin ellas.",
+            ),
+        ] = False,
         seguibles_: Annotated[
             int,
             typer.Option(
@@ -327,6 +349,12 @@ def register(app: typer.Typer) -> None:
                 if analisis is not None:
                     analisis.update(suyos)
                 fuentes = (*fuentes, "CYL")
+            if con_bopv:
+                vascas, suyos = _bopv(state, base, historico)
+                records = [*records, *vascas]
+                if analisis is not None:
+                    analisis.update(suyos)
+                fuentes = (*fuentes, "BOPV")
             documentos = web.construir(
                 records,
                 fuente=source_info(index),
