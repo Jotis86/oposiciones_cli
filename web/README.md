@@ -46,6 +46,8 @@ quien construye, y un build hecho en un equipo con una versión que Vercel no ad
 - `--con-cyl`: añade las oposiciones de la Junta de Castilla y León, de sus datos abiertos (CC BY 4.0). Su referencia empieza
   por CYL y su `diario` es BOCYL. No se puede leer su texto ni seguirlas. La titulación del personal
   laboral sale de su convenio (`titulacion_origen`) y se dice.
+- `--con-bopv`: añade las oposiciones del Gobierno Vasco y de Osakidetza, del Boletín Oficial del País Vasco (CC BY 4.0). Su
+  referencia empieza por BOPV y, si la orden convoca varias escalas, acaba en `-1`, `-2`… No se puede leer su texto ni seguirlas.
 - `--solo-boe`: el resto sale solo del BOE, que tiene licencia de reutilización clara.
   El PAG no concede licencia expresa, así que no se publica: sus fichas con anuncio en el BOE se
   rehacen desde ese anuncio y las que solo están en boletines autonómicos se omiten. El PAG solo
@@ -66,14 +68,14 @@ la función al construir, así que van siempre a la par.
 | --- | --- |
 | `buscar_convocatorias` | Busca por texto, lugar (comunidad, provincia o municipio), grupo, turno, administración, fecha de cierre o de publicación, plazo reabierto o plazas mínimas |
 | `a_que_me_puedo_presentar` | Según los estudios (y si ya es funcionario), separa las que encajan por nivel de las dudosas, agrupadas por motivo; admite lugar, puesto y carrera |
-| `ver_convocatoria` | Detalle de una convocatoria por su referencia (BOE, DOG o CYL): plazos, plazas por turno, tasa, temario y en qué boletín, número y fecha están las bases |
+| `ver_convocatoria` | Detalle de una convocatoria por su referencia (BOE, DOG, CYL o BOPV): plazos, plazas por turno, tasa, temario y en qué boletín, número y fecha están las bases |
 | `leer_convocatoria` | Lee el anuncio en el BOE o en el DOG cuando se pide y devuelve un apartado (requisitos, examen, temario…) o los párrafos que mencionan algo |
 | `como_va_mi_convocatoria` | Lo que el BOE ha publicado después de una convocatoria, también si ya cerró: admitidos, tribunal, fecha del examen, aprobados y nombramientos. Por referencia o por nombre |
 | `proximos_cierres` | Lo que cierra en los próximos días, agrupado por fecha; admite lugar, grupo y turno |
 | `resumen_convocatorias` | Convocatorias y plazas (total, turno libre y promoción interna) por comunidad, provincia, grupo o administración |
 
 Cada respuesta lleva la cita «Basado en datos de la Agencia Estatal Boletín Oficial del Estado»
-(o la del Diario Oficial de Galicia o la Junta de Castilla y León) con su enlace, y las fechas estimadas incluyen `presentar_antes_de` (un día de margen; si ya no
+(o la del Diario Oficial de Galicia, la Junta de Castilla y León o el Boletín Oficial del País Vasco) con su enlace, y las fechas estimadas incluyen `presentar_antes_de` (un día de margen; si ya no
 queda, es `null` y `aviso` lo explica). GET y DELETE responden 405: en modo sin sesión no hay flujo que
 abrir ni sesión que cerrar.
 
@@ -119,7 +121,7 @@ HTTP) y `src/pages/mcp.ts` (la ruta, que Vercel ejecuta como función).
 
 ## API (`/api/v1`)
 
-JSON de solo lectura, sin claves ni registro, para que otras webs o programas usen los datos (BOE, DOG y BOCYL; `diario` dice de cuál es cada una). Dos direcciones:
+JSON de solo lectura, sin claves ni registro, para que otras webs o programas usen los datos (BOE, DOG, BOCYL y BOPV; `diario` dice de cuál es cada una). Dos direcciones:
 
 | Dirección | Qué devuelve | Cómo se sirve |
 | --- | --- | --- |
@@ -140,6 +142,7 @@ curl 'https://opositai.es/api/v1/convocatorias?comunidad=andalucia&grupo=C1'
   ya ha pasado, el plazo puede haber terminado y hay que confirmarlo en las bases.
 - No hay «abierto» ni «días restantes» porque caducan: calcúlalos con `inicio` y `cierre`.
 - Quien publique estos datos tiene que citar la fuente (`fuentes`, la de cada diario, con enlace) y mostrar los `avisos`.
+- En el detalle, `euskera` dice qué perfil lingüístico piden las del BOPV (en las demás, y si no consta, `null`).
 - En el detalle, `titulacion_minima` es el nivel de estudios. `segun_convenio` (solo personal laboral de Castilla y León) da el
   título y el carnet que pide su convenio, con un `aviso`: las bases pueden concretar más.
 - Los campos no se quitan ni cambian de sentido en `v1`; se pueden añadir.

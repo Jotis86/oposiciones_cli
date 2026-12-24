@@ -71,6 +71,14 @@ ATRIBUCION = [
         "condiciones": "https://datosabiertos.jcyl.es/web/es/catalogo-datos/terminos.html",
     },
     {
+        # CC BY 4.0, según la ficha del conjunto de datos en datos.gob.es.
+        "nombre": "Boletín Oficial del País Vasco (BOPV)",
+        "titular": "Gobierno Vasco",
+        "cita": "Basado en datos del Boletín Oficial del País Vasco, de Open Data Euskadi (CC BY 4.0)",
+        "url": "https://opendata.euskadi.eus/api-bopv/?api=bopv",
+        "condiciones": "https://www.euskadi.eus/gobierno-vasco/-/informacion-legal-opendata/",
+    },
+    {
         "nombre": "Punto de Acceso General (PAG)",
         "titular": "Ministerio para la Transformación Digital y de la Función Pública",
         "cita": "Origen de los datos: Punto de Acceso General, Ministerio para la Transformación "

@@ -38,6 +38,10 @@ CYL_LISTADO = (
     "https://datosabiertos.jcyl.es/web/jcyl/risp/es/sector-publico/convocatoriaspublicas/"
     "1284165772128.csv"
 )
+BOPV_ACTOS = (
+    "https://api.euskadi.eus/bopv/administrative-acts/{anio}/{mes:02}"
+    "?currentPage={pagina}&itemsOfPage=100&lang=SPANISH"
+)
 DOGA_SECCION = DOGA_BASE + "/dog/Publicados/{fecha:%Y}/{fecha:%Y%m%d}/Secciones{n}_es.html"
 
 MCP_INSTALL = "uv tool install 'oposiciones-cli[mcp]'"

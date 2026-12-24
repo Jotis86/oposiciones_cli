@@ -54,7 +54,7 @@ export interface Convocatoria {
   plazas_internas: number | null;
   plazas_discapacidad: number | null;
   plazas_detalle: Record<string, number | null>;
-  fuente: "PAG" | "BOE" | "DOG" | "CYL";
+  fuente: "PAG" | "BOE" | "DOG" | "CYL" | "BOPV";
   descripcion: string | null;
   titulacion: string | null;
   /** «convenio»: no la dice la convocatoria, sino el convenio del personal laboral. */
@@ -206,6 +206,11 @@ export function conDoga(): boolean {
 /** ¿Y los datos abiertos de la Junta de Castilla y León? (exportar con --con-cyl) */
 export function conCyl(): boolean {
   return (datos().meta.seleccion.fuentes ?? []).includes("CYL");
+}
+
+/** ¿Y el Boletín Oficial del País Vasco? (exportar con --con-bopv) */
+export function conBopv(): boolean {
+  return (datos().meta.seleccion.fuentes ?? []).includes("BOPV");
 }
 
 /** Nombre de las fuentes publicadas, para «publicadas en …» y «a partir de los anuncios de …». */
