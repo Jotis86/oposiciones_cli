@@ -112,6 +112,51 @@ cierran: no cuentan como abiertas. `resumen_convocatorias` cuenta las mismas que
 Código: `src/lib/mcp/busqueda.ts` (puestos y lugares), `src/lib/mcp/estudios.ts` (a qué encajan unos estudios), `src/lib/mcp/seguimiento.ts` (cómo va una convocatoria), `src/lib/mcp/consultas.ts` (consultas puras), `src/lib/mcp/servidor.ts` (herramientas y
 HTTP) y `src/pages/mcp.ts` (la ruta, que Vercel ejecuta como función).
 
+## API (`/api/v1`)
+
+JSON de solo lectura, sin claves ni registro, para que otras webs o programas usen los datos (solo BOE). Dos direcciones:
+
+| Dirección | Qué devuelve | Cómo se sirve |
+| --- | --- | --- |
+| `/api/v1/convocatorias` | Las convocatorias sin cerrar, con filtros opcionales | Función; la CDN guarda cada respuesta |
+| `/api/v1/convocatorias/BOE-A-2026-13159.json` | Una, con plazas por turno, plazos, correcciones y dónde están las bases | Fichero estático |
+
+Filtros (se combinan con `&`): `provincia`, `comunidad`, `grupo` (A1, A2, B, C1, C2 o SIN), `turno` (libre, interna o
+discapacidad) y `cierra_antes` (AAAA-MM-DD, sin incluir ese día).
+
+```bash
+curl 'https://opositai.es/api/v1/convocatorias?comunidad=andalucia&grupo=C1'
+```
+
+- `sin_dato` cuenta, por filtro, las que podrían cumplir pero cuyo anuncio no da ese dato. No están en la lista.
+  El personal laboral no tiene grupo, así que no cuenta como dato que falta.
+- Sin `cierre` no consta la fecha y puede haber terminado. Con `cierre_estimado`, usa `presentar_antes_de` (un día de margen).
+- No hay «abierto» ni «días restantes» porque caducan: calcúlalos con `inicio` y `cierre`.
+- Quien publique estos datos tiene que citar la fuente (`fuente.cita`, con enlace) y mostrar los `avisos`.
+- Los campos no se quitan ni cambian de sentido en `v1`; se pueden añadir.
+
+Errores: 400 (filtro desconocido, repetido o con un valor que no existe; `valores` da los válidos), 405 (solo GET), 414
+(consulta demasiado larga) y 429 (demasiadas peticiones, si está puesta la regla de abajo). Una referencia que no está da 404 con la página HTML de la web.
+
+Protección: solo lectura, sin texto libre, sin salir a la red ni guardar nada; los errores no repiten lo recibido y
+los enlaces salen de `SITE_URL`, no de la cabecera Host. La CDN guarda cada combinación de filtros hasta medianoche
+(12 horas como mucho), pero eso no frena a quien cambie de filtros en cada petición: para eso hace falta el límite por
+IP, que **no está en el código**. Es una regla del firewall de Vercel, compartida con `/mcp` (el plan gratuito admite una).
+Holgada, porque los asistentes juntan a muchos usuarios en pocas IP:
+
+```bash
+cd web
+npx vercel firewall rules add "Limite por IP" \
+  --condition '{"type":"path","op":"pre","value":"/api/"}' \
+  --or --condition '{"type":"path","op":"pre","value":"/mcp"}' \
+  --action rate_limit --rate-limit-window 60 --rate-limit-requests 300 \
+  --rate-limit-keys ip --rate-limit-action rate_limit --yes
+npx vercel firewall diff      # revisar
+npx vercel firewall publish   # activar
+```
+
+Código: `src/lib/api.ts` (filtros, respuestas y cabeceras), `src/pages/api/v1/convocatorias/` (rutas) y `tests/api.test.ts`.
+
 ## Despliegue en Vercel
 
 El flujo `.github/workflows/web.yml` lo hace cada mañana (con dos horas de reserva, que no hacen

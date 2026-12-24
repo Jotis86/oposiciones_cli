@@ -62,6 +62,8 @@ cambiar comportamiento.
   sumario, y los cuerpos del anuncio si el título no los nombra.
 - `web/src/lib/mcp/seguimiento.ts`: `como_va_mi_convocatoria`. Usa las referencias posteriores que anota el BOE; no
   enlaza por parecido ni devuelve listas de personas.
+- `web/src/lib/api.ts` y `web/src/pages/api/v1/`: API pública (lista con filtros y detalle estático). Sin frases de los
+  anuncios, sin texto libre y sin nada que caduque; en `v1` se añaden campos, no se quitan. Documentada en `web/README.md`.
 - `skills/elegir-oposicion/`: skill opcional para el MCP público. Lo que valga para todos los asistentes va en
   `INSTRUCCIONES` (`servidor.ts`), no aquí. Si la cambias, compara respuestas con y sin ella.
 - `web/src/lib/mcp/presentacion.ts`: en cada respuesta, cómo contarla, el nombre de OpositAI y el enlace ya escrito.

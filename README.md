@@ -427,6 +427,9 @@ explica el proyecto, enseña respuestas reales del servidor MCP y da su direcci�
 conectarlo, más una ficha por convocatoria (a la que enlaza el MCP) y el servidor MCP remoto en
 `/mcp`. Se actualiza cada mañana con `.github/workflows/web.yml`.
 
+También hay una API JSON de solo lectura en `/api/v1/convocatorias`: filtros, campos y límites, en
+[`web/README.md`](https://github.com/Jotis86/oposiciones_cli/blob/main/web/README.md#api-apiv1).
+
 `--solo-boe` publica solo datos del BOE, que tiene licencia de reutilización clara (el PAG no
 concede licencia expresa). Las fichas del PAG con anuncio en el BOE se rehacen desde ese anuncio
 y, si sus plazas no cuadran con las del PAG (comprobación local), se exportan sin cifra; las que
