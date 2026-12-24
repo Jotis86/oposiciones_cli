@@ -1,7 +1,7 @@
 name: web
 
 # Cada mañana: datos del día (PAG + BOE, con la caché del BOE entre ejecuciones), exportación
-# solo BOE, tests y despliegue en Vercel ya construido (Vercel no ejecuta Python ni descarga el
+# de BOE y Diario Oficial de Galicia (nunca del PAG), tests y despliegue en Vercel ya construido (Vercel no ejecuta Python ni descarga el
 # BOE). Si algo falla, no se publica y la web sigue con la versión anterior.
 #
 # Secretos del repositorio: VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID.
@@ -83,8 +83,8 @@ jobs:
       - name: Actualizar datos
         run: uv run --no-sync oposiciones actualizar
 
-      - name: Exportar para la web (solo BOE)
-        run: uv run --no-sync oposiciones exportar --out web/data --requisitos --solo-boe --seguibles 540
+      - name: Exportar para la web (BOE y DOG)
+        run: uv run --no-sync oposiciones exportar --out web/data --requisitos --solo-boe --con-doga --seguibles 540
 
       # No publicar datos viejos ni una exportación sospechosamente pequeña.
       - name: Comprobar los datos antes de publicar
@@ -108,8 +108,13 @@ jobs:
               errores.append(f"los datos son del {actualizado}, no de hoy")
           if total < 100:
               errores.append(f"solo {total} convocatorias: el BOE o el PAG han podido fallar")
-          if meta["seleccion"].get("fuentes") != ["BOE"]:
-              errores.append("la exportación incluye fuentes distintas del BOE")
+          if meta["seleccion"].get("fuentes") != ["BOE", "DOG"]:
+              errores.append("la exportación incluye fuentes distintas del BOE y el DOG")
+          # Sin ninguna del DOG se publica igual (el BOE no debe esperar), pero queda avisado.
+          gallegas = sum(c["fuente"] == "DOG" for c in json.load(open("web/data/convocatorias.json"))["convocatorias"])
+          print(f"del DOG={gallegas}")
+          if not gallegas:
+              print("::warning::Ninguna convocatoria del Diario Oficial de Galicia: puede haber fallado")
           if errores:
               sys.exit("No se publica: " + "; ".join(errores))
           EOF

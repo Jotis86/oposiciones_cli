@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -13,7 +13,7 @@ from .. import config, progreso, seguibles, web
 from ..db import refresh_states
 from ..errors import OposicionesError
 from ..normalize import parse_date, today
-from ..providers import boe, boe_convocatorias
+from ..providers import boe, boe_convocatorias, doga
 from ..providers import correcciones as correcciones_boe
 from ..runtime import State, cobertura_boe, emit, ensure_index, state_of
 from .analizar import _from_record
@@ -187,6 +187,22 @@ def solo_boe(
     return salida, resumen
 
 
+def _doga(
+    state: State, base: date, historico: bool
+) -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]]]:
+    """Fichas vigentes del Diario Oficial de Galicia y su análisis."""
+    barra = progreso.Barra("Diario Oficial de Galicia", config.BOE_DIAS, "días")
+    fichas, analisis, avisos = doga.sincronizar(
+        state.fetcher, base - timedelta(days=config.BOE_DIAS), base, lambda n, _: barra.avanza(n)
+    )
+    for ficha in fichas:
+        refresh_states(ficha, base)
+    fichas = [f for f in fichas if historico or _vigente(f, base)]
+    barra.fin(f"{len(fichas)} convocatorias")
+    state.warnings.extend(avisos)
+    return fichas, analisis
+
+
 def register(app: typer.Typer) -> None:
     @app.command(
         "exportar",
@@ -228,6 +244,14 @@ def register(app: typer.Typer) -> None:
                 "del PAG se rehacen desde su anuncio del BOE y las que no tienen anuncio se omiten.",
             ),
         ] = False,
+        con_doga: Annotated[
+            bool,
+            typer.Option(
+                "--con-doga",
+                help="Añade las convocatorias de la Xunta y del Servicio Gallego de Salud que "
+                "publica el Diario Oficial de Galicia. Si el DOG falla, se exporta sin ellas.",
+            ),
+        ] = False,
         seguibles_: Annotated[
             int,
             typer.Option(
@@ -266,6 +290,14 @@ def register(app: typer.Typer) -> None:
                 if not historico:
                     records = [r for r in records if _vigente(r, base)]
                 records.sort(key=lambda r: str(r.get("referencia")))
+            analisis = analizar_todas(state, records) if requisitos else None
+            fuentes: tuple[str, ...] = ("BOE",) if solo_boe_ else ("BOE", "PAG")
+            if con_doga:
+                gallegas, suyos = _doga(state, base, historico)
+                records = [*records, *gallegas]
+                if analisis is not None:
+                    analisis.update(suyos)
+                fuentes = (*fuentes, "DOG")
             documentos = web.construir(
                 records,
                 fuente=source_info(index),
@@ -274,8 +306,8 @@ def register(app: typer.Typer) -> None:
                 incluir_bolsas=incluir_bolsas,
                 base=base,
                 indice_actualizado=index.meta().get("last_sync_iso"),
-                analisis=analizar_todas(state, records) if requisitos else None,
-                fuentes=("BOE",) if solo_boe_ else ("BOE", "PAG"),
+                analisis=analisis,
+                fuentes=fuentes,
                 # Semanas completas hasta la última actualización del índice, no hasta hoy:
                 # con un índice de hace días la última semana saldría a medias.
                 por_semana=web.publicadas_por_semana(

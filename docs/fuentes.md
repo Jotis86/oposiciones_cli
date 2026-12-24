@@ -155,14 +155,27 @@ Cuando una ficha del PAG enlaza a un PDF del BOE, `analizar` prefiere el XML del
 limpio y no requiere OCR. Para PDFs de boletines autonómicos se usa `pypdf` y extracción
 determinista.
 
+## DOG: Diario Oficial de Galicia
+
+Solo para `exportar --con-doga` (lo que publica la web); no entra en el índice del CLI.
+
+- Sección «IV. Oposiciones y concursos» de cada día y los anuncios de convocatoria, en castellano y en HTML
+  (`robots.txt` pide no recorrer los PDF). 45 días, con caché.
+- Entran las convocatorias de acceso de la Xunta y del Servicio Gallego de Salud. No entran bolsas, listas ni
+  traslados, ni las de ayuntamientos, universidades y Policía Local, que ya salen del BOE.
+- Correcciones: se emparejan por la fecha de la resolución, la del DOG que citan y el título. Si hay duda, solo se avisa.
+- El [aviso legal de la Xunta](https://www.xunta.gal/aviso-legal-do-portal-da-xunta) permite reutilizarlo citando la
+  fuente y sin desnaturalizar el contenido.
+
 ## Atribución y reutilización
 
 - Punto de Acceso General, Administración General del Estado.
 - Boletín Oficial del Estado, Agencia Estatal Boletín Oficial del Estado.
+- Diario Oficial de Galicia, Xunta de Galicia (solo en la web).
 
 El programa de terminal no redistribuye los datos: consulta las fuentes en cada ejecución y enlaza a la
 convocatoria oficial. La web sí publica fichas hechas con datos del BOE, cuya licencia lo permite citando la
-fuente («Basado en datos de la Agencia Estatal Boletín Oficial del Estado»). Del PAG, que no concede
+fuente («Basado en datos de la Agencia Estatal Boletín Oficial del Estado»), y del Diario Oficial de Galicia. Del PAG, que no concede
 licencia expresa, no publica ningún dato: solo lo usa para localizar anuncios del BOE y para dejar vacías
 las plazas o el grupo que no cuadran. Revisa las condiciones de reutilización de cada boletín antes de
 redistribuir. Proyecto no oficial.

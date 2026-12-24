@@ -176,7 +176,7 @@ function conversacionFicha(datos: Datos, ctx: Contexto): Conversacion | null {
       });
       filas.push({ clave: "Bases", valor: bases });
       const enlaces = [{ texto: "Ver ficha", href: rutaFicha(v.referencia), externo: false }];
-      if (v.url_oficial) enlaces.push({ texto: "Anuncio del BOE", href: v.url_oficial, externo: true });
+      if (v.url_oficial) enlaces.push({ texto: "Anuncio oficial", href: v.url_oficial, externo: true });
       return {
         corto: texto.charAt(0).toUpperCase() + texto.slice(1),
         pregunta,

@@ -33,6 +33,8 @@ PAG_EXPORT = f"{PAG_BASE}/content/sling/endpoints/pag/front-elastic/empleo-elast
 BOE_SUMARIO = "https://www.boe.es/datosabiertos/api/boe/sumario/{fecha}"
 BOE_DOC_XML = "https://www.boe.es/diario_boe/xml.php?id={boe_id}"
 BOE_DOC_HTML = "https://www.boe.es/diario_boe/txt.php?id={boe_id}"
+DOGA_BASE = "https://www.xunta.gal"
+DOGA_SECCION = DOGA_BASE + "/dog/Publicados/{fecha:%Y}/{fecha:%Y%m%d}/Secciones{n}_es.html"
 
 MCP_INSTALL = "uv tool install 'oposiciones-cli[mcp]'"
 PDF_INSTALL = "uv tool install 'oposiciones-cli[pdf]'"

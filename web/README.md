@@ -41,7 +41,9 @@ quien construye, y un build hecho en un equipo con una versión que Vercel no ad
   actualizar), así que tras la primera vez apenas descarga nada. La ficha solo pinta lo auditado
   (tasa, temario y titulación, con su frase de evidencia) y el aviso de en qué boletín están las
   bases; las listas de requisitos y pruebas no, porque salen fragmentos.
-- `--solo-boe`: la web publica solo datos del BOE, que tiene licencia de reutilización clara.
+- `--con-doga`: añade las oposiciones de la Xunta y del Servicio Gallego de Salud, del Diario Oficial de Galicia (DOG).
+  Su aviso legal permite reutilizarlo citando la fuente. Cada ficha cita su diario; `como_va_mi_convocatoria` no las sigue.
+- `--solo-boe`: el resto sale solo del BOE, que tiene licencia de reutilización clara.
   El PAG no concede licencia expresa, así que no se publica: sus fichas con anuncio en el BOE se
   rehacen desde ese anuncio y las que solo están en boletines autonómicos se omiten. El PAG solo
   se usa en local para comprobar las plazas y el grupo de las fichas rehechas.
@@ -61,14 +63,14 @@ la función al construir, así que van siempre a la par.
 | --- | --- |
 | `buscar_convocatorias` | Busca por texto, lugar (comunidad, provincia o municipio), grupo, turno, administración, fecha de cierre o de publicación, plazo reabierto o plazas mínimas |
 | `a_que_me_puedo_presentar` | Según los estudios (y si ya es funcionario), separa las que encajan por nivel de las dudosas, agrupadas por motivo; admite lugar, puesto y carrera |
-| `ver_convocatoria` | Detalle de una convocatoria por su referencia del BOE: plazos, plazas por turno, tasa, temario y en qué boletín, número y fecha están las bases |
-| `leer_convocatoria` | Lee el anuncio en el BOE cuando se pide y devuelve un apartado (requisitos, examen, temario…) o los párrafos que mencionan algo |
+| `ver_convocatoria` | Detalle de una convocatoria por su referencia (BOE o DOG): plazos, plazas por turno, tasa, temario y en qué boletín, número y fecha están las bases |
+| `leer_convocatoria` | Lee el anuncio en el BOE o en el DOG cuando se pide y devuelve un apartado (requisitos, examen, temario…) o los párrafos que mencionan algo |
 | `como_va_mi_convocatoria` | Lo que el BOE ha publicado después de una convocatoria, también si ya cerró: admitidos, tribunal, fecha del examen, aprobados y nombramientos. Por referencia o por nombre |
 | `proximos_cierres` | Lo que cierra en los próximos días, agrupado por fecha; admite lugar, grupo y turno |
 | `resumen_convocatorias` | Convocatorias y plazas (total, turno libre y promoción interna) por comunidad, provincia, grupo o administración |
 
 Cada respuesta lleva la cita «Basado en datos de la Agencia Estatal Boletín Oficial del Estado»
-con su enlace, y las fechas estimadas incluyen `presentar_antes_de` (un día de margen; si ya no
+(o la del Diario Oficial de Galicia) con su enlace, y las fechas estimadas incluyen `presentar_antes_de` (un día de margen; si ya no
 queda, es `null` y `aviso` lo explica). GET y DELETE responden 405: en modo sin sesión no hay flujo que
 abrir ni sesión que cerrar.
 
@@ -94,7 +96,7 @@ Los filtros no esconden lo que no se sabe:
 - `grupo`: `sin_grupo` dice cuántas cumplen el resto de filtros sin grupo conocido (y cuántas son de
   personal laboral, que no tiene); `incluir_sin_grupo: true` las añade.
 - `turno` (libre, interna o discapacidad): `turno_sin_dato` dice cuáles no lo aclaran.
-- `publicada_desde`: las publicadas en el BOE desde una fecha.
+- `publicada_desde`: las publicadas desde una fecha.
 - `plazo_reabierto: true`: solo las que el BOE reabrió.
 
 En las convocatorias del Estado con varios grupos, la tasa va en `por_grupo`.
@@ -114,7 +116,7 @@ HTTP) y `src/pages/mcp.ts` (la ruta, que Vercel ejecuta como función).
 
 ## API (`/api/v1`)
 
-JSON de solo lectura, sin claves ni registro, para que otras webs o programas usen los datos (solo BOE). Dos direcciones:
+JSON de solo lectura, sin claves ni registro, para que otras webs o programas usen los datos (BOE y DOG; `diario` dice de cuál es cada una). Dos direcciones:
 
 | Dirección | Qué devuelve | Cómo se sirve |
 | --- | --- | --- |
@@ -134,7 +136,7 @@ curl 'https://opositai.es/api/v1/convocatorias?comunidad=andalucia&grupo=C1'
 - Sin `cierre` no consta la fecha y puede haber terminado. Con `cierre_estimado`, usa `presentar_antes_de` (un día de margen); si
   ya ha pasado, el plazo puede haber terminado y hay que confirmarlo en las bases.
 - No hay «abierto» ni «días restantes» porque caducan: calcúlalos con `inicio` y `cierre`.
-- Quien publique estos datos tiene que citar la fuente (`fuente.cita`, con enlace) y mostrar los `avisos`.
+- Quien publique estos datos tiene que citar la fuente (`fuentes`, la de cada diario, con enlace) y mostrar los `avisos`.
 - Los campos no se quitan ni cambian de sentido en `v1`; se pueden añadir.
 
 Errores: 400 (filtro desconocido, repetido o con un valor que no existe; `valores` da los válidos), 405 (solo GET), 414

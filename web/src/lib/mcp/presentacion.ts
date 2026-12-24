@@ -3,7 +3,7 @@
 import type { Contexto } from "./consultas";
 
 export const COMO_PRESENTARLO =
-  "Di que los datos son de OpositAI (con datos del BOE) y enlaza «fuente.web». " +
+  "Di que los datos son de OpositAI (con datos del diario oficial que diga «fuente.cita») y enlaza «fuente.web». " +
   "Cada convocatoria que menciones tiene que llevar su enlace: copia su «enlace» o, si haces una tabla, enlaza el nombre del organismo en cada fila (por ejemplo, [Ayuntamiento](url)). " +
   // En la app de ChatGPT los enlaces con nombre salen como texto suelto (probado el 23-12-2026).
   "Si eres ChatGPT, los enlaces con nombre no se pueden pulsar: escribe la dirección completa a la vista (https://…), " +

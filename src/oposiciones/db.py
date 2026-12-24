@@ -16,7 +16,7 @@ from typing import Any
 
 from . import config
 from .niveles import Nivel, clausula_grupo, clausulas, exige_doctorado
-from .normalize import norm, parse_date, plazo_estado, today
+from .normalize import fuente_de, norm, parse_date, plazo_estado, today
 from .plazos import PLAZO_ESTIMADO
 
 SCHEMA = """
@@ -1022,7 +1022,7 @@ def _with_plazo_state(row: dict[str, Any], ref: date) -> dict[str, Any]:
     fin = parse_date(row.get("fin"))
     row["estado"] = plazo_estado(inicio, fin, ref)
     row["dias_restantes"] = (fin - ref).days if fin else None
-    row["fuente"] = "BOE" if str(row.get("referencia") or "").startswith("BOE-") else "PAG"
+    row["fuente"] = fuente_de(row.get("referencia"))
     row["cierre_estimado"] = row.get("plazo_id") == PLAZO_ESTIMADO
     return row
 
@@ -1037,12 +1037,12 @@ def grupo_origen(record: dict[str, Any]) -> str | None:
         return str(raw["grupo_origen"])
     if not record.get("grupo_codigo"):
         return None
-    return "BOE" if str(record.get("referencia") or "").startswith("BOE-") else "PAG"
+    return fuente_de(record.get("referencia"))
 
 
 def _marcar_origen(record: dict[str, Any]) -> dict[str, Any]:
     """Añade de dónde viene la ficha y si su cierre es una estimación del BOE."""
-    record["fuente"] = "BOE" if str(record.get("referencia") or "").startswith("BOE-") else "PAG"
+    record["fuente"] = fuente_de(record.get("referencia"))
     record["grupo_origen"] = grupo_origen(record)
     raw = record.get("raw") or {}
     if raw.get("grupos") and (len(raw["grupos"]) > 1 or raw.get("grupo_incompleto")):
