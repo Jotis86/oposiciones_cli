@@ -117,7 +117,7 @@ export function titulacionUnica(c: Convocatoria): string | null {
 }
 
 /** Diario en el que salió el anuncio, para nombrarlo («el anuncio del DOG»). */
-export const diarioDe = (c: Convocatoria): "BOE" | "DOG" | "BOCYL" | "BOPV" => (c.fuente === "DOG" || c.fuente === "BOPV" ? c.fuente : c.fuente === "CYL" ? "BOCYL" : "BOE");
+export const diarioDe = (c: Convocatoria): "BOE" | "DOG" | "BOCYL" | "BOPV" | "BOJA" => (c.fuente === "DOG" || c.fuente === "BOPV" || c.fuente === "BOJA" ? c.fuente : c.fuente === "CYL" ? "BOCYL" : "BOE");
 
 /** Estudios mínimos en pocas palabras: por el grupo o, sin él, por el título que piden. `null` si no se sabe. */
 export function estudiosMinimos(c: Convocatoria): string | null {
@@ -141,6 +141,9 @@ export function datoQueFalta(c: Convocatoria): { falta: "grupo" | "grupo_de_algu
   // La API del BOPV no trae las tablas del PDF, y la titulación suele estar en una.
   if (c.fuente === "BOPV" && !hayTitulacion)
     return { falta: c.laboral ? "titulacion" : "grupo", texto: "No hemos podido leer qué titulación piden: puede estar en una tabla del PDF del BOPV." };
+  // En el BOJA el anuncio trae las bases enteras: si falta es que no la hemos sabido leer.
+  if (c.fuente === "BOJA" && !hayTitulacion)
+    return { falta: c.laboral ? "titulacion" : "grupo", texto: "No hemos podido leer qué titulación piden: míralo en el anuncio del BOJA." };
   if (c.laboral)
     return hayTitulacion ? null : { falta: "titulacion", texto: `El anuncio del ${diarioDe(c)} no dice qué titulación piden: son plazas de personal laboral, y eso lo fijan las bases.` };
   if (c.grupos?.length)

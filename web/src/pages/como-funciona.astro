@@ -3,13 +3,14 @@
 // Lo exigible legalmente está en el aviso legal.
 import Base from "../layouts/Base.astro";
 import Migas from "../components/Migas.astro";
-import { conBopv, conCyl, conDoga } from "../lib/datos";
+import { conBoja, conBopv, conCyl, conDoga } from "../lib/datos";
 import { url } from "../lib/formato";
 import { REPO } from "../lib/portada";
 const otras = [
   conDoga() && "el Diario Oficial de Galicia (DOG)",
   conCyl() && "los datos abiertos de Castilla y León",
   conBopv() && "el Boletín Oficial del País Vasco (BOPV)",
+  conBoja() && "el de la Junta de Andalucía (BOJA)",
 ].filter((f): f is string => !!f);
 const fuentes = ["el Boletín Oficial del Estado (BOE)", ...otras].join(", ").replace(/, ([^,]*)$/, " y $1");
 ---

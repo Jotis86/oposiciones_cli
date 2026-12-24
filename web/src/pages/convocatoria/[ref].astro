@@ -6,7 +6,7 @@ import { datos, type Convocatoria } from "../../lib/datos";
 import { cabezaEnviar, resumenPlazo } from "../../lib/enviar";
 import { plazoDe, vistaPlazo } from "../../lib/plazo";
 import { corto } from "../../lib/mcp/consultas";
-import { GRUPOS, ORIGEN_GRUPO, ambito, ambitoInfo, avisoTitulacion, comunidad, datoQueFalta, estudiosMinimos, fecha, frase, lugar, numero, plural, provincia, puesto, reabierta, sinNumeral, titulacionUnica, titulo, url } from "../../lib/formato";
+import { GRUPOS, ORIGEN_GRUPO, ambito, ambitoInfo, avisoTitulacion, comunidad, datoQueFalta, diarioDe, estudiosMinimos, fecha, frase, lugar, numero, plural, provincia, puesto, reabierta, sinNumeral, titulacionUnica, titulo, url } from "../../lib/formato";
 
 export function getStaticPaths() {
   return datos().convocatorias.map((c) => ({ params: { ref: c.referencia }, props: { c } }));
@@ -83,7 +83,7 @@ const v = vistaPlazo(plazo, hoy);
 // Las observaciones traen la fecha como 03/12/2026: igual que en el resto de la ficha.
 const observaciones = c.observaciones?.replace(/\b(\d{2})\/(\d{2})\/(\d{4})\b/g, (_, d, m, y) => fecha(`${y}-${m}-${d}`));
 const fuenteDe = (t: string) => (/^boe$/i.test(t) ? "BOE" : titulo(t));
-const diario = c.diario ? (/^boe$/i.test(c.diario) ? "el BOE" : c.diario === "DOG" ? "el Diario Oficial de Galicia (DOG)" : c.diario === "BOCYL" ? "el Boletín Oficial de Castilla y León (BOCYL)" : c.diario === "BOPV" ? "el Boletín Oficial del País Vasco (BOPV)" : titulo(c.diario)) : null;
+const diario = c.diario ? (/^boe$/i.test(c.diario) ? "el BOE" : c.diario === "DOG" ? "el Diario Oficial de Galicia (DOG)" : c.diario === "BOCYL" ? "el Boletín Oficial de Castilla y León (BOCYL)" : c.diario === "BOPV" ? "el Boletín Oficial del País Vasco (BOPV)" : c.diario === "BOJA" ? "el Boletín Oficial de la Junta de Andalucía (BOJA)" : titulo(c.diario)) : null;
 ---
 
 <Base title={nombre} description={`${c.organismo ? `${c.organismo}. ` : ""}${resumenPlazo(c, hoy)}.`}>
@@ -119,7 +119,7 @@ const diario = c.diario ? (/^boe$/i.test(c.diario) ? "el BOE" : c.diario === "DO
       <div class="fact">
         <div class="fact-label"><Icono nombre="estudios" size={14} />Estudios</div>
         <div class="fact-value">{estudios}</div>
-        <div class="fact-note">{g ? `Grupo ${g.corto}${c.grupo_origen ? `, ${ORIGEN_GRUPO[c.grupo_origen] ?? c.grupo_origen}` : ""}` : c.laboral ? "Personal laboral: sin grupo de funcionario" : c.grupos?.length ? `${c.grupos.length > 1 ? "Grupos" : "Grupo"} ${c.grupos.map((x) => GRUPOS[x]?.corto ?? x).join(", ")}${c.grupo_incompleto ? " y otras plazas sin dato" : ""}` : "El BOE no dice el grupo"}</div>
+        <div class="fact-note">{g ? `Grupo ${g.corto}${c.grupo_origen ? `, ${ORIGEN_GRUPO[c.grupo_origen] ?? c.grupo_origen}` : ""}` : c.laboral ? "Personal laboral: sin grupo de funcionario" : c.grupos?.length ? `${c.grupos.length > 1 ? "Grupos" : "Grupo"} ${c.grupos.map((x) => GRUPOS[x]?.corto ?? x).join(", ")}${c.grupo_incompleto ? " y otras plazas sin dato" : ""}` : `El ${diarioDe(c)} no dice el grupo`}</div>
       </div>
       <div class="fact">
         <div class="fact-label"><Icono nombre="lugar" size={14} />Dónde</div>
@@ -301,7 +301,7 @@ const diario = c.diario ? (/^boe$/i.test(c.diario) ? "el BOE" : c.diario === "DO
         <div class="kv"><dt>Publicada</dt><dd>{fecha(c.fecha_publicacion)}{diario && ` en ${diario}`}</dd></div>
         {c.descripcion && frase(c.descripcion) !== nombre && <div class="kv"><dt>Disposición</dt><dd>{c.descripcion}</dd></div>}
         <div class="kv"><dt>Referencia</dt><dd>{c.referencia}</dd></div>
-        <div class="kv"><dt>Fuente del dato</dt><dd>{c.fuente === "BOE" ? "Anuncio del BOE" : c.fuente === "DOG" ? "Anuncio del DOG" : c.fuente === "CYL" ? "Datos abiertos de la Junta de Castilla y León" : c.fuente === "BOPV" ? "Anuncio del BOPV (Open Data Euskadi)" : "Punto de Acceso General (PAG)"}</dd></div>
+        <div class="kv"><dt>Fuente del dato</dt><dd>{c.fuente === "BOE" ? "Anuncio del BOE" : c.fuente === "DOG" ? "Anuncio del DOG" : c.fuente === "CYL" ? "Datos abiertos de la Junta de Castilla y León" : c.fuente === "BOPV" ? "Anuncio del BOPV (Open Data Euskadi)" : c.fuente === "BOJA" ? "Anuncio del BOJA" : "Punto de Acceso General (PAG)"}</dd></div>
       </dl></div>
     </section>
   </div>
