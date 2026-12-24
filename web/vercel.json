@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "astro",
   "rewrites": [
-    { "source": "/api/v1/convocatorias/:ref(BOE-[A-Z]-\\d{4}-\\d+|DOG-[A-Z0-9-]+|CYL-\\d+|CIDO-\\d+)", "destination": "/api/v1/convocatorias/:ref.json" }
+    { "source": "/api/v1/convocatorias/:ref(BOE-[A-Z]-\\d{4}-\\d+|DOG-[A-Z0-9-]+|CYL-\\d+)", "destination": "/api/v1/convocatorias/:ref.json" }
   ],
   "headers": [
     {
