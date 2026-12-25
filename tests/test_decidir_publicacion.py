@@ -85,7 +85,7 @@ NO_ULTIMAS = [AUTOMATICAS[0], AUTOMATICAS[2]]
 @pytest.mark.parametrize("programado", ["no", ""])
 def test_a_mano_publica_siempre(ejecutar, boe, programado):
     salida = ejecutar(CON_BOE, boe=boe, programado=programado)
-    assert salida == {"publicar": "true", "boe": "true" if boe is SUMARIO else "false"}
+    assert salida == {"publicar": "true"}
 
 
 @pytest.mark.parametrize("como", AUTOMATICAS)
@@ -100,12 +100,12 @@ def test_automatica_con_boe(ejecutar, como):
 
 @pytest.mark.parametrize("como", NO_ULTIMAS)
 def test_sin_boe_se_deja_para_el_siguiente(ejecutar, como):
-    assert ejecutar(boe=http(404), **como) == {"publicar": "false", "boe": "false"}
+    assert ejecutar(boe=http(404), **como) == {"publicar": "false"}
 
 
 @pytest.mark.parametrize("como", ULTIMAS)
 def test_sin_boe_el_ultimo_publica_una_vez(ejecutar, como):
-    assert ejecutar(NADA, boe=http(404), **como) == {"publicar": "true", "boe": "false"}
+    assert ejecutar(NADA, boe=http(404), **como) == {"publicar": "true"}
     assert ejecutar(SIN_BOE, boe=http(404), **como)["publicar"] == "false"
 
 
@@ -140,6 +140,20 @@ def test_el_workflow_y_el_script_van_a_la_par():
         assert WORKFLOW.count(f"- name: {paso}\n") == 1
     assert re.findall(r'- cron: "([^"]+)"', WORKFLOW)[-1] == decidir.ULTIMA_RESERVA
     assert WORKFLOW.index(f"name: {decidir.PASO_PUBLICAR}\n") < WORKFLOW.index(decidir.PASO_CON_BOE)
+
+
+def test_la_marca_depende_de_los_datos():
+    """Si falla la lectura del sumario, se publica sin marca y la reserva vuelve a publicar."""
+    paso = WORKFLOW[WORKFLOW.index(f"- name: {decidir.PASO_CON_BOE}\n"):].split("\n")[1]
+    assert paso.strip() == "if: steps.datos.outputs.boe == 'true'"
+    assert "sumario_guardado(" in WORKFLOW[WORKFLOW.index("id: datos"):WORKFLOW.index("exportar --out")]
+
+
+@pytest.mark.parametrize("como", [AUTOMATICAS[2], AUTOMATICAS[3]])
+def test_la_reserva_publica_si_a_las_9_15_salio_sin_boe(ejecutar, como):
+    """08:30 no publica, 09:15 publica sin BOE y, cuando ya ha salido, la reserva vuelve a publicar."""
+    assert ejecutar(NADA, SIN_BOE, **como) == {"publicar": "true"}
+    assert ejecutar(NADA, SIN_BOE, CON_BOE, **como) == {"publicar": "false"}
 
 
 def test_una_ejecucion_cada_vez():

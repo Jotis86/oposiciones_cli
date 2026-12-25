@@ -46,7 +46,6 @@ jobs:
     timeout-minutes: 5
     outputs:
       publicar: ${{ steps.hoy.outputs.publicar }}
-      boe: ${{ steps.hoy.outputs.boe }}
     steps:
       - uses: actions/checkout@v4
 
@@ -95,6 +94,18 @@ jobs:
 
       - name: Actualizar datos
         run: uv run --no-sync oposiciones actualizar
+
+      # Se mira en los datos, no en si el sumario existe: su lectura puede haber fallado.
+      - name: Ver si los datos llevan el BOE de hoy
+        id: datos
+        run: |
+          uv run --no-sync python - <<'EOF' >> "$GITHUB_OUTPUT"
+          from oposiciones.cache import Cache
+          from oposiciones.config import default_cache_dir
+          from oposiciones.normalize import today
+          from oposiciones.providers.boe import sumario_guardado
+          print(f"boe={str(sumario_guardado(Cache(default_cache_dir()), today())).lower()}")
+          EOF
 
       - name: Exportar para la web (BOE, DOG, Castilla y León, BOPV y BOJA)
         run: uv run --no-sync oposiciones exportar --out web/data --requisitos --solo-boe --con-doga --con-cyl --con-bopv --con-boja --seguibles 540
@@ -155,7 +166,7 @@ jobs:
 
       # Lo busca scripts/decidir_publicacion.py para saber si hoy ya se ha publicado con el BOE del día.
       - name: Anotar que lleva el BOE de hoy
-        if: needs.comprobar.outputs.boe == 'true'
+        if: steps.datos.outputs.boe == 'true'
         run: echo "Publicado con el BOE del día"
 
       # Qué convocatorias se han enviado ya, en una caché propia. Solo desde main: lo que guarda otra

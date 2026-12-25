@@ -122,7 +122,7 @@ def main(ahora: datetime | None = None, leer: Leer = leer_json) -> int:
     )
     print(f"publicar={'sí' if publicar else 'no'}: {motivo}")
     with open(entorno["GITHUB_OUTPUT"], "a", encoding="utf-8") as salida:
-        salida.write(f"publicar={str(publicar).lower()}\nboe={str(hay_boe).lower()}\n")
+        salida.write(f"publicar={str(publicar).lower()}\n")
     return 0
 
 
