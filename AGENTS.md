@@ -57,6 +57,9 @@ cambiar comportamiento.
 - `src/oposiciones/commands/`: un módulo por comando.
 - `src/oposiciones/views.py`: tablas, texto y CSV. El JSON sigue siendo el defecto.
 - `src/oposiciones/web.py`: exportación a JSON para una web estática (`exportar`).
+- `src/oposiciones/telegram.py`: mensaje diario al canal de Telegram, desde `web/data/convocatorias.json`. Sin `--enviar` solo lo
+  imprime; no envíes desde local. Lo ya enviado va en una caché propia de Actions y no se poda. Si no se sabe si llegó, queda «en duda» y no
+  se reenvía. La clave va en la URL: no imprimas excepciones de httpx.
 - `web/`: web Astro que solo lee esos JSON. Sin parsers ni reglas de negocio en JS.
 - `web/src/lib/mcp/`: servidor MCP remoto de la web (`/mcp`, solo lectura, sin sesión). Tests en
   `web/tests/` (`npm test`). Cada respuesta lleva la cita del BOE y las fechas estimadas con margen.
