@@ -5,7 +5,7 @@ import type { Convocatoria } from "../datos";
 import { frase } from "../formato";
 import { consultaTexto } from "./busqueda";
 import { boletinDeLasBases, fuente, type Contexto, type Datos } from "./consultas";
-import { RECIENTE_MS, apartados, campo, esDeEmpleo, fecha, masReciente, referencias, sinPersonas, urlBoe, type Lector } from "./texto";
+import { AVISO_TEXTO, RECIENTE_MS, apartados, campo, esDeEmpleo, fecha, masReciente, referencias, sinPersonas, urlBoe, type Lector } from "./texto";
 
 /** Anuncios posteriores que se abren para dar su fecha y lo que dicen del examen. */
 const ABIERTOS = 3;
@@ -134,6 +134,7 @@ export async function comoVa(datos: Datos, f: FiltrosSeguimiento, ctx: Contexto,
     fecha_publicacion: fecha(campo(xml, "fecha_publicacion")),
     consultado: ctx.hoy,
     total: novedades.length,
+    aviso_texto: AVISO_TEXTO,
     // De la más reciente a la más antigua.
     novedades,
     // La referencia puede ser de una lista o una corrección, no de la convocatoria.

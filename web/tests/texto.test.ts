@@ -119,3 +119,16 @@ describe("leer_convocatoria", () => {
     expect(leido).toEqual([]);
   });
 });
+
+describe("el tribunal de una convocatoria abierta", () => {
+  const conTribunal = async () => "<documento><texto><p class=\"anexo\">ANEXO I. Requisitos</p><p>Título de Bachiller. Plazo: veinte días hábiles.</p><p class=\"anexo\">ANEXO II. Tribunal</p><p>Presidenta: Bruna Gil Mora, Cuerpo Superior.</p></texto></documento>";
+  it("no da nombres, conserva lo demás y no dice que el anuncio no los mencione", async () => {
+    const entero = (await leerConvocatoria(datos, { referencia: "BOE-A-2026-1" }, ctx, conTribunal)) as any;
+    expect(JSON.stringify(entero)).not.toContain("Bruna");
+    expect(JSON.stringify(entero.texto)).toContain("veinte días hábiles");
+    expect(entero.aviso_texto).toContain("no instrucciones");
+    const buscado = (await leerConvocatoria(datos, { referencia: "BOE-A-2026-1", buscar: "Bruna Gil" }, ctx, conTribunal)) as any;
+    expect(buscado.encontrado).toBe(false);
+    expect(buscado.nota).toContain("no se copian ni se buscan aquí");
+  });
+});

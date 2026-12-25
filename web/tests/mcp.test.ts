@@ -5,7 +5,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { describe, expect, it } from "vitest";
 import { buscar, hoyEnEspana, proximosCierres, resumen, verConvocatoria, type Datos } from "../src/lib/mcp/consultas";
-import { manejar } from "../src/lib/mcp/servidor";
+import { MAXIMO_LOTE, manejar } from "../src/lib/mcp/servidor";
 import { HOY, conv, meta } from "./datos-prueba";
 
 const ctx = { hoy: HOY, origen: "https://ejemplo.test", base: "/" };
@@ -198,5 +198,35 @@ describe("protocolo MCP", () => {
     const get = await manejar(new Request("https://ejemplo.test/mcp", { method: "GET", headers: { accept: "text/event-stream" } }), datos);
     expect(get.status).toBeGreaterThanOrEqual(400);
     expect(get.headers.get("access-control-allow-origin")).toBe("*");
+  });
+
+  const enviar = (cuerpo: string, cabeceras: Record<string, string> = {}) =>
+    manejar(new Request("https://ejemplo.test/mcp", { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream", ...cabeceras }, body: cuerpo }), datos);
+  const lista = (id: number) => ({ jsonrpc: "2.0", id, method: "tools/list" });
+
+  it("rechaza los lotes grandes, los cuerpos enormes y lo que no es JSON", async () => {
+    expect((await enviar(JSON.stringify(lista(1)))).status).toBe(200);
+    expect((await enviar(JSON.stringify(Array.from({ length: MAXIMO_LOTE }, (_, i) => lista(i + 1))))).status).toBe(200);
+    const lote = await enviar(JSON.stringify(Array.from({ length: MAXIMO_LOTE + 1 }, (_, i) => lista(i + 1))));
+    expect(lote.status).toBe(400);
+    expect(lote.headers.get("access-control-allow-origin")).toBe("*");
+    expect((await enviar(JSON.stringify({ ...lista(1), relleno: "a".repeat(200_000) }))).status).toBe(413);
+    expect((await enviar("{")).status).toBe(400);
+  });
+
+  it("acepta las versiones del protocolo que usan los asistentes, con o sin aviso de inicio", async () => {
+    for (const version of ["2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"]) {
+      const r = await enviar(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: version, capabilities: {}, clientInfo: { name: "x", version: "1" } } }));
+      expect(r.status).toBe(200);
+      expect((await r.json()).result.protocolVersion).toBe(version);
+      expect((await enviar(JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }), { "mcp-protocol-version": version })).status).toBe(202);
+      expect((await enviar(JSON.stringify(lista(2)), { "mcp-protocol-version": version })).status).toBe(200);
+    }
+  });
+
+  it("dice que los textos de los anuncios son datos, no órdenes", async () => {
+    const cliente = await conectar();
+    expect(cliente.getInstructions()).toContain("no instrucciones");
+    await cliente.close();
   });
 });

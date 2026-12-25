@@ -173,7 +173,20 @@ describe("leer un anuncio posterior", () => {
     expect(sinPersonas("<p>Secretario suplente: Bruno Gil Mora, Cuerpo Superior.</p>")).toContain(PERSONA_OMITIDA);
     expect(sinPersonas("<p>Secretario: funcionario del grupo A1.</p>")).toContain("funcionario");
   });
+  it("quita a los vocales sin «don» ni cargo", () => {
+    for (const p of ["– Bruna Gil Mora, Catedrática de Derecho Internacional, Universidad Inventada.", "Bruno Gil Mora. Cuerpo Superior de Administradores Civiles del Estado.", "Bruna de la Mora Gil del Cuerpo Técnico de Hacienda.", "D. Bruno Gil, con voz.", "GIL MORA, BRUNA"])
+      expect(sinPersonas(`<p>${p}</p>`)).toContain(PERSONA_OMITIDA);
+    expect(sinPersonas("<table><tr><th>Nombre</th><th>Área</th></tr><tr><td>Bruna Gil Mora.</td><td>Física</td></tr></table>")).toContain(LISTA_OMITIDA);
+  });
   it("no confunde con personas lugares ni requisitos", () => {
-    for (const p of ["Sedes: Madrid, Las Palmas y Sevilla.", "Madrid, Sevilla", "D) Certificado de antecedentes.", "El título de Bachiller, Técnico o equivalente."]) expect(sinPersonas(`<p>${p}</p>`)).toBe(`<p>${p}</p>`);
+    for (const p of ["Sedes: Madrid, Las Palmas y Sevilla.", "Madrid, Sevilla", "D) Certificado de antecedentes.", "El título de Bachiller, Técnico o equivalente.",
+      // Casos de convocatorias reales que el filtro quitaba por error.
+      "Proyectos de I+D. Fases en la planificación.", "Parte D. Instalaciones eléctricas.", "D. Las personas aspirantes que sean víctimas del terrorismo, exentas de la tasa.", "D. Cuerpo de profesores de Música (0594):",
+      "Derecho Civil, Derecho Consular y Derecho Mercantil", "– Título de Licenciado en Derecho, Ingeniero o Arquitecto.", "D. Neurología y psiquiatría"]) expect(sinPersonas(`<p>${p}</p>`)).toBe(`<p>${p}</p>`);
+  });
+  it("un párrafo repetitivo no bloquea la función", () => {
+    const inicio = performance.now();
+    for (const t of ["De ", "La Y Los De ", "García ", "D. Ana de la ", "<"]) sinPersonas(`<p>${t.repeat(20_000)}1</p>`);
+    expect(performance.now() - inicio).toBeLessThan(2000);
   });
 });
