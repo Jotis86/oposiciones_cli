@@ -4,7 +4,9 @@ name: web
 # de BOE, Diario Oficial de Galicia y datos abiertos de Castilla y León (nunca del PAG), tests y despliegue en Vercel ya construido (Vercel no ejecuta Python ni descarga el
 # BOE). Si algo falla, no se publica y la web sigue con la versión anterior.
 #
-# Secretos del repositorio: VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID.
+# Después de publicar, un mensaje al canal de Telegram con las convocatorias nuevas. Si falla, la web no se entera.
+#
+# Secretos del repositorio: VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID, TELEGRAM_TOKEN y TELEGRAM_CANAL.
 # Variable del repositorio: SITE_URL (p. ej. https://oposiciones.vercel.app).
 
 on:
@@ -14,6 +16,11 @@ on:
     - cron: "47 7 * * *"
     - cron: "17 9 * * *"
   workflow_dispatch:
+    inputs:
+      prueba_telegram:
+        description: "Enviar a Telegram un mensaje de PRUEBA (la web también se publica)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -139,3 +146,39 @@ jobs:
       - name: Publicar
         working-directory: web
         run: npx --yes vercel@68.5.0 deploy --prebuilt --prod --archive=tgz --token="${{ secrets.VERCEL_TOKEN }}"
+
+      # Qué convocatorias se han enviado ya, en una caché propia. Solo desde main: lo que guarda otra
+      # rama no se ve desde main y al día siguiente se repetiría el mensaje. La prueba no la toca.
+      - name: Recuperar la lista de Telegram
+        id: lista
+        if: github.ref == 'refs/heads/main' && !inputs.prueba_telegram
+        continue-on-error: true
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/oposiciones-telegram
+          key: telegram-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: telegram-
+
+      - name: Telegram
+        id: telegram
+        if: inputs.prueba_telegram || steps.lista.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CANAL: ${{ secrets.TELEGRAM_CANAL }}
+          PRUEBA: ${{ inputs.prueba_telegram }}
+        run: |
+          if [ "$PRUEBA" = "true" ]; then
+            uv run --no-sync python -m oposiciones.telegram --enviar --prueba
+          else
+            uv run --no-sync python -m oposiciones.telegram --enviar --lista ~/.cache/oposiciones-telegram/enviadas.json
+          fi
+
+      - name: Guardar la lista de Telegram
+        if: steps.telegram.outputs.guardar == 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/oposiciones-telegram
+          key: telegram-${{ github.run_id }}-${{ github.run_attempt }}

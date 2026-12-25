@@ -75,7 +75,7 @@ Las herramientas y filtros del servidor están en [`web/README.md`](https://gith
 
 | Parte | Qué es |
 | --- | --- |
-| [`src/oposiciones/`](https://github.com/Jotis86/oposiciones_cli/tree/main/src/oposiciones) | `oposiciones`, el programa de terminal, que lee el BOE y el PAG. También genera los datos de la web, que son solo del BOE: el PAG no concede licencia expresa y ahí solo sirve de comprobación |
+| [`src/oposiciones/`](https://github.com/Jotis86/oposiciones_cli/tree/main/src/oposiciones) | `oposiciones`, el programa de terminal, que lee el BOE y el PAG. También genera los datos de la web, que salen del BOE, del Diario Oficial de Galicia, de los datos abiertos de Castilla y León, del BOPV y del BOJA. Del PAG no: no concede licencia expresa y ahí solo sirve de comprobación |
 | [`web/`](https://github.com/Jotis86/oposiciones_cli/blob/main/web/README.md) | La web y el servidor MCP público. Se actualizan solos cada mañana |
 | [`skills/oposiciones/`](https://github.com/Jotis86/oposiciones_cli/blob/main/skills/oposiciones/SKILL.md) | Instrucciones para que un agente use el programa de terminal |
 | [`skills/elegir-oposicion/`](https://github.com/Jotis86/oposiciones_cli/blob/main/skills/elegir-oposicion/SKILL.md) | Skill opcional para el MCP público: ayuda a elegir oposición y a hacer un plan |
@@ -434,6 +434,10 @@ La web está en [`web/`](https://github.com/Jotis86/oposiciones_cli/blob/main/we
 explica el proyecto, enseña respuestas reales del servidor MCP y da su dirección para
 conectarlo, más una ficha por convocatoria (a la que enlaza el MCP) y el servidor MCP remoto en
 `/mcp`. Se actualiza cada mañana con `.github/workflows/web.yml`.
+
+Después de publicar, el mismo flujo envía a un canal de Telegram un mensaje con las convocatorias nuevas.
+Para ver en local el de la última fecha de publicación, sin enviar nada:
+`PYTHONPATH=src uv run --no-sync python -m oposiciones.telegram` (lee `web/data/convocatorias.json`).
 
 También hay una API JSON de solo lectura en `/api/v1/convocatorias`: filtros, campos y límites, en
 [`web/README.md`](https://github.com/Jotis86/oposiciones_cli/blob/main/web/README.md#api-apiv1).
