@@ -62,7 +62,9 @@ _PLAZO_SOLICITUD = re.compile(
 # Plazos que no son el de solicitudes.
 _OTRO_PLAZO = re.compile(
     r"reclamaci|subsana|alegaci|renuncia|impugna|recurso|revisi[oó]n|aplazamiento|"
-    r"incorpora|desaparici|omitid|excluid",
+    # "El plazo máximo para resolver el proceso selectivo no podrá exceder de seis meses, a contar
+    # desde la finalización del plazo de presentación de solicitudes".
+    r"incorpora|desaparici|omitid|excluid|\bresolver\b",
     re.IGNORECASE,
 )
 _NO_ES_PLAZO = re.compile(

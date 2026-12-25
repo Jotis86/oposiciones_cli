@@ -597,11 +597,13 @@ _PLAZAS_TURNO = re.compile(
     r"(?:para el ingreso\s+)?por el turno\b",
     re.IGNORECASE,
 )
-# "El plazo de presentación de solicitudes es del 28 de octubre al 16 de noviembre de 2026".
+# "El plazo de presentación de solicitudes es del 28 de octubre al 16 de noviembre de 2026"; "…es de
+# diez días hábiles, que se inicia el día 7 de enero de 2027 y finaliza el día 20 de enero de 2027".
 _PLAZO_FECHAS = re.compile(
     r"plazo (?:de|para la) presentaci[oó]n de (?:las )?(?:solicitudes|instancias)[^.]*?"
-    rf"\b(?:del? (?:d[ií]a )?|(?:comprendido )?entre (?:los d[ií]as |el )?){_FECHA} "
-    rf"(?:al|hasta el|y el|y) (?:d[ií]a )?{_FECHA}",
+    rf"\b(?:del? (?:d[ií]a )?|(?:comprendido )?entre (?:los d[ií]as |el )?|"
+    rf"(?:inicia|comienza|empieza)(?:r[aá])? el (?:d[ií]a )?){_FECHA},? "
+    rf"(?:al|hasta el|y el|y|y (?:finaliza|termina|acaba)(?:r[aá])? el) (?:d[ií]a )?{_FECHA}",
     re.IGNORECASE,
 )
 _BOLETIN = re.compile(r"«([^»]+)»")
