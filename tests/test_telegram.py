@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import re
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 import httpx
@@ -17,6 +17,12 @@ TOKEN = "123456:CLAVE-secreta"
 CANAL = "-100999"
 SITIO = "https://ejemplo.es"
 DIA = date(2026, 12, 24)
+
+
+@pytest.fixture(autouse=True)
+def por_la_manana(monkeypatch):
+    """Los textos no dependen de la hora a la que se pasan los tests."""
+    monkeypatch.setattr(telegram, "_ahora", lambda: datetime(2026, 12, 24, 8, tzinfo=timezone.utc))
 
 
 def ficha(ref: str = "BOE-A-2026-1", **cambios) -> dict:
@@ -224,6 +230,39 @@ def test_datos_que_faltan_se_omiten():
 ])
 def test_introduccion(plazas, frase):
     assert frase in componer(*(ficha(f"R{n}", plazas=p) for n, p in enumerate(plazas)))
+
+
+DIAS, TARDES, NOCHES = "¡Buenos días", "¡Buenas tardes", "¡Buenas noches"
+
+
+@pytest.mark.parametrize(("utc", "saludo"), [
+    # Invierno: España va una hora por delante de UTC.
+    ("2026-12-24T23:00", DIAS),  # 00:00
+    ("2026-12-24T12:59", DIAS),  # 13:59
+    ("2026-12-24T13:00", TARDES),  # 14:00
+    ("2026-12-24T19:59", TARDES),  # 20:59
+    ("2026-12-24T20:00", NOCHES),  # 21:00
+    ("2026-12-24T22:59", NOCHES),  # 23:59
+    # Verano: dos horas.
+    ("2027-07-01T11:59", DIAS),
+    ("2027-07-01T12:00", TARDES),
+    ("2027-07-01T18:59", TARDES),
+    ("2027-07-01T19:00", NOCHES),
+    # La misma hora UTC, la víspera y el día en que cambia la hora.
+    ("2027-03-27T12:30", DIAS),
+    ("2027-03-28T12:30", TARDES),
+    ("2026-10-24T12:30", TARDES),
+    ("2026-10-25T12:30", DIAS),
+])
+def test_saludo_segun_la_hora_espanola(monkeypatch, utc, saludo):
+    momento = datetime.fromisoformat(utc).replace(tzinfo=timezone.utc)
+    monkeypatch.setattr(telegram, "_ahora", lambda: momento)
+    assert componer(ficha()).startswith(f"👋 <b>{saludo}, opositores!</b>\n")
+
+
+def test_la_hora_es_la_de_ahora(monkeypatch):
+    monkeypatch.undo()
+    assert abs((datetime.now(timezone.utc) - telegram._ahora()).total_seconds()) < 60
 
 
 def test_escapa_el_html():

@@ -23,10 +23,11 @@ import re
 import sys
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
+from zoneinfo import ZoneInfo
 
 import httpx
 
@@ -228,6 +229,18 @@ def _cabe(mensaje: str) -> bool:
     return largo_visible(mensaje) <= MAX_TEXTO and formatos <= MAX_FORMATOS
 
 
+def _ahora() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _saludo(momento: datetime) -> str:
+    """Según la hora española: GitHub lanza el workflow cuando puede, a veces por la tarde."""
+    hora = momento.astimezone(ZoneInfo("Europe/Madrid")).hour
+    if hora < 14:
+        return "¡Buenos días"
+    return "¡Buenas tardes" if hora < 21 else "¡Buenas noches"
+
+
 def _introduccion(fichas: Sequence[Ficha], dia: date) -> str:
     totales = f"<b>{_plural(len(fichas), 'convocatoria nueva', 'convocatorias nuevas')}</b>"
     plazas = sum(f.get("plazas") or 0 for f in fichas)
@@ -237,7 +250,7 @@ def _introduccion(fichas: Sequence[Ficha], dia: date) -> str:
         totales += f" con {minimo}<b>{_plural(plazas, 'plaza', 'plazas')}</b>"
     toca = "Tócala" if len(fichas) == 1 else "Toca la que te interese"
     return (
-        "👋 <b>¡Buenos días, opositores!</b>\n"
+        f"👋 <b>{_saludo(_ahora())}, opositores!</b>\n"
         f"Hoy traemos {totales}. {toca} para ver los requisitos y el plazo.\n\n"
         f"📅 {dia.day} de {MESES_LARGOS[dia.month - 1]}"
     )
