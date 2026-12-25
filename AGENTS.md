@@ -87,6 +87,10 @@ cambiar comportamiento.
 - `web/src/lib/mcp/texto.ts`: `leer_convocatoria`. Pide el anuncio al BOE en el momento; ese texto no se
   guarda en `web/data` ni en las páginas. Separa apartados y busca, pero no deduce requisitos (eso, en Python).
   También lee aprobados, nombramientos y convocatorias cerradas: `sinPersonas` quita nombres y DNI, y no se debe saltar.
+- `web/src/lib/lanzador.ts` y `web/vercel.json` (`schedules`): Vercel lanza `web.yml` en main a las 08:30 y a las 09:15, hora española; los
+  horarios de GitHub son la reserva. Es la única ruta con un secreto: exige `CRON_SECRET` y el token no puede salir en respuestas ni registros.
+- `scripts/decidir_publicacion.py`: si una ejecución automática de `web.yml` publica (una vez al día y con el BOE; sin él, solo el último
+  intento). Busca pasos de ejecuciones anteriores por su nombre: si los cambias en `web.yml`, cámbialos ahí.
 - `.github/workflows/web.yml`: actualización diaria y despliegue en Vercel; no publica si los datos
   no son de hoy o vienen casi vacíos.
 - `tests/fixtures/`: XML/JSON recortados. Los tests live son opt-in con `OPOSICIONES_LIVE=1`.

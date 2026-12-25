@@ -1,8 +1,15 @@
 from __future__ import annotations
 
 import json
+from datetime import date
 from pathlib import Path
 
+import httpx
+import pytest
+
+from oposiciones.cache import Cache
+from oposiciones.errors import OposicionesError
+from oposiciones.http import Fetcher
 from oposiciones.providers import boe
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -93,3 +100,23 @@ def test_grupos_de_tablas():
     ]
     assert bc.grupos_de_tablas(tablas) == ["C2", "C1", "A2"]
     assert bc.grupos_de_tablas([]) == []
+
+
+@pytest.mark.parametrize(("respuesta", "leido"), [
+    (httpx.Response(200, content=(FIXTURES / "boe_sumario.json").read_bytes()), True),
+    (httpx.Response(404), False),
+    (httpx.Response(503), False),
+    (httpx.Response(200, content=b"<html>mantenimiento</html>"), False),
+])
+def test_sumario_guardado(tmp_path, monkeypatch, respuesta, leido):
+    """Solo si la actualización leyó de verdad el sumario; después no se usa la red."""
+    monkeypatch.setattr("oposiciones.http.time.sleep", lambda _: None)
+    cache = Cache(tmp_path)
+    assert boe.sumario_guardado(cache, date(2026, 12, 28)) is False
+    with Fetcher(cache, pacing=0, transport=httpx.MockTransport(lambda r: respuesta)) as fetcher:
+        try:
+            boe.fetch_sumario(fetcher, date(2026, 12, 28))
+        except OposicionesError:
+            pass
+    assert boe.sumario_guardado(cache, date(2026, 12, 28)) is leido
+    assert boe.sumario_guardado(cache, date(2026, 12, 29)) is False

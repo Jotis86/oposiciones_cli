@@ -18,7 +18,8 @@ from datetime import date
 from typing import Any
 
 from .. import config
-from ..errors import ApiChangedError, NotFoundError, UpstreamError
+from ..cache import Cache
+from ..errors import ApiChangedError, NotFoundError, OposicionesError, UpstreamError
 from ..http import Fetched, Fetcher
 from ..normalize import clean_text, iso_date
 from ..normalize import today as today_madrid
@@ -60,6 +61,16 @@ def fetch_sumario(fetcher: Fetcher, fecha: date | str) -> Fetched | None:
         if error.http_status == 404:
             return None
         raise
+
+
+def sumario_guardado(cache: Cache, fecha: date | str) -> bool:
+    """Si la última actualización leyó el sumario de ese día. No usa la red: `web.yml` lo mira
+    para saber si lo que publica lleva el BOE de hoy."""
+    try:
+        with Fetcher(cache, offline=True) as fetcher:
+            return fetch_sumario(fetcher, fecha) is not None
+    except OposicionesError:
+        return False
 
 
 def _as_list(value: Any) -> list[Any]:

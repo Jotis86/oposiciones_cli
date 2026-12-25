@@ -194,5 +194,27 @@ Configuración inicial (una vez):
    (p. ej. `https://oposiciones.vercel.app`).
    Opcional, para el canal de Telegram: `TELEGRAM_TOKEN` (la clave del bot) y `TELEGRAM_CANAL`. Sin ellos no se
    envía nada. El primer día solo se anota lo que ya hay. Para probarlo, Run workflow con `prueba_telegram`.
+   Opcional, para que salga a su hora: el [lanzamiento desde Vercel](#a-qué-hora-se-publica).
 4. Lanza el flujo a mano la primera vez (Actions → web → Run workflow). La primera ejecución
    tarda más: descarga 45 días del BOE (8-10 minutos); las siguientes, menos de un minuto.
+
+### A qué hora se publica
+
+GitHub lanza sus horarios con horas de retraso, así que el flujo lo lanza Vercel ([Schedules](https://vercel.com/docs/schedules)) a las 08:30 y a
+las 09:15, hora española; en el plan gratuito, cada uno hasta 15 minutos después. Están en `vercel.json` y llaman a `/api/cron/publicar/primero` y
+`/api/cron/publicar/ultimo`, que solo pueden lanzar `web.yml` en `main`. Los horarios de GitHub quedan como reserva.
+
+- Una ejecución automática no hace nada si hoy ya se ha publicado con el BOE del día. Las que se lanzan a mano publican siempre.
+- Si aún no está el sumario del BOE, no se publica ni se envía nada hasta el siguiente intento. El último publica con lo que haya (domingos
+  y días sin BOE); si el BOE sale después, lo recoge la reserva de GitHub.
+- Las ejecuciones van de una en una, así que dos casi a la vez no publican dos veces.
+
+Variables, en Vercel → Settings → Environment Variables, solo para Production y de tipo Secret:
+
+| Variable | Qué es |
+| --- | --- |
+| `CRON_SECRET` | Texto al azar de 16 caracteres o más, sin espacios (`openssl rand -hex 32`). Vercel lo manda en cada llamada; sin él se rechaza |
+| `GITHUB_LANZADOR_TOKEN` | Token *fine-grained* de GitHub solo para este repositorio, con el permiso **Actions: Read and write** y con caducidad |
+
+Se aplican en el siguiente despliegue. Si el token falla o caduca, la ejecución sale como fallida en Vercel → Schedules y el motivo queda en el
+registro de la función; 14 días antes de caducar también se avisa ahí. Mientras tanto publica la reserva de GitHub, más tarde.
