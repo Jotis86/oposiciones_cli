@@ -4606,6 +4606,45 @@
     }
    },
    "parcial": true
+  },
+  {
+   "boe_id": "BOE-A-2026-27097",
+   "muestra": "ajuste",
+   "verificado": {
+    "plazo": {
+     "dias": 15,
+     "tipo": "hábiles"
+    },
+    "plazo_desde": "BOE"
+   },
+   "nota": "salía el plazo para resolver el proceso (seis meses)",
+   "parcial": true
+  },
+  {
+   "boe_id": "BOE-A-2026-27092",
+   "muestra": "ajuste",
+   "verificado": {
+    "plazo": {
+     "inicio": "2027-01-07",
+     "fin": "2027-01-20"
+    },
+    "plazo_desde": "fechas"
+   },
+   "nota": "el anuncio da las fechas; se estimaba desde el BOE",
+   "parcial": true
+  },
+  {
+   "boe_id": "BOE-A-2026-27093",
+   "muestra": "ajuste",
+   "verificado": {
+    "plazo": {
+     "inicio": "2027-01-07",
+     "fin": "2027-01-20"
+    },
+    "plazo_desde": "fechas"
+   },
+   "nota": "igual que la 27092",
+   "parcial": true
   }
  ]
 }

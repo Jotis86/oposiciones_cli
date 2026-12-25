@@ -102,6 +102,9 @@ def test_plazo_en_meses_desde_otro_boletin():
          "al 2 de diciembre de 2026, ambos incluidos.", "2026-11-19", "2026-12-02"),
         ("El plazo de presentación de solicitudes es el comprendido entre los días 19 de "
          "noviembre y 18 de diciembre 2026, ambos inclusive.", "2026-11-19", "2026-12-18"),
+        ("El plazo de presentación de solicitudes es de diez días hábiles, que se inicia el día 7 "
+         "de enero de 2027 y finaliza el día 20 de enero de 2027, ambos incluidos.",
+         "2027-01-07", "2027-01-20"),
     ],
 )
 def test_plazo_con_fechas(frase, inicio, fin):
@@ -123,6 +126,22 @@ def test_total_de_plazas_antes_que_el_primer_numero():
     assert bc._total_plazas(texto) == 1140
     assert bc._total_plazas("En ejecución de la sentencia, se convocan 222 plazas.") == 222
     assert bc._total_plazas("Una plaza de Conserje.") is None
+
+
+def test_el_plazo_para_resolver_no_es_el_de_solicitudes():
+    """Universidad Politécnica de Cartagena, BOE-A-2026-27097: salía un cierre a seis meses."""
+    resolver = ("1.6 El plazo máximo para resolver el proceso selectivo no podrá exceder de seis "
+                "meses, a contar desde la finalización del plazo de presentación de solicitudes. ")
+    solicitudes = ("3.3 El plazo de presentación de solicitudes será de quince días hábiles contados "
+                   "a partir del siguiente al de la publicación de esta convocatoria en el «Boletín "
+                   "Oficial del Estado».")
+    opciones = {"departamento": "UNIVERSIDADES",
+                "titulo": "Resolución de 10 de diciembre de 2026, de la Universidad Politécnica de "
+                          "Cartagena, por la que se convocan pruebas selectivas."}
+    r = _registro(resolver + solicitudes, **opciones)
+    assert r["raw"]["plazo"] == {"dias": 15, "tipo": "hábiles"}
+    assert len(r["plazos"]) == 1
+    assert _registro(resolver, **opciones)["plazos"] == []
 
 
 def test_fechas_imposibles_no_dan_plazo():
