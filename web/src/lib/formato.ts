@@ -192,6 +192,11 @@ export function plural(n: number, uno: string, varios: string): string {
   return `${numero(n)} ${n === 1 ? uno : varios}`;
 }
 
+/** La dirección tal cual si es http o https; si no (``javascript:``, sin protocolo…), nada. */
+export function enlaceWeb(direccion: string | null | undefined): string | undefined {
+  return direccion && /^https?:\/\/[^\s/]/i.test(direccion) && URL.canParse(direccion) ? direccion : undefined;
+}
+
 export function url(ruta: string): string {
   const base = import.meta.env.BASE_URL.replace(/\/$/, "");
   return `${base}/${ruta.replace(/^\//, "")}`;

@@ -89,6 +89,8 @@ cambiar comportamiento.
   También lee aprobados, nombramientos y convocatorias cerradas: `sinPersonas` quita nombres y DNI, y no se debe saltar.
 - `web/src/lib/lanzador.ts` y `web/vercel.json` (`schedules`): Vercel lanza `web.yml` en main a las 08:30 y a las 09:15, hora española; los
   horarios de GitHub son la reserva. Es la única ruta con un secreto: exige `CRON_SECRET` y el token no puede salir en respuestas ni registros.
+- Direcciones que vienen de los datos: en las fichas, siempre con `enlaceWeb()` (`formato.ts`). Las acciones de GitHub van fijadas por commit, con la
+  versión al lado, y los secretos se pasan por `env`, nunca dentro de `run` (`web/tests/seguridad.test.ts`).
 - `scripts/decidir_publicacion.py`: si una ejecución automática de `web.yml` publica (una vez al día y con el BOE; sin él, solo el último
   intento). Busca pasos de ejecuciones anteriores por su nombre: si los cambias en `web.yml`, cámbialos ahí.
 - `.github/workflows/web.yml`: actualización diaria y despliegue en Vercel; no publica si los datos

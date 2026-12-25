@@ -7,7 +7,7 @@ import { fuente } from "../../lib/mcp/consultas";
 import { cabezaEnviar, resumenPlazo } from "../../lib/enviar";
 import { plazoDe, vistaPlazo } from "../../lib/plazo";
 import { corto } from "../../lib/mcp/consultas";
-import { GRUPOS, ORIGEN_GRUPO, ambito, ambitoInfo, avisoTitulacion, comunidad, datoQueFalta, diarioDe, estudiosMinimos, fecha, frase, lugar, numero, plural, provincia, puesto, reabierta, sinNumeral, titulacionUnica, titulo, url } from "../../lib/formato";
+import { GRUPOS, ORIGEN_GRUPO, ambito, ambitoInfo, avisoTitulacion, comunidad, datoQueFalta, diarioDe, enlaceWeb, estudiosMinimos, fecha, frase, lugar, numero, plural, provincia, puesto, reabierta, sinNumeral, titulacionUnica, titulo, url } from "../../lib/formato";
 
 export function getStaticPaths() {
   return datos().convocatorias.map((c) => ({ params: { ref: c.referencia }, props: { c } }));
@@ -43,15 +43,17 @@ const estudios = estudiosMinimos(c) ?? (titulacion ? "Ver requisitos" : c.grupos
 const falta = datoQueFalta(c);
 const bases = a?.bases;
 
-const oficial = c.enlaces?.info ?? c.enlaces?.pdf ?? c.enlaces?.web;
+// Las direcciones vienen de los boletines: solo se enlazan las http(s).
+const oficial = [c.enlaces?.info, c.enlaces?.pdf, c.enlaces?.web].map(enlaceWeb).find(Boolean);
 const extras = (
   [
     ["Anuncio en PDF", c.enlaces?.pdf],
     ["Información sobre las pruebas", c.enlaces?.pruebas],
     ["Web del organismo", c.enlaces?.web],
   ] as [string, string | null | undefined][]
-).filter(([, v]) => v && v !== oficial) as [string, string][];
-const disposiciones = c.disposiciones.filter((d) => d.mas_informacion);
+).map(([k, v]) => [k, enlaceWeb(v)]).filter(([, v]) => v && v !== oficial) as [string, string][];
+const disposiciones = c.disposiciones.filter((d) => enlaceWeb(d.mas_informacion));
+const enlaceBases = enlaceWeb(bases?.url_fecha) ?? enlaceWeb(bases?.url);
 
 const euros = (n: number) => `${n.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
 const tasa = a?.tasa?.por_grupo
@@ -179,10 +181,10 @@ const diario = c.diario ? (/^boe$/i.test(c.diario) ? "el BOE" : c.diario === "DO
             <p>{bases.boletin}{bases.numero && `, número ${bases.numero}`}{bases.fecha && `, del ${fecha(bases.fecha)}`}.{!bases.url_fecha && (bases.numero ? " Búscalas por ese número." : bases.fecha ? " Búscalas por esa fecha." : "")}</p>
             {bases.rectificaciones.map((r) => <p>Rectificadas en: {r.boletin}{r.numero && `, número ${r.numero}`}{r.fecha && `, del ${fecha(r.fecha)}`}.</p>)}
           </div>
-          <a class="btn" href={bases.url_fecha ?? bases.url} rel="noopener" target="_blank">
-            {bases.url_fecha ? "Ver el boletín de ese día" : "Ir al boletín"}
+          {enlaceBases && <a class="btn" href={enlaceBases} rel="noopener" target="_blank">
+            {enlaceBases === bases.url_fecha ? "Ver el boletín de ese día" : "Ir al boletín"}
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg>
-          </a>
+          </a>}
         </div>
       )
     }
@@ -286,7 +288,7 @@ const diario = c.diario ? (/^boe$/i.test(c.diario) ? "el BOE" : c.diario === "DO
               {extras.map(([k, v]) => (<li><a href={v} rel="noopener" target="_blank"><span>{k}</span><span>↗</span></a></li>))}
               {disposiciones.map((d) => (
                 <li>
-                  <a href={d.mas_informacion!} rel="noopener" target="_blank">
+                  <a href={enlaceWeb(d.mas_informacion)} rel="noopener" target="_blank">
                     <span>{d.descripcion ?? d.id}<br /><span class="muted small">{[d.fuente && fuenteDe(d.fuente), d.fecha_disposicion && fecha(d.fecha_disposicion)].filter(Boolean).join(" · ")}</span></span>
                     <span>↗</span>
                   </a>
@@ -304,7 +306,7 @@ const diario = c.diario ? (/^boe$/i.test(c.diario) ? "el BOE" : c.diario === "DO
         <div class="kv"><dt>Publicada</dt><dd>{fecha(c.fecha_publicacion)}{diario && ` en ${diario}`}</dd></div>
         {c.descripcion && frase(c.descripcion) !== nombre && <div class="kv"><dt>Disposición</dt><dd>{c.descripcion}</dd></div>}
         <div class="kv"><dt>Referencia</dt><dd>{c.referencia}</dd></div>
-        <div class="kv"><dt>Fuente del dato</dt><dd><a href={origenDato.url} rel="noopener" target="_blank" style="text-decoration:underline">{origenDato.cita}</a></dd></div>
+        <div class="kv"><dt>Fuente del dato</dt><dd><a href={enlaceWeb(origenDato.url)} rel="noopener" target="_blank" style="text-decoration:underline">{origenDato.cita}</a></dd></div>
       </dl></div>
     </section>
   </div>

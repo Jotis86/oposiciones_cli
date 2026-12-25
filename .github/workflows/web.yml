@@ -47,7 +47,7 @@ jobs:
     outputs:
       publicar: ${{ steps.hoy.outputs.publicar }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       # A mano se publica siempre. Las automáticas, según si ya se ha publicado hoy y si está el BOE.
       - name: Decidir si hay que publicar
@@ -68,13 +68,13 @@ jobs:
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
       SITE_URL: ${{ vars.SITE_URL }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
         with:
           enable-cache: true
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
           cache: npm
@@ -83,7 +83,7 @@ jobs:
       # Los anuncios del BOE no cambian una vez publicados: guardarlos evita volver a descargar
       # 45 días cada mañana (respeta el ritmo de peticiones al BOE y tarda menos de un minuto).
       - name: Caché del BOE
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.cache/oposiciones-cli
           key: oposiciones-${{ github.run_id }}
@@ -155,14 +155,18 @@ jobs:
 
       - name: Construir para Vercel
         working-directory: web
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
-          npx --yes vercel@68.5.0 pull --yes --environment=production --token="${{ secrets.VERCEL_TOKEN }}"
-          npx --yes vercel@68.5.0 build --prod --token="${{ secrets.VERCEL_TOKEN }}"
+          npx --yes vercel@68.5.0 pull --yes --environment=production --token="$VERCEL_TOKEN"
+          npx --yes vercel@68.5.0 build --prod --token="$VERCEL_TOKEN"
 
       # En un solo paquete: el plan gratuito de Vercel solo deja subir 5.000 archivos al día y cada publicación lleva más de mil.
       - name: Publicar
         working-directory: web
-        run: npx --yes vercel@68.5.0 deploy --prebuilt --prod --archive=tgz --token="${{ secrets.VERCEL_TOKEN }}"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: npx --yes vercel@68.5.0 deploy --prebuilt --prod --archive=tgz --token="$VERCEL_TOKEN"
 
       # Lo busca scripts/decidir_publicacion.py para saber si hoy ya se ha publicado con el BOE del día.
       - name: Anotar que lleva el BOE de hoy
@@ -175,7 +179,7 @@ jobs:
         id: lista
         if: github.ref == 'refs/heads/main' && !inputs.prueba_telegram
         continue-on-error: true
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.cache/oposiciones-telegram
           key: telegram-${{ github.run_id }}-${{ github.run_attempt }}
@@ -200,7 +204,7 @@ jobs:
       - name: Guardar la lista de Telegram
         if: steps.telegram.outputs.guardar == 'true'
         continue-on-error: true
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.cache/oposiciones-telegram
           key: telegram-${{ github.run_id }}-${{ github.run_attempt }}
