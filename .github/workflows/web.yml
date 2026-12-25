@@ -10,9 +10,11 @@ name: web
 # Variable del repositorio: SITE_URL (p. ej. https://oposiciones.vercel.app).
 
 on:
+  # Quien lo lanza a su hora es Vercel, a las 08:30 y a las 09:15 (web/vercel.json). Estos horarios son la reserva:
+  # GitHub los ha llegado a retrasar más de 7 horas. Si ya se ha publicado hoy, no hacen nada. El último, si no
+  # hay BOE, publica igualmente: si cambia, hay que cambiar ULTIMA_RESERVA en scripts/decidir_publicacion.py.
   schedule:
-    - cron: "30 6 * * *" # 07:30 en España en invierno (08:30 en verano)
-    # Reservas: GitHub no garantiza la hora. Si ya se ha publicado hoy, no hacen nada.
+    - cron: "30 6 * * *"
     - cron: "47 7 * * *"
     - cron: "17 9 * * *"
   workflow_dispatch:
@@ -21,6 +23,18 @@ on:
         description: "Enviar a Telegram un mensaje de PRUEBA (la web también se publica)"
         type: boolean
         default: false
+      programado:
+        description: "Lo usa Vercel. A mano, déjalo en «no»: así se publica siempre"
+        type: choice
+        options: ["no", primero, ultimo]
+        default: "no"
+
+# Una ejecución entera cada vez y en orden: la segunda decide cuando la primera ya ha terminado, así que no
+# publica ni envía dos veces. Con «queue: max» las que esperan no se cancelan entre sí.
+concurrency:
+  group: web
+  cancel-in-progress: false
+  queue: max
 
 permissions:
   contents: read
@@ -32,30 +46,22 @@ jobs:
     timeout-minutes: 5
     outputs:
       publicar: ${{ steps.hoy.outputs.publicar }}
+      boe: ${{ steps.hoy.outputs.boe }}
     steps:
-      # A mano se publica siempre. Las programadas, solo si hoy no hay ya una ejecución correcta
-      # desde las 06:00 UTC (antes puede faltar el BOE del día). Si la consulta falla, se publica.
-      - name: Ver si ya se ha publicado hoy
+      - uses: actions/checkout@v4
+
+      # A mano se publica siempre. Las automáticas, según si ya se ha publicado hoy y si está el BOE.
+      - name: Decidir si hay que publicar
         id: hoy
         env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          previas=0
-          if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
-            previas=$(gh run list --workflow web.yml --branch main --status success \
-              --created ">=$(date -u +%F)T06:00:00Z" --json databaseId --jq length) || previas=0
-          fi
-          echo "Publicaciones correctas hoy: $previas"
-          if [ "$previas" -gt 0 ]; then publicar=false; else publicar=true; fi
-          echo "publicar=$publicar" >> "$GITHUB_OUTPUT"
+          PROGRAMADO: ${{ inputs.programado }}
+          RESERVA: ${{ github.event.schedule }}
+        run: python3 scripts/decidir_publicacion.py
 
   publicar:
     needs: comprobar
     if: needs.comprobar.outputs.publicar == 'true'
-    concurrency:
-      group: web
-      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -146,6 +152,11 @@ jobs:
       - name: Publicar
         working-directory: web
         run: npx --yes vercel@68.5.0 deploy --prebuilt --prod --archive=tgz --token="${{ secrets.VERCEL_TOKEN }}"
+
+      # Lo busca scripts/decidir_publicacion.py para saber si hoy ya se ha publicado con el BOE del día.
+      - name: Anotar que lleva el BOE de hoy
+        if: needs.comprobar.outputs.boe == 'true'
+        run: echo "Publicado con el BOE del día"
 
       # Qué convocatorias se han enviado ya, en una caché propia. Solo desde main: lo que guarda otra
       # rama no se ve desde main y al día siguiente se repetiría el mensaje. La prueba no la toca.

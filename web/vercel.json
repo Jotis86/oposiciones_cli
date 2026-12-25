@@ -1,6 +1,20 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "astro",
+  "schedules": {
+    "publicar-primero": {
+      "schedule": "30 8 * * *",
+      "timezone": "Europe/Madrid",
+      "path": "/api/cron/publicar/primero",
+      "requestMethod": "GET"
+    },
+    "publicar-ultimo": {
+      "schedule": "15 9 * * *",
+      "timezone": "Europe/Madrid",
+      "path": "/api/cron/publicar/ultimo",
+      "requestMethod": "GET"
+    }
+  },
   "rewrites": [
     { "source": "/api/v1/convocatorias/:ref(BOE-[A-Z]-\\d{4}-\\d+|DOG-[A-Z0-9-]+|CYL-\\d+|BOPV-[0-9-]+|BOJA-[0-9-]+)", "destination": "/api/v1/convocatorias/:ref.json" }
   ],
