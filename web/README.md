@@ -213,7 +213,7 @@ Variables, en Vercel → Settings → Environment Variables, solo para Productio
 
 | Variable | Qué es |
 | --- | --- |
-| `CRON_SECRET` | Texto al azar de 16 caracteres o más, sin espacios (`openssl rand -hex 32`). Vercel lo manda en cada llamada; sin él se rechaza |
+| `CRON_SECRET` | Texto al azar de 16 caracteres o más, sin espacios ni salto de línea al final: con él, Vercel no publica. En macOS, `openssl rand -hex 32 \| tr -d '\n' \| pbcopy` lo deja copiado. Vercel lo manda en cada llamada; sin él se rechaza |
 | `GITHUB_LANZADOR_TOKEN` | Token *fine-grained* de GitHub solo para este repositorio, con el permiso **Actions: Read and write** y con caducidad |
 
 Se aplican en el siguiente despliegue. Si el token falla o caduca, la ejecución sale como fallida en Vercel → Schedules y el motivo queda en el
