@@ -122,7 +122,7 @@ def test_novedades_y_repeticion(entorno):
     botones = [b for fila in mensaje["reply_markup"]["inline_keyboard"] for b in fila]
     assert [(b["text"], b["url"]) for b in botones] == [
         ("Ver todas", f"{SITIO}/buscar/"),
-        ("¿A cuál me puedo presentar?", f"{SITIO}/#conectar"),
+        ("🤖 Pregúntaselo a tu IA", f"{SITIO}/#conectar"),
     ]
     assert "Conserje" in mensaje["text"] and "Por abrir" in mensaje["text"]
     assert not re.search("Administrativo|Cerrada|Sin plazo", mensaje["text"])

@@ -342,7 +342,7 @@ def enviar(
         "reply_markup": {
             "inline_keyboard": [
                 [{"text": "Ver todas", "url": f"{sitio}/buscar/"}],
-                [{"text": "¿A cuál me puedo presentar?", "url": f"{sitio}/#conectar"}],
+                [{"text": "🤖 Pregúntaselo a tu IA", "url": f"{sitio}/#conectar"}],
             ]
         },
     }
