@@ -25,7 +25,7 @@
 
 .perdida { padding-top: 56px; }
 .perdida h1 { font: 700 clamp(34px, 9vw, 56px)/1.02 var(--display); letter-spacing: -0.04em; text-wrap: balance; }
-.perdida p:not(.canal) { margin: 16px 0 24px; font-size: 17px; color: var(--muted); }
+.perdida > p { margin: 16px 0 24px; font-size: 17px; color: var(--muted); }
 .perdida .p-accion { grid-template-columns: 1fr 1fr; max-width: 420px; }
 
 /* Lámina: la ilustración a tinta sobre naranja, con las cifras al pie. */
@@ -59,6 +59,8 @@
   font: 600 15px var(--font); cursor: pointer; transition: background 0.2s;
 }
 .url button.ok { background: var(--naranja); color: #111; }
+/* Con aire para la sombra de la caja y, en la 404, bajo los botones. */
+.conecta + .canal, .perdida .canal { margin: 28px 0 0; }
 .conecta > p { margin: 16px 0 0; font-size: 15px; color: var(--muted); }
 .conecta details { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 16px; }
 .conecta summary { cursor: pointer; font-weight: 600; font-size: 15px; list-style: none; }

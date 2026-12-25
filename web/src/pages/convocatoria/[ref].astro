@@ -172,8 +172,6 @@ const diario = c.diario ? (/^boe$/i.test(c.diario) ? "el BOE" : c.diario === "DO
       <span class="sr-only" id="enviada" role="status"></span>
     </div>
 
-    <Canal id="canal-cerrada" oculto={v.estado !== "cerrado"} />
-
     {
       bases && (
         <div class="panel bases">
@@ -189,6 +187,8 @@ const diario = c.diario ? (/^boe$/i.test(c.diario) ? "el BOE" : c.diario === "DO
         </div>
       )
     }
+
+    <Canal id="canal-cerrada" oculto={v.estado !== "cerrado"} titulo="Que no se te pase la próxima" frase="Las convocatorias nuevas, en un solo mensaje al día en Telegram." />
 
     {
       c.cierre_estimado && (

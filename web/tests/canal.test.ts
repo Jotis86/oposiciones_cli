@@ -34,7 +34,10 @@ it("la dirección sale de un solo sitio y no se carga nada de Telegram", () => {
 });
 
 it("no promete avisos personalizados", () => {
-  const texto = readFileSync(join(SRC, "components/Canal.astro"), "utf8").split("---")[2];
-  expect(texto).toContain("en un solo mensaje al día");
-  expect(texto).not.toMatch(/avis|alerta|para ti|tu /i);
+  const usos = fuentes.flatMap(([f, texto]) => [...texto.matchAll(/<Canal [^>]*(?:=> [^>]*)?\/>/g)].map((m) => [f, m[0]]));
+  expect(usos.map(([f]) => f).sort()).toEqual(["pages/404.astro", "pages/buscar/index.astro", "pages/convocatoria/[ref].astro", "pages/index.astro"]);
+  for (const [, uso] of usos) {
+    expect(uso).toMatch(/un solo mensaje al día/i);
+    expect(uso).not.toMatch(/avis|alerta|para ti|a tu medida/i);
+  }
 });

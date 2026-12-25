@@ -225,12 +225,13 @@ h1, h2, h3 { font-family: var(--display); letter-spacing: -0.025em; line-height:
 .nota-caja a { padding: 10px 0; margin: -10px 0; color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 /* Apiladas en cuanto no caben en fila: nunca dos arriba y una suelta debajo. */
 @media (max-width: 640px) { .nota-caja { flex-direction: column; font-size: 15px; } }
-/* Canal de Telegram: una franja, no un botón. */
-.canal { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 20px; margin: 28px 0 0; padding: 14px var(--pad); border: 1px solid var(--line-strong); border-radius: var(--r); font-size: 15px; line-height: 22px; color: var(--muted); text-align: left; }
-.canal span { text-wrap: balance; }
+/* Canal de Telegram: el recuadro de las bases; dentro de otro recuadro, solo el texto y el botón, centrados. */
 .canal[hidden] { display: none; }
-.canal a { padding: 10px 0; margin: -10px 0; color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-.vacia .canal { flex-direction: column; justify-content: center; margin-top: 14px; padding: 0; border: 0; text-align: center; }
+.canal.suelto { margin-top: 24px; }
+.canal.suelto div { display: block; margin: 0; text-wrap: pretty; }
+.canal.suelto b { display: block; font: 600 16px/1.4 var(--font); }
+.canal.suelto p { margin: 2px 0 14px; font-size: 14px; color: var(--muted); }
+.canal.suelto .btn { min-height: 46px; }
 .quote { color: var(--muted); font-size: 14px; border-left: 2px solid var(--line-strong); padding-left: 10px; margin: 6px 0 0; }
 .muted { color: var(--muted); }
 .small { font-size: 14px; }

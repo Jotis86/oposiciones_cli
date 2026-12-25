@@ -58,7 +58,7 @@ const resumen = resumenAbiertas(abiertas.length - pronto, pronto);
       <p id="aviso">{resumen}</p>
       <ul class="tarjetas">
         {todas.map((c, i) => <Tarjeta c={c} oculta={i >= 6} />)}
-        <li class="vacia" id="vacia" hidden><b>Nada con esta búsqueda</b><span id="motivo"></span><div id="salidas"></div><Canal /></li>
+        <li class="vacia" id="vacia" hidden><b>Nada con esta búsqueda</b><span id="motivo"></span><div id="salidas"></div><Canal suelto titulo="Hoy no hay nada, pero salen nuevas casi a diario" frase="Recíbelas en Telegram, en un solo mensaje al día." /></li>
       </ul>
       <nav class="paginas" id="paginas" aria-label="Páginas de resultados">
         <button type="button" id="antes" aria-label="Página anterior" disabled>←</button>
