@@ -22,7 +22,7 @@ from .. import config
 from ..errors import ApiChangedError, OposicionesError
 from ..http import Fetcher
 from ..normalize import clean_text, norm, search_text, today
-from ..plazos import PLAZO_ESTIMADO, cierre_estimado, cierre_estimado_meses
+from ..plazos import PLAZO_ESTIMADO, cierre_estimado, cierre_estimado_meses, fechas_del_plazo
 from . import correcciones as corr
 from .pdf import _parse_number, analyze_text
 
@@ -183,6 +183,10 @@ def _plazo(texto: str, publicado: date) -> tuple[list[dict[str, Any]], str | Non
                 "fin": fin.isoformat(),
                 "mas_informacion": clean_text(exacta.group(0))[:500],
             }], None
+    if fechas := fechas_del_plazo(texto, publicado):
+        inicio, fin, frase = fechas
+        return [{"plazo_id": "doga-plazo", "inicio": inicio.isoformat(), "fin": fin.isoformat(),
+                 "mas_informacion": frase[:500]}], None
     m = _PLAZO.search(texto)
     if not m:
         return [], None

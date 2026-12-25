@@ -8,11 +8,69 @@ se calcula así se marcan como estimadas y remiten a las bases.
 from __future__ import annotations
 
 import calendar
+import re
 from datetime import date, timedelta
 from functools import lru_cache
 
 # plazo_id de los plazos con fin estimado (convocatorias que vienen del BOE).
 PLAZO_ESTIMADO = "boe-estimado"
+
+_MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre",
+          "octubre", "noviembre", "diciembre")
+_FECHA = rf"(\d{{1,2}}) de ({'|'.join(_MESES)})(?: de (\d{{4}}))?"
+# «el», «a las 14.00 horas del».
+_EL = r"(?:(?: a)? las [\d:.]+(?: horas)? del| el)"
+# Hasta 250 caracteres de la misma frase; el punto de «14.00» no la acaba.
+_SIGUE = r"(?:[^.]|\.(?=\d)){0,250}?"
+_DE_SOLICITUDES = (
+    r"(?:plazo (?:de|para)(?: la)? (?:presentaci[oó]n|presentar)[^.]{0,60}?(?:solicitud|instancia)|"
+    r"(?:solicitud|instancia)[^.]{0,80}?\bpresentar)"
+)
+_ACABA = rf"(?:finaliza|termina|acaba|concluye)(?:r[aá]|ndo)?{_EL}"
+_ENTRE_FECHAS = re.compile(
+    rf"{_DE_SOLICITUDES}{_SIGUE}\b(?:del?|desde(?: el)?|entre(?: el| los)?|"
+    rf"(?:inicia|comienza|empieza|(?:inicia|comenza|empeza)r[aá]|iniciando|comenzando|empezando) el)(?: d[ií]as?)? {_FECHA},? "
+    rf"(?:al|y(?: el)?|(?:y )?hasta{_EL}|(?:y )?{_ACABA})(?: d[ií]a)? {_FECHA}",
+    re.IGNORECASE,
+)
+_HASTA_FECHA = re.compile(
+    rf"{_DE_SOLICITUDES}{_SIGUE}\b(?:hasta{_EL}|{_ACABA})(?: d[ií]a)? {_FECHA}", re.IGNORECASE
+)
+_OTRO_TRAMITE = re.compile(
+    r"recurso(?!s humanos)|reclamaci|alegaci|subsan|\bresolver\b|lista (?:provisional|definitiva)", re.IGNORECASE
+)
+
+
+def _fecha(dia: str, mes: str, anio: str | None) -> date | None:
+    try:
+        return date(int(anio or 0), _MESES.index(mes.lower()) + 1, int(dia))
+    except ValueError:
+        return None
+
+
+def fechas_del_plazo(texto: str, publicado: date) -> tuple[date, date, str] | None:
+    """(inicio, fin, frase) si el anuncio dice hasta qué día se presentan las solicitudes.
+
+    Lo usan los boletines autonómicos: una fecha escrita vale más que contar los días. Si solo da la
+    del cierre, el plazo empieza al día siguiente de publicarse."""
+    for patron in (_ENTRE_FECHAS, _HASTA_FECHA):
+        for m in patron.finditer(texto):
+            if _OTRO_TRAMITE.search(m.group()):
+                continue
+            *antes, dia, mes, anio = m.groups()
+            fin = _fecha(dia, mes, anio)
+            inicio = publicado + timedelta(days=1)
+            if fin and antes:
+                desde = _fecha(antes[0], antes[1], antes[2] or anio)
+                # «del 14 de diciembre al 15 de enero de 2027»: empieza el año anterior.
+                if desde and not antes[2] and desde > fin:
+                    desde = desde.replace(year=desde.year - 1)
+                if not desde or desde > fin:
+                    continue
+                inicio = desde
+            if fin and fin > publicado:
+                return inicio, fin, " ".join(m.group().split())
+    return None
 
 
 def _pascua(year: int) -> date:

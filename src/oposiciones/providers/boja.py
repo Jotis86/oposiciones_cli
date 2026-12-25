@@ -23,7 +23,7 @@ from .. import config
 from ..errors import ApiChangedError, OposicionesError
 from ..http import Fetcher
 from ..normalize import clean_text, norm, search_text
-from ..plazos import PLAZO_ESTIMADO, cierre_estimado, cierre_estimado_meses
+from ..plazos import PLAZO_ESTIMADO, cierre_estimado, cierre_estimado_meses, fechas_del_plazo
 from .bopv import _citadas, _dia_es, _fecha, _mayuscula, _mismo
 from .pdf import _parse_number
 
@@ -67,8 +67,8 @@ _ENTRE = re.compile(
     r"(\d{1,2}) de ([a-z]+) de (\d{4})", re.IGNORECASE,
 )
 _OTRO_TRAMITE = re.compile(
-    r"recurso(?!s humanos)|reclamaci|alegaci|subsan|exclu[iy]|relaci[oó]n (?:provisional|definitiva)|lista provisional|demanda|"
-    r"a la finalizaci[oó]n del plazo", re.IGNORECASE,
+    r"recurso(?!s humanos)|reclamaci|alegaci|subsan|exclu[iy]|relaci[oó]n (?:provisional|definitiva)|lista (?:provisional|definitiva)|demanda|"
+    r"\bresolver\b|a la finalizaci[oó]n del plazo", re.IGNORECASE,
 )
 _AMPLIA = re.compile(r"ampliar en (?P<n>un|\d+|[a-z]+)(?: \(\d+\))? d[ií]as? (?P<tipo>h[aá]bil|natural)", re.IGNORECASE)
 _NUMERO_PLAZAS = re.compile(
@@ -196,6 +196,10 @@ def _cuantos(texto: str) -> int | None:
 
 def plazo(parrafos: list[str], publicado: date) -> tuple[list[dict[str, Any]], str | None]:
     """Plazo de solicitudes: (plazos, frase del anuncio si no se puede calcular el cierre)."""
+    for parrafo in parrafos:
+        if fechas := fechas_del_plazo(parrafo, publicado):
+            return [{"plazo_id": "boja-plazo", "inicio": fechas[0].isoformat(), "fin": fechas[1].isoformat(),
+                     "mas_informacion": fechas[2][:500]}], None
     sin_calcular = None
     for n, parrafo in enumerate(parrafos):
         # El apartado puede ir en el título de encima, o la frase venir partida en dos párrafos.
@@ -529,7 +533,13 @@ def _anotar(ficha: dict[str, Any], cambio: dict[str, Any]) -> None:
     nota = f"El BOJA publicó un cambio el {_dia_es(cambio['publicado'])} ({referencia}): compruébalo."
     amplia = next((m for p in parrafos if (m := _AMPLIA.search(p))), None)
     nuevo = plazo(parrafos, cambio["publicado"])[0] if any("nuevo plazo" in norm(p) for p in parrafos) else []
-    if amplia and (dias := _cuantos(amplia["n"])) and ficha["plazos"]:
+    fechas = next((f for p in parrafos if (f := fechas_del_plazo(p, cambio["publicado"]))), None)
+    if amplia and fechas and ficha["plazos"]:
+        # «Ampliar en un día hábil el plazo… finalizará el día 9 de diciembre»: la fecha ya cuenta los
+        # festivos de Andalucía, que la estimación no conoce.
+        ficha["plazos"][0] |= {"plazo_id": "boja-plazo", "fin": fechas[1].isoformat(), "mas_informacion": fechas[2][:500]}
+        nota += " Amplía el plazo."
+    elif amplia and (dias := _cuantos(amplia["n"])) and ficha["plazos"]:
         fin = date.fromisoformat(ficha["plazos"][0]["fin"])
         ficha["plazos"][0]["fin"] = cierre_estimado(fin, dias, "hábiles" if "bil" in amplia["tipo"] else "naturales").isoformat()
         nota += " Amplía el plazo."
