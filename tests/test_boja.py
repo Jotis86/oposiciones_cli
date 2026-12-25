@@ -190,6 +190,10 @@ def test_ampliacion_plazo_nuevo_plazas_y_sin_efecto():
     def tras(*parrafos, verbo="Resolución por la que se amplía el plazo de la "):
         return boja.construir([base, cambio(FACULTATIVO, *parrafos, verbo=verbo)])[0]
     assert tras("Ampliar en un día hábil el plazo de presentación de solicitudes.")[0]["plazos"][0]["fin"] == "2026-12-29"
+    # Si dice la fecha, vale esa: cuenta los festivos de Andalucía.
+    con_fecha = tras("Ampliar en un día hábil el plazo de presentación de solicitudes.",
+                     "El plazo de presentación de solicitudes finalizará el día 30 de diciembre de 2026, inclusive.")[0]["plazos"][0]
+    assert (con_fecha["inicio"], con_fecha["fin"], con_fecha["plazo_id"]) == ("2026-12-12", "2026-12-30", "boja-plazo")
     nuevo = tras("Se abre un nuevo plazo. " + PLAZO)[0]
     assert nuevo["raw"]["plazo_reabierto"] and nuevo["plazos"][0]["inicio"] == "2026-12-19"
     assert tras("Donde dice 5 plazas, debe decir 6 plazas.")[0]["plazas"]["convocadas"] is None

@@ -23,7 +23,7 @@ from .. import config
 from ..errors import ApiChangedError, OposicionesError
 from ..http import Fetcher
 from ..normalize import clean_text, norm, search_text
-from ..plazos import PLAZO_ESTIMADO, cierre_estimado, cierre_estimado_meses
+from ..plazos import PLAZO_ESTIMADO, cierre_estimado, cierre_estimado_meses, fechas_del_plazo
 from .pdf import _parse_number
 
 COMUNIDAD = "PAÍS VASCO"
@@ -69,7 +69,7 @@ _CUENTA = re.compile(
     r"(?P<resto>.{0,160})", re.IGNORECASE,
 )
 _OTRO_TRAMITE = re.compile(
-    r"recurso|reclamaci|alegaci|subsana|lista provisional|relaci[oó]n provisional|plazo m[aá]ximo", re.IGNORECASE
+    r"recurso|reclamaci|alegaci|subsana|lista provisional|relaci[oó]n provisional|plazo m[aá]ximo|\bresolver\b", re.IGNORECASE
 )
 _TASA = re.compile(r"\b(?:tasa|derechos|importe|abonar)\b.{0,200}?\b(\d+,\d{2}|\d+) euros", re.IGNORECASE)
 _TASA_GRUPO = re.compile(r"^Grupo (?:A1|A2|B|C1|C2|E)\b[^:]{0,40}: (\d+(?:,\d{2})?) euros", re.IGNORECASE)
@@ -201,6 +201,10 @@ def plazo(parrafos: list[str], publicado: date) -> tuple[list[dict[str, Any]], s
             inicio = inicio.replace(year=inicio.year - 1)
         if inicio and fin and inicio <= fin and fin >= publicado:
             return [{"plazo_id": "bopv-plazo", "inicio": inicio.isoformat(), "fin": fin.isoformat(),
+                     "mas_informacion": p[:500]}], None
+    for p in parrafos:
+        if fechas := fechas_del_plazo(p, publicado):
+            return [{"plazo_id": "bopv-plazo", "inicio": fechas[0].isoformat(), "fin": fechas[1].isoformat(),
                      "mas_informacion": p[:500]}], None
     for n, p in enumerate(parrafos):
         # El encabezado del apartado puede ser el que nombra las solicitudes.

@@ -49,6 +49,8 @@ cambiar comportamiento.
 - `src/oposiciones/providers/boja.py`: Boletín Oficial de la Junta de Andalucía, solo para `exportar --con-boja`. Una ficha por especialidad o
   categoría de la tabla de plazas (sin contar la de plazas adicionales); el grupo, del código del cuerpo. Se pide día a día: por páginas, su API
   repite y se salta anuncios. Universidades y ayuntamientos, del BOE. Si falla, se publica sin él.
+- `src/oposiciones/plazos.py`: cierre estimado y fechas escritas del plazo (`fechas_del_plazo`, para DOG, BOPV y BOJA). Una fecha
+  escrita vale más que contar los días: ya descuenta los festivos autonómicos, que la estimación no conoce.
 - `src/oposiciones/providers/pdf.py`: extracción determinista de requisitos.
 - `src/oposiciones/providers/boletines.py`: en qué boletín, número y fecha están las bases, y la
   página de cada boletín. No añadas una dirección sin comprobarla; sin ella se enlaza al directorio del BOE.
