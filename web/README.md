@@ -193,7 +193,9 @@ Configuración inicial (una vez):
    `.vercel/project.json`), y la variable `SITE_URL` con la dirección pública
    (p. ej. `https://oposiciones.vercel.app`).
    Opcional, para el canal de Telegram: `TELEGRAM_TOKEN` (la clave del bot) y `TELEGRAM_CANAL`. Sin ellos no se
-   envía nada. El primer día solo se anota lo que ya hay. Para probarlo, Run workflow con `prueba_telegram`.
+   envía nada. El primer día solo se anota lo que ya hay. Para probarlo, crea otro
+   canal, añade el bot como administrador, guarda su dirección en el secreto `TELEGRAM_CANAL_PRUEBA` y usa Run workflow con
+   `prueba_telegram`. Sin ese secreto, o si es el mismo canal, no se envía nada. La prueba nunca escribe en el canal de verdad ni quita el mensaje del día.
    Opcional, para que salga a su hora: el [lanzamiento desde Vercel](#a-qué-hora-se-publica).
 4. Lanza el flujo a mano la primera vez (Actions → web → Run workflow). La primera ejecución
    tarda más: descarga 45 días del BOE (8-10 minutos); las siguientes, menos de un minuto.

@@ -6,7 +6,8 @@ name: web
 #
 # Después de publicar, un mensaje al canal de Telegram con las convocatorias nuevas. Si falla, la web no se entera.
 #
-# Secretos del repositorio: VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID, TELEGRAM_TOKEN y TELEGRAM_CANAL.
+# Secretos del repositorio: VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID, TELEGRAM_TOKEN, TELEGRAM_CANAL y, para
+# las pruebas, TELEGRAM_CANAL_PRUEBA.
 # Variable del repositorio: SITE_URL (p. ej. https://oposiciones.vercel.app).
 
 on:
@@ -20,7 +21,7 @@ on:
   workflow_dispatch:
     inputs:
       prueba_telegram:
-        description: "Enviar a Telegram un mensaje de PRUEBA (la web también se publica)"
+        description: "Enviar un mensaje de PRUEBA al canal de TELEGRAM_CANAL_PRUEBA (la web también se publica)"
         type: boolean
         default: false
       programado:
@@ -169,6 +170,11 @@ jobs:
         if: steps.datos.outputs.boe == 'true'
         run: echo "Publicado con el BOE del día"
 
+      # Una prueba publica la web pero no manda el mensaje del día: decidir_publicacion.py no la cuenta.
+      - name: Anotar que es una prueba de Telegram
+        if: inputs.prueba_telegram
+        run: echo "El mensaje del día lo mandará la siguiente ejecución automática"
+
       # Qué convocatorias se han enviado ya, en una caché propia. Solo desde main: lo que guarda otra
       # rama no se ve desde main y al día siguiente se repetiría el mensaje. La prueba no la toca.
       - name: Recuperar la lista de Telegram
@@ -189,6 +195,7 @@ jobs:
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CANAL: ${{ secrets.TELEGRAM_CANAL }}
+          TELEGRAM_CANAL_PRUEBA: ${{ secrets.TELEGRAM_CANAL_PRUEBA }}
           PRUEBA: ${{ inputs.prueba_telegram }}
         run: |
           if [ "$PRUEBA" = "true" ]; then
