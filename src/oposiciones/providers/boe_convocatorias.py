@@ -71,7 +71,7 @@ _SIN_ACCESO = re.compile(
 _PARECE_CONVOCATORIA = re.compile(r"convoca|selectiv|oposici|para proveer", re.IGNORECASE)
 _ORGANISMOS = (
     r"Ayuntamiento|Diputaci[oó]n|Consell|Consejo|Cabildo|Mancomunidad|Mancomunitat|Consorcio|"
-    r"Comarca|Junta Vecinal|Entidad Local|Universidad|Universitat|Universidade|Unibertsitatea|"
+    r"Comarca|Junta Vecinal|Entidad Local|Entidad Municipal|Universidad|Universitat|Universidade|Unibertsitatea|"
     r"Patronato|Organismo Aut[oó]nomo|Agencia|Instituto|Servicio|Área Metropolitana|"
     r"Àrea Metropolitana|Gerencia|Agrupaci[oó]n"
 )
@@ -413,6 +413,8 @@ def _organismo(titulo: str, departamento: str) -> str:
     match = _ORGANISMO.search(titulo)
     if match:
         nombre = clean_text(re.sub(r"\s*\([^)]*\)\s*$", "", match.group(1)))
+        # El BOE antepone «Comarca» a las comarcas catalanas: «Comarca Consell Comarcal de les Garrigues».
+        nombre = re.sub(r"^Comarca (?=Consell Comarcal\b)", "", nombre)
         principal, _, resto = nombre.partition(",")
         return clean_text(principal) if resto and _DEPENDIENTE.search(resto) else nombre
     return _capitalizar(departamento) if departamento.isupper() else departamento

@@ -276,6 +276,12 @@ def test_no_son_descartes_dudosos(titulo):
          "Ayuntamiento de Castell d'Aro, Platja d'Aro i s'Agaró"),
         ("Resolución, del Ayuntamiento de Haro (La Rioja), que deja parcialmente sin efecto la "
          "de 20 de abril, referente a la convocatoria.", "Ayuntamiento de Haro"),
+        ("Resolución, de la Comarca Consell Comarcal de les Garrigues (Lleida), referente a la "
+         "convocatoria para proveer una plaza.", "Consell Comarcal de les Garrigues"),
+        ("Resolución, de la Comarca Comunidad de Teruel, referente a la convocatoria.",
+         "Comarca Comunidad de Teruel"),
+        ("Resolución, de la Entidad Municipal Descentralizada de Valldoreix (Barcelona), referente "
+         "a la convocatoria para proveer una plaza.", "Entidad Municipal Descentralizada de Valldoreix"),
     ],
 )
 def test_organismo(titulo, organismo):

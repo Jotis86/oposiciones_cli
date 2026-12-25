@@ -21,6 +21,7 @@ import logging
 import os
 import re
 import sys
+from collections import Counter
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
@@ -49,6 +50,8 @@ MESES_LARGOS = (
     "octubre", "noviembre", "diciembre",
 )
 AVISO_ESTIMADA = "≈ cierre estimado: confírmalo en el boletín"
+# Quien no trabaja ya en la Administración no se puede presentar.
+SOLO_INTERNA = "solo promoción interna"
 DESPEDIDA = "¡Mucho ánimo con el estudio! 💪"
 
 # Los mismos nombres que enseña la web (``web/src/lib/formato.ts``).
@@ -168,12 +171,20 @@ def _puesto(ficha: Ficha) -> str:
     return _recortar(titulo, MAX_PUESTO) or str(ficha["referencia"])
 
 
-def _datos(ficha: Ficha, cada_una: bool = False) -> list[str]:
-    """Organismo, grupo, plazas y cierre. El dato que falta se omite."""
-    partes = []
-    if ficha.get("organismo"):
-        organismo = re.sub(r"^Ayuntamiento de ", "Ayto. de ", str(ficha["organismo"]))
-        partes.append(html.escape(organismo))
+def _organismo(ficha: Ficha) -> str:
+    """Abreviado: con el departamento entero («Gobierno Vasco, Gobernanza, Administración Digital y
+    Autogobierno») cabían menos convocatorias."""
+    organismo = re.sub(r"^Ayuntamiento de ", "Ayto. de ", str(ficha.get("organismo") or ""))
+    return re.sub(r"^(Gobierno Vasco|Junta de Castilla y León), .+", r"\1", organismo)
+
+
+def _datos(ficha: Ficha, cada_una: bool = False, laboral: bool = False) -> list[str]:
+    """Organismo, turno, grupo, plazas y cierre. El dato que falta se omite."""
+    partes = [html.escape(o)] if (o := _organismo(ficha)) else []
+    if ficha.get("via") == "Promoción interna":
+        partes.append(SOLO_INTERNA)
+    if laboral:
+        partes.append("personal laboral")
     # Si solo se sabe el grupo de una parte de las plazas, no se dice.
     grupos = [] if ficha.get("grupo_incompleto") else ficha.get("grupos") or []
     grupos = [ficha["grupo_codigo"]] if ficha.get("grupo_codigo") else grupos
@@ -188,7 +199,7 @@ def _datos(ficha: Ficha, cada_una: bool = False) -> list[str]:
     return partes
 
 
-def _linea(iguales: Sequence[Ficha], sitio: str) -> str:
+def _linea(iguales: Sequence[Ficha], sitio: str, laboral: bool = False) -> str:
     """Una convocatoria, o varias distintas que se leerían igual, cada una con su enlace."""
     primera, *otras = iguales
     puesto = _enlace(primera, _puesto(primera), sitio)
@@ -197,15 +208,25 @@ def _linea(iguales: Sequence[Ficha], sitio: str) -> str:
     elif otras:
         enlaces = ", ".join(_enlace(f, f"{n}.ª", sitio) for n, f in enumerate(otras, start=2))
         puesto += f" y otras {len(otras)} con el mismo nombre ({enlaces})"
-    return "• " + " · ".join([puesto, *_datos(primera, bool(otras))])
+    return "• " + " · ".join([puesto, *_datos(primera, bool(otras), laboral)])
 
 
 def _juntar_iguales(fichas: Iterable[Ficha]) -> list[list[Ficha]]:
     """Junta las que saldrían con el mismo texto: seguidas parecían un mensaje repetido."""
     juntas: dict[tuple[str, ...], list[Ficha]] = {}
     for ficha in fichas:
-        juntas.setdefault((_puesto(ficha), *_datos(ficha)), []).append(ficha)
+        clave = (_puesto(ficha), *_datos(ficha, laboral=bool(ficha.get("laboral"))))
+        juntas.setdefault(clave, []).append(ficha)
     return list(juntas.values())
+
+
+def _lineas(juntas: Sequence[Sequence[Ficha]], sitio: str) -> list[str]:
+    """«Personal laboral» solo se dice si otra tiene el mismo puesto y organismo: si no, parecen repetidas."""
+    veces = Counter((_puesto(j[0]), _organismo(j[0])) for j in juntas)
+    return [
+        _linea(j, sitio, bool(j[0].get("laboral")) and veces[_puesto(j[0]), _organismo(j[0])] > 1)
+        for j in juntas
+    ]
 
 
 def _citas(fichas: Iterable[Ficha]) -> list[str]:
@@ -265,7 +286,7 @@ def componer(fichas: Sequence[Ficha], *, dia: date, sitio: str, prueba: bool = F
     for suyas in grupos.values():
         suyas.sort(key=lambda f: (-(f.get("plazas") or 0), str(f["referencia"])))
     juntas = {g: _juntar_iguales(grupos[g]) for g in orden}
-    lineas = {g: [_linea(iguales, sitio) for iguales in juntas[g]] for g in orden}
+    lineas = {g: _lineas(juntas[g], sitio) for g in orden}
 
     cabecera = _introduccion(fichas, dia)
     if prueba:
