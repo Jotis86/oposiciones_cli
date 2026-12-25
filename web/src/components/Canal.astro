@@ -1,0 +1,28 @@
+---
+// Invitación al canal de Telegram. El mensaje es el mismo para todos: no prometas avisos a medida.
+import { CANAL } from "../lib/canal";
+
+interface Props {
+  titulo: string;
+  frase: string;
+  id?: string;
+  /** La ficha y la 404 lo enseñan desde el navegador, cuando la convocatoria está cerrada. */
+  oculto?: boolean;
+  /** Dentro de otro recuadro: centrado y sin el suyo. */
+  suelto?: boolean;
+}
+
+const { titulo, frase, id, oculto = false, suelto = false } = Astro.props;
+---
+
+{
+  CANAL && (
+    <aside class:list={["canal", suelto ? "suelto" : "panel bases"]} id={id} hidden={oculto}>
+      <div>
+        <b>{titulo}</b>
+        <p>{frase}</p>
+      </div>
+      <a class="btn" href={CANAL} rel="noopener" target="_blank">Unirme al canal</a>
+    </aside>
+  )
+}

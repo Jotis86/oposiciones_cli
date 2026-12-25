@@ -1,5 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
+import Canal from "../components/Canal.astro";
 import Escena from "../components/Escena.astro";
 import RespuestaDemo from "../components/RespuestaDemo.astro";
 import "../styles/portada.css";
@@ -113,6 +114,7 @@ const AVATAR = `<svg viewBox="0 0 28 28"><circle class="cara" cx="14" cy="14" r=
           </dl>
         </details>
       </div>
+      <Canal titulo="Convocatorias nuevas en Telegram" frase="Un solo mensaje al día, gratis." />
       <p class="nota-caja"><span>Los datos están abiertos</span> <a href={url("desarrolladores/")}>Ver la API y el MCP</a></p>
     </section>
   </div>

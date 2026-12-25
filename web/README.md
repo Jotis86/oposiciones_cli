@@ -201,6 +201,8 @@ Configuración inicial (una vez):
    canal, añade el bot como administrador, guarda su dirección en el secreto `TELEGRAM_CANAL_PRUEBA` y usa Run workflow con
    `prueba_telegram`. Sin ese secreto, o si es el mismo canal, no se envía nada. La prueba nunca escribe en el canal de verdad ni quita el mensaje del día.
    Opcional, para que salga a su hora: el [lanzamiento desde Vercel](#a-qué-hora-se-publica).
+   Opcional, para enlazar el canal en la web: la variable `TELEGRAM_ENLACE` con su dirección pública (`https://t.me/…`).
+   Mientras esté vacía no sale en ninguna página.
 4. Lanza el flujo a mano la primera vez (Actions → web → Run workflow). La primera ejecución
    tarda más: descarga 45 días del BOE (8-10 minutos); las siguientes, menos de un minuto.
 

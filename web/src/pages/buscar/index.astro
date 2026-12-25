@@ -3,6 +3,7 @@
 // Una sola pantalla: sin buscar nada salen las que antes cierran. Nada cambia de sitio al elegir.
 // Las tarjetas van todas en el HTML (sirve sin JavaScript y enlaza las fichas); el script las enseña.
 import Base from "../../layouts/Base.astro";
+import Canal from "../../components/Canal.astro";
 import Desplegable from "../../components/Desplegable.astro";
 import Icono from "../../components/Icono.astro";
 import Migas from "../../components/Migas.astro";
@@ -57,7 +58,7 @@ const resumen = resumenAbiertas(abiertas.length - pronto, pronto);
       <p id="aviso">{resumen}</p>
       <ul class="tarjetas">
         {todas.map((c, i) => <Tarjeta c={c} oculta={i >= 6} />)}
-        <li class="vacia" id="vacia" hidden><b>Nada con esta búsqueda</b><span id="motivo"></span><div id="salidas"></div></li>
+        <li class="vacia" id="vacia" hidden><b>Nada con esta búsqueda</b><span id="motivo"></span><div id="salidas"></div><Canal suelto titulo="Salen nuevas casi a diario" frase="Recíbelas en Telegram, una vez al día." /></li>
       </ul>
       <nav class="paginas" id="paginas" aria-label="Páginas de resultados">
         <button type="button" id="antes" aria-label="Página anterior" disabled>←</button>

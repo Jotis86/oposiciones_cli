@@ -1,5 +1,6 @@
 ---
 import Base from "../../layouts/Base.astro";
+import Canal from "../../components/Canal.astro";
 import Migas from "../../components/Migas.astro";
 import Icono from "../../components/Icono.astro";
 import { datos, type Convocatoria } from "../../lib/datos";
@@ -186,6 +187,8 @@ const diario = c.diario ? (/^boe$/i.test(c.diario) ? "el BOE" : c.diario === "DO
         </div>
       )
     }
+
+    <Canal id="canal-cerrada" oculto={v.estado !== "cerrado"} titulo="Que no se te pase la próxima" frase="Recibe las nuevas en Telegram." />
 
     {
       c.cierre_estimado && (
