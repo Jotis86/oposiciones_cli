@@ -37,7 +37,8 @@ it("no promete avisos personalizados", () => {
   const usos = fuentes.flatMap(([f, texto]) => [...texto.matchAll(/<Canal [^>]*(?:=> [^>]*)?\/>/g)].map((m) => [f, m[0]]));
   expect(usos.map(([f]) => f).sort()).toEqual(["pages/404.astro", "pages/buscar/index.astro", "pages/convocatoria/[ref].astro", "pages/index.astro"]);
   for (const [, uso] of usos) {
-    expect(uso).toMatch(/un solo mensaje al día/i);
+    // Cortos: cada uno cabe en una línea a 360 px.
+    for (const campo of ["titulo", "frase"]) expect(new RegExp(`${campo}="([^"]+)"`).exec(uso)![1].length).toBeLessThanOrEqual(40);
     expect(uso).not.toMatch(/avis|alerta|para ti|a tu medida/i);
   }
 });
