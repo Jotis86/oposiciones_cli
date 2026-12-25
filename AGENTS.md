@@ -88,7 +88,8 @@ cambiar comportamiento.
 - `web/src/lib/mcp/presentacion.ts`: en cada respuesta, cómo contarla, el nombre de OpositAI y el enlace ya escrito.
 - `web/src/lib/mcp/texto.ts`: `leer_convocatoria`. Pide el anuncio al BOE en el momento; ese texto no se
   guarda en `web/data` ni en las páginas. Separa apartados y busca, pero no deduce requisitos (eso, en Python).
-  También lee aprobados, nombramientos y convocatorias cerradas: `sinPersonas` quita nombres y DNI, y no se debe saltar.
+  Todo lo que lee, también lo abierto, pasa por `sinPersonas`, que quita nombres y DNI: no se debe saltar. Si la cambias, compárala con
+  anuncios reales: «I+D. Fases» o «D. Las personas…» no son nombres. `limite.ts` frena las descargas a los diarios: no lo subas sin medir.
 - `web/src/lib/lanzador.ts` y `web/vercel.json` (`schedules`): Vercel lanza `web.yml` en main a las 08:30 y a las 09:15, hora española; los
   horarios de GitHub son la reserva. Es la única ruta con un secreto: exige `CRON_SECRET` y el token no puede salir en respuestas ni registros.
 - `scripts/decidir_publicacion.py`: si una ejecución automática de `web.yml` publica (una vez al día y con el BOE; sin él, solo el último
