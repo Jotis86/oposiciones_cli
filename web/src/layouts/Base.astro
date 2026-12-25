@@ -1,6 +1,7 @@
 ---
 import "../styles/global.css";
 import { datos, origen } from "../lib/datos";
+import { CANAL } from "../lib/canal";
 import { url } from "../lib/formato";
 import { REPO } from "../lib/portada";
 
@@ -94,6 +95,8 @@ const { meta } = datos();
             </a>
             <span class="sep" aria-hidden="true">·</span>
             <a href={url("desarrolladores/")}>API y MCP</a>
+            {CANAL && <span class="sep" aria-hidden="true">·</span>}
+            {CANAL && <a href={CANAL} rel="noopener" target="_blank">Canal de Telegram</a>}
             <span class="sep" aria-hidden="true">·</span>
             <a href={url("aviso-legal/")}>Aviso legal y privacidad</a>
           </p>

@@ -20,6 +20,8 @@ function alDia() {
   poner("valor", v.valor)!.dataset.nivel = v.nivel;
   poner("nota", v.nota);
   poner("consejo", v.consejo);
+  const canal = document.getElementById("canal-cerrada");
+  if (canal) canal.hidden = v.estado !== "cerrado";
   const barra = ficha.querySelector<HTMLElement>(".timeline");
   if (barra && !v.barra) barra.remove();
   else if (barra && v.barra) {

@@ -1,6 +1,7 @@
 ---
 // Página que no existe. También la ve quien llega a la ficha de una convocatoria que ya no está en la web.
 import Base from "../layouts/Base.astro";
+import Canal from "../components/Canal.astro";
 import "../styles/portada.css";
 import { url } from "../lib/formato";
 ---
@@ -13,15 +14,19 @@ import { url } from "../lib/formato";
       <a class="boton" href={url("buscar/")}>Buscar oposiciones</a>
       <a class="boton claro" id="perdida-otra" href={url("/")}>Ir al inicio</a>
     </div>
+    <Canal id="canal-perdida" oculto />
     <script is:inline>
       // Enlace a una convocatoria que ya no está (lo normal: alguien la envió y el plazo cerró).
       // En línea para que no se vea antes el otro texto.
       (() => {
-        const ref = /\/convocatoria\/(BOE-A-\d{4}-\d+)\/?$/.exec(location.pathname)?.[1];
+        const ref = /\/convocatoria\/((?:BOE|DOG|CYL|BOPV|BOJA)-[A-Z\d-]+)\/?$/.exec(location.pathname)?.[1];
         if (!ref) return;
         document.title = "Convocatoria no disponible · OpositAI";
         document.getElementById("perdida-titulo").textContent = "Esta convocatoria ya no está aquí";
-        document.getElementById("perdida-texto").textContent = "Seguramente ha cerrado el plazo: en OpositAI solo están las que siguen abiertas. El anuncio se puede leer en el BOE.";
+        document.getElementById("perdida-texto").textContent = "Seguramente ha cerrado el plazo: en OpositAI solo están las que siguen abiertas. El anuncio sigue en su diario oficial.";
+        const canal = document.getElementById("canal-perdida");
+        if (canal) canal.hidden = false;
+        if (!/^BOE-A-\d{4}-\d+$/.test(ref)) return;
         const boe = document.getElementById("perdida-otra");
         boe.textContent = "Ver en el BOE";
         boe.href = `https://www.boe.es/diario_boe/txt.php?id=${ref}`;

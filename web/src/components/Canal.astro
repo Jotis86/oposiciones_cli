@@ -1,0 +1,21 @@
+---
+// Enlace al canal de Telegram. Es el mismo mensaje para todos: no prometas avisos a medida.
+import { CANAL } from "../lib/canal";
+
+interface Props {
+  id?: string;
+  /** La ficha y la 404 lo enseñan desde el navegador, cuando la convocatoria está cerrada. */
+  oculto?: boolean;
+}
+
+const { id, oculto = false } = Astro.props;
+---
+
+{
+  CANAL && (
+    <p class="canal" id={id} hidden={oculto}>
+      <span>Las convocatorias nuevas, en un solo mensaje al día.</span>
+      <a href={CANAL} rel="noopener" target="_blank">Canal de Telegram</a>
+    </p>
+  )
+}

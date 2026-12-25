@@ -69,6 +69,8 @@ cambiar comportamiento.
 - `web/src/lib/buscador.ts` y `web/src/pages/buscar/`: buscador de la web para quien no usa un asistente. Busca en el
   navegador con las piezas del MCP y debe dar lo mismo (`web/tests/buscador.test.ts`); lo que no se sabe se avisa aparte.
   Lo que se escribe no se envía ni se pone en la dirección. Sin cuentas, favoritos ni búsqueda por estudios (solo MCP).
+- `web/src/lib/canal.ts` y `web/src/components/Canal.astro`: enlace al canal de Telegram, de la variable `TELEGRAM_ENLACE`. Vacía, no sale nada. Solo
+  enlaces, sin scripts de Telegram; el canal manda lo mismo a todos: no prometas avisos personalizados.
 - `web/src/lib/plazo.ts`: abierto, cerrado o por abrir en un día dado. Lo usan la construcción y el navegador (de madrugada los
   datos son de ayer): no escribas textos del plazo en otro sitio.
 - `web/src/lib/mcp/estudios.ts`: `a_que_me_puedo_presentar`. Las reglas de cada nivel salen de
