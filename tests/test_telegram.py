@@ -15,6 +15,7 @@ from oposiciones import telegram
 
 TOKEN = "123456:CLAVE-secreta"
 CANAL = "-100999"
+CANAL_PRUEBA = "@canal_de_prueba"
 SITIO = "https://ejemplo.es"
 DIA = date(2026, 12, 24)
 
@@ -82,6 +83,7 @@ def entorno(tmp_path, monkeypatch) -> Entorno:
     e = Entorno(tmp_path)
     monkeypatch.setenv("TELEGRAM_TOKEN", TOKEN)
     monkeypatch.setenv("TELEGRAM_CANAL", CANAL)
+    monkeypatch.setenv("TELEGRAM_CANAL_PRUEBA", CANAL_PRUEBA)
     monkeypatch.setenv("SITE_URL", SITIO + "/")
     monkeypatch.setenv("GITHUB_OUTPUT", str(e.salida))
     return e
@@ -443,12 +445,29 @@ def test_sin_secretos_avisa_y_no_falla(entorno, monkeypatch, capsys, falta):
 def test_prueba_envia_la_ultima_fecha_sin_tocar_la_lista(entorno):
     fichas = [ficha("A", titulo="Vieja", fecha_publicacion="2026-12-23"), ficha("B")]
     assert entorno.ejecutar(*fichas, args=("--enviar", "--prueba")) == 0
+    assert [m["chat_id"] for m in entorno.bot.mensajes] == [CANAL_PRUEBA]
     texto = entorno.bot.mensajes[0]["text"]
     assert texto.startswith("<b>PRUEBA</b>\n\n👋 ")
     assert "<b>1 convocatoria nueva</b>" in texto and "📅 24 de diciembre\n" in texto
     assert "Vieja" not in texto
     assert not entorno.lista.exists()
     assert not entorno.guardar
+
+
+@pytest.mark.parametrize("canal", ["", "  ", CANAL, f" {CANAL.upper()} "])
+def test_la_prueba_nunca_va_al_canal_de_verdad(entorno, monkeypatch, capsys, canal):
+    monkeypatch.setenv("TELEGRAM_CANAL_PRUEBA", canal)
+    assert entorno.ejecutar(ficha(), args=("--enviar", "--prueba")) == 0
+    assert entorno.bot.mensajes == []
+    salida = capsys.readouterr().out
+    assert "::warning::" in salida and "TELEGRAM_CANAL_PRUEBA" in salida and CANAL not in salida
+
+
+def test_el_mensaje_del_dia_no_necesita_el_canal_de_prueba(entorno, monkeypatch):
+    monkeypatch.delenv("TELEGRAM_CANAL_PRUEBA")
+    entorno.ejecutar(ficha("A"))
+    entorno.ejecutar(ficha("A"), ficha("B"))
+    assert [m["chat_id"] for m in entorno.bot.mensajes] == [CANAL]
 
 
 def test_prueba_que_falla_o_sin_datos(entorno, capsys):

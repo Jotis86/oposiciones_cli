@@ -398,7 +398,8 @@ def main(argv: Sequence[str] | None = None, *, transport: httpx.BaseTransport | 
     parser.add_argument("--enviar", action="store_true", help="solo para el workflow")
     parser.add_argument(
         "--prueba", action="store_true",
-        help="las de la última fecha de publicación, con PRUEBA arriba y sin tocar la lista",
+        help="las de la última fecha de publicación, con PRUEBA arriba, al canal de "
+        "TELEGRAM_CANAL_PRUEBA y sin tocar la lista",
     )
     args = parser.parse_args(argv)
     if args.enviar and not args.prueba and not args.lista:
@@ -414,9 +415,14 @@ def main(argv: Sequence[str] | None = None, *, transport: httpx.BaseTransport | 
         return 0
 
     token = os.environ.get("TELEGRAM_TOKEN", "").strip()
-    canal = os.environ.get("TELEGRAM_CANAL", "").strip()
+    # La prueba tiene su propio canal: si falta, no se usa el de verdad.
+    cual = "TELEGRAM_CANAL_PRUEBA" if args.prueba else "TELEGRAM_CANAL"
+    canal = os.environ.get(cual, "").strip()
     if not token or not canal:
-        _aviso("falta TELEGRAM_TOKEN o TELEGRAM_CANAL; no se envía nada")
+        _aviso(f"falta TELEGRAM_TOKEN o {cual}; no se envía nada")
+        return 0
+    if args.prueba and canal.casefold() == os.environ.get("TELEGRAM_CANAL", "").strip().casefold():
+        _aviso("TELEGRAM_CANAL_PRUEBA es el mismo canal que TELEGRAM_CANAL; no se envía nada")
         return 0
 
     if args.prueba:

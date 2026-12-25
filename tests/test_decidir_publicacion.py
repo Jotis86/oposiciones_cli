@@ -98,6 +98,14 @@ def test_automatica_con_boe(ejecutar, como):
     assert ejecutar(SIN_BOE, **como)["publicar"] == "true"
 
 
+@pytest.mark.parametrize("como", AUTOMATICAS)
+@pytest.mark.parametrize("boe", [SUMARIO, http(404)])
+def test_una_prueba_de_telegram_no_quita_el_mensaje_del_dia(ejecutar, como, boe):
+    sin_prueba = ejecutar(boe=boe, **como)
+    assert ejecutar([*CON_BOE, decidir.PASO_PRUEBA], boe=boe, **como) == sin_prueba
+    assert ejecutar([*CON_BOE, decidir.PASO_PRUEBA], CON_BOE, boe=boe, **como)["publicar"] == "false"
+
+
 @pytest.mark.parametrize("como", NO_ULTIMAS)
 def test_sin_boe_se_deja_para_el_siguiente(ejecutar, como):
     assert ejecutar(boe=http(404), **como) == {"publicar": "false"}
@@ -136,7 +144,7 @@ def test_hoy_es_el_dia_en_espana(ejecutar, ahora, sumario, desde):
 
 
 def test_el_workflow_y_el_script_van_a_la_par():
-    for paso in (decidir.PASO_PUBLICAR, decidir.PASO_CON_BOE):
+    for paso in (decidir.PASO_PUBLICAR, decidir.PASO_CON_BOE, decidir.PASO_PRUEBA):
         assert WORKFLOW.count(f"- name: {paso}\n") == 1
     assert re.findall(r'- cron: "([^"]+)"', WORKFLOW)[-1] == decidir.ULTIMA_RESERVA
     assert WORKFLOW.index(f"name: {decidir.PASO_PUBLICAR}\n") < WORKFLOW.index(decidir.PASO_CON_BOE)
@@ -161,3 +169,8 @@ def test_una_ejecucion_cada_vez():
     antes_de_los_trabajos = WORKFLOW[: WORKFLOW.index("\njobs:")]
     assert "\nconcurrency:\n  group: web\n  cancel-in-progress: false\n  queue: max\n" in antes_de_los_trabajos
     assert WORKFLOW.count("concurrency:") == 1
+
+
+def test_solo_las_pruebas_llevan_el_paso_de_prueba():
+    paso = WORKFLOW[WORKFLOW.index(f"- name: {decidir.PASO_PRUEBA}\n"):].split("\n")[1]
+    assert paso.strip() == "if: inputs.prueba_telegram"
