@@ -9,7 +9,8 @@ reservas de GitHub, `schedule`):
   (domingos y días sin BOE) si hoy no se ha publicado nada.
 
 Con «hoy ya se ha publicado» no basta que una ejecución acabe en verde: también acaban así las que
-deciden no hacer nada. Se miran los pasos ``PASO_PUBLICAR`` y ``PASO_CON_BOE`` del trabajo.
+deciden no hacer nada. Se miran los pasos ``PASO_PUBLICAR`` y ``PASO_CON_BOE`` del trabajo. Las pruebas de
+Telegram (``PASO_PRUEBA``) no cuentan: no mandan el mensaje del día y, si contaran, no saldría.
 """
 
 from __future__ import annotations
@@ -29,6 +30,7 @@ MADRID = ZoneInfo("Europe/Madrid")
 # Nombres de pasos de web.yml (lo comprueba tests/test_decidir_publicacion.py).
 PASO_PUBLICAR = "Publicar"
 PASO_CON_BOE = "Anotar que lleva el BOE de hoy"
+PASO_PRUEBA = "Anotar que es una prueba de Telegram"
 # El último de los horarios de GitHub.
 ULTIMA_RESERVA = "17 9 * * *"
 SUMARIO = "https://www.boe.es/datosabiertos/api/boe/sumario/{:%Y%m%d}"
@@ -91,12 +93,15 @@ def publicaciones_de_hoy(
             if str(ejecucion["id"]) == esta:
                 continue
             trabajos = leer(f"{api}/runs/{ejecucion['id']}/jobs?per_page=100", cabeceras)["jobs"]
-            hechos |= {
+            pasos = {
                 paso["name"]
                 for trabajo in trabajos
                 for paso in trabajo.get("steps") or []
                 if paso.get("conclusion") == "success"
             }
+            if PASO_PRUEBA in pasos:
+                continue
+            hechos |= pasos
             if PASO_CON_BOE in hechos:
                 break
     except (OSError, ValueError, KeyError, TypeError) as error:

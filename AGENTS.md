@@ -49,6 +49,8 @@ cambiar comportamiento.
 - `src/oposiciones/providers/boja.py`: Boletín Oficial de la Junta de Andalucía, solo para `exportar --con-boja`. Una ficha por especialidad o
   categoría de la tabla de plazas (sin contar la de plazas adicionales); el grupo, del código del cuerpo. Se pide día a día: por páginas, su API
   repite y se salta anuncios. Universidades y ayuntamientos, del BOE. Si falla, se publica sin él.
+- `src/oposiciones/plazos.py`: cierre estimado y fechas escritas del plazo (`fechas_del_plazo`, para DOG, BOPV y BOJA). Una fecha
+  escrita vale más que contar los días: ya descuenta los festivos autonómicos, que la estimación no conoce.
 - `src/oposiciones/providers/pdf.py`: extracción determinista de requisitos.
 - `src/oposiciones/providers/boletines.py`: en qué boletín, número y fecha están las bases, y la
   página de cada boletín. No añadas una dirección sin comprobarla; sin ella se enlaza al directorio del BOE.
@@ -58,7 +60,7 @@ cambiar comportamiento.
 - `src/oposiciones/views.py`: tablas, texto y CSV. El JSON sigue siendo el defecto.
 - `src/oposiciones/web.py`: exportación a JSON para una web estática (`exportar`).
 - `src/oposiciones/telegram.py`: mensaje diario al canal de Telegram, desde `web/data/convocatorias.json`. Sin `--enviar` solo lo
-  imprime; no envíes desde local. Lo ya enviado va en una caché propia de Actions y no se poda. Si no se sabe si llegó, queda «en duda» y no
+  imprime; no envíes desde local. La prueba usa solo `TELEGRAM_CANAL_PRUEBA`, nunca el canal de verdad. Lo ya enviado va en una caché propia de Actions y no se poda. Si no se sabe si llegó, queda «en duda» y no
   se reenvía. La clave va en la URL: no imprimas excepciones de httpx.
 - `web/`: web Astro que solo lee esos JSON. Sin parsers ni reglas de negocio en JS.
 - `web/src/lib/mcp/`: servidor MCP remoto de la web (`/mcp`, solo lectura, sin sesión). Tests en
@@ -88,7 +90,8 @@ cambiar comportamiento.
 - `web/src/lib/mcp/presentacion.ts`: en cada respuesta, cómo contarla, el nombre de OpositAI y el enlace ya escrito.
 - `web/src/lib/mcp/texto.ts`: `leer_convocatoria`. Pide el anuncio al BOE en el momento; ese texto no se
   guarda en `web/data` ni en las páginas. Separa apartados y busca, pero no deduce requisitos (eso, en Python).
-  También lee aprobados, nombramientos y convocatorias cerradas: `sinPersonas` quita nombres y DNI, y no se debe saltar.
+  Todo lo que lee, también lo abierto, pasa por `sinPersonas`, que quita nombres y DNI: no se debe saltar. Si la cambias, compárala con
+  anuncios reales: «I+D. Fases» o «D. Las personas…» no son nombres. `limite.ts` frena las descargas a los diarios: no lo subas sin medir.
 - `web/src/lib/lanzador.ts` y `web/vercel.json` (`schedules`): Vercel lanza `web.yml` en main a las 08:30 y a las 09:15, hora española; los
   horarios de GitHub son la reserva. Es la única ruta con un secreto: exige `CRON_SECRET` y el token no puede salir en respuestas ni registros.
 - `scripts/decidir_publicacion.py`: si una ejecución automática de `web.yml` publica (una vez al día y con el BOE; sin él, solo el último

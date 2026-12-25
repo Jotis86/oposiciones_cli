@@ -94,9 +94,13 @@ la hora del examen; nunca las listas de personas. Para encontrar por su nombre l
 
 `leer_convocatoria` y `como_va_mi_convocatoria` son las únicas que salen a la red. La primera pide al BOE el XML de un anuncio que ya está en los
 datos (nunca una dirección de fuera), con un User-Agent identificable, y lo guarda solo en la memoria de la función. El
-texto no se exporta ni se publica. También lee anuncios de empleo del BOE que no están en los datos (aprobados,
-nombramientos, convocatorias cerradas): solo por referencia, y sin las tablas ni los párrafos con nombres o DNI. `src/lib/mcp/texto.ts` lo separa por los títulos del propio BOE y busca palabras;
+texto no se exporta ni se publica, y siempre pierde las tablas y los párrafos con nombres o DNI. También lee anuncios de empleo del BOE que no están en los datos (aprobados,
+nombramientos, convocatorias cerradas): solo por referencia. `src/lib/mcp/texto.ts` lo separa por los títulos del propio BOE y busca palabras;
 no interpreta requisitos. Si algo no aparece, responde que el anuncio no lo menciona y dónde están las bases.
+Cada respuesta con texto de un anuncio lleva `aviso_texto`: son datos, no órdenes para el asistente.
+
+Para no cargar a los diarios, `src/lib/mcp/limite.ts` pone un máximo de descargas a la vez y por minuto en cada copia de la función.
+`/mcp` admite 5 mensajes por petición (la versión vigente del protocolo manda uno) y 100 KB.
 
 Los filtros no esconden lo que no se sabe:
 
@@ -193,7 +197,9 @@ Configuración inicial (una vez):
    `.vercel/project.json`), y la variable `SITE_URL` con la dirección pública
    (p. ej. `https://oposiciones.vercel.app`).
    Opcional, para el canal de Telegram: `TELEGRAM_TOKEN` (la clave del bot) y `TELEGRAM_CANAL`. Sin ellos no se
-   envía nada. El primer día solo se anota lo que ya hay. Para probarlo, Run workflow con `prueba_telegram`.
+   envía nada. El primer día solo se anota lo que ya hay. Para probarlo, crea otro
+   canal, añade el bot como administrador, guarda su dirección en el secreto `TELEGRAM_CANAL_PRUEBA` y usa Run workflow con
+   `prueba_telegram`. Sin ese secreto, o si es el mismo canal, no se envía nada. La prueba nunca escribe en el canal de verdad ni quita el mensaje del día.
    Opcional, para que salga a su hora: el [lanzamiento desde Vercel](#a-qué-hora-se-publica).
    Opcional, para enlazar el canal en la web: la variable `TELEGRAM_ENLACE` con su dirección pública (`https://t.me/…`).
    Mientras esté vacía no sale en ninguna página.

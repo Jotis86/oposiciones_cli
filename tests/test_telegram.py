@@ -15,6 +15,7 @@ from oposiciones import telegram
 
 TOKEN = "123456:CLAVE-secreta"
 CANAL = "-100999"
+CANAL_PRUEBA = "@canal_de_prueba"
 SITIO = "https://ejemplo.es"
 DIA = date(2026, 12, 24)
 
@@ -82,6 +83,7 @@ def entorno(tmp_path, monkeypatch) -> Entorno:
     e = Entorno(tmp_path)
     monkeypatch.setenv("TELEGRAM_TOKEN", TOKEN)
     monkeypatch.setenv("TELEGRAM_CANAL", CANAL)
+    monkeypatch.setenv("TELEGRAM_CANAL_PRUEBA", CANAL_PRUEBA)
     monkeypatch.setenv("SITE_URL", SITIO + "/")
     monkeypatch.setenv("GITHUB_OUTPUT", str(e.salida))
     return e
@@ -310,6 +312,32 @@ def test_las_que_se_leen_igual_van_juntas():
     assert re.findall(r"convocatoria/(.)/", texto) == ["A", "B", "C"]
 
 
+def test_promocion_interna_se_dice():
+    """Dos del mismo cuerpo parecían repetidas, y a una solo se presenta quien ya es funcionario."""
+    texto = componer(ficha("A", via="Promoción interna", plazas=5), ficha("B", via="Acceso libre"),
+                     ficha("C", via="Acceso libre y promoción interna", plazas=1))
+    lineas = [linea for linea in texto.split("\n") if linea.startswith("•")]
+    assert ["solo promoción interna" in linea for linea in lineas] == [True, False, False]
+    assert "Ayto. de Lugo · solo promoción interna · C1 · 5 plazas" in lineas[0]
+
+
+def test_personal_laboral_solo_si_hace_falta_para_distinguirlas():
+    dos = componer(ficha("A"), ficha("B", laboral=True, grupo_codigo=None))
+    assert dos.count("personal laboral") == 1 and "Ayto. de Lugo · personal laboral · 2 plazas" in dos
+    assert "personal laboral" not in componer(ficha("A", titulo="Peón"), ficha("B", laboral=True))
+    # Mismos datos, una funcionaria y otra laboral: tampoco se juntan.
+    assert "otra con el mismo nombre" not in componer(ficha("A"), ficha("B", laboral=True))
+
+
+@pytest.mark.parametrize(("organismo", "sale"), [
+    ("Gobierno Vasco, Gobernanza, Administración Digital y Autogobierno", "Gobierno Vasco"),
+    ("Junta de Castilla y León, Consejería de la Presidencia", "Junta de Castilla y León"),
+    ("Consellería de Hacienda y Administración Pública", "Consellería de Hacienda y Administración Pública"),
+])
+def test_organismo_abreviado(organismo, sale):
+    assert f"</a> · {sale} · C1" in componer(ficha(organismo=organismo))
+
+
 def test_las_juntas_cuentan_todas_si_no_caben():
     fichas = [ficha(f"R{n}-{i}", titulo=f"Peón {n}") for n in range(100) for i in (1, 2)]
     texto = componer(*fichas)
@@ -443,12 +471,29 @@ def test_sin_secretos_avisa_y_no_falla(entorno, monkeypatch, capsys, falta):
 def test_prueba_envia_la_ultima_fecha_sin_tocar_la_lista(entorno):
     fichas = [ficha("A", titulo="Vieja", fecha_publicacion="2026-12-23"), ficha("B")]
     assert entorno.ejecutar(*fichas, args=("--enviar", "--prueba")) == 0
+    assert [m["chat_id"] for m in entorno.bot.mensajes] == [CANAL_PRUEBA]
     texto = entorno.bot.mensajes[0]["text"]
     assert texto.startswith("<b>PRUEBA</b>\n\n👋 ")
     assert "<b>1 convocatoria nueva</b>" in texto and "📅 24 de diciembre\n" in texto
     assert "Vieja" not in texto
     assert not entorno.lista.exists()
     assert not entorno.guardar
+
+
+@pytest.mark.parametrize("canal", ["", "  ", CANAL, f" {CANAL.upper()} "])
+def test_la_prueba_nunca_va_al_canal_de_verdad(entorno, monkeypatch, capsys, canal):
+    monkeypatch.setenv("TELEGRAM_CANAL_PRUEBA", canal)
+    assert entorno.ejecutar(ficha(), args=("--enviar", "--prueba")) == 0
+    assert entorno.bot.mensajes == []
+    salida = capsys.readouterr().out
+    assert "::warning::" in salida and "TELEGRAM_CANAL_PRUEBA" in salida and CANAL not in salida
+
+
+def test_el_mensaje_del_dia_no_necesita_el_canal_de_prueba(entorno, monkeypatch):
+    monkeypatch.delenv("TELEGRAM_CANAL_PRUEBA")
+    entorno.ejecutar(ficha("A"))
+    entorno.ejecutar(ficha("A"), ficha("B"))
+    assert [m["chat_id"] for m in entorno.bot.mensajes] == [CANAL]
 
 
 def test_prueba_que_falla_o_sin_datos(entorno, capsys):
