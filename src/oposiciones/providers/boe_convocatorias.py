@@ -131,6 +131,18 @@ _PUESTO_EN_TEXTO = re.compile(
     r"(?:en el puesto|plazas? vacantes? de la categor[ií]a) de ([A-ZÁÉÍÓÚÑ][^,.;]{3,120}?)"
     r"(?=,|\.|;|\s+incluidas?\b|\s+encuadrad)"
 )
+# «…de la Escala A, Grupo Profesional Titulado/a Universitario. Técnico/a de Proyecto EUNICE, en el…».
+_PUESTO_TRAS_GRUPO = re.compile(
+    r"\bplazas? de [^\n]{0,200}?\bGrupo Profesional [^.,;\n]{3,60}\. "
+    r"([A-ZÁÉÍÓÚÑ][^,.;\n]{3,120}?)(?=, en\b)"
+)
+# Un anexo por plaza: «Requisitos específicos de la plaza de Asesor/a Jurídico/a del CZFV». Las
+# siglas del final son las del organismo.
+_PUESTO_EN_ANEXO = re.compile(
+    r"^Requisitos espec[ií]ficos de la plaza de ([A-ZÁÉÍÓÚÑ][^\n.;]{3,120}?)"
+    r"(?: del? [A-ZÁÉÍÓÚÑ]{3,})?\.?$",
+    re.MULTILINE,
+)
 
 
 # Escala, subescala y clase de la plaza: "perteneciente a la escala de Administración
@@ -522,6 +534,27 @@ def cuerpos_de_tablas(tablas: list[dict[str, Any]]) -> list[str]:
     return nombres
 
 
+def _puesto_laboral(texto: str) -> str | None:
+    """El puesto de una plaza que el título solo llama «personal laboral»."""
+    for patron in (_PUESTO_EN_TEXTO, _PUESTO_TRAS_GRUPO):
+        if concreto := patron.search(texto[:3000]):
+            return concreto.group(1)
+    return "; ".join(dict.fromkeys(_PUESTO_EN_ANEXO.findall(texto))) or None
+
+
+def _especialidad_en_texto(cuerpo: str, texto: str) -> str | None:
+    """«especialidad Electricidad», si el anuncio la dice justo detrás de la escala y es una sola."""
+    patron = re.compile(
+        re.escape(cuerpo) + r",\s+(especialidad\s+[^,.;\n]+?)(?=\s+de la Universidad\b|[,.;\n]|$)",
+        re.IGNORECASE,
+    )
+    dichas = {clean_text(e) for e in patron.findall(texto[:3000])}
+    if len(dichas) != 1:
+        return None
+    dicha = dichas.pop()
+    return dicha[0].lower() + dicha[1:]
+
+
 def _titulo(
     item: dict[str, Any], categorias: list[tuple[int, str]], texto: str = ""
 ) -> str:
@@ -538,15 +571,15 @@ def _titulo(
         if lista := _SIGUE_LISTA.match(titulo, fin):
             cuerpo, fin = cuerpo + lista.group(0), lista.end()
         detalle = _ESPECIALIDAD.search(titulo, fin)
-        return _recorta(f"{cuerpo}, {detalle.group(1)}" if detalle else cuerpo)
+        especialidad = detalle.group(1) if detalle else _especialidad_en_texto(cuerpo, texto)
+        return _recorta(f"{cuerpo}, {especialidad}" if especialidad else cuerpo)
     for patron in _PUESTOS:
         match = patron.search(titulo)
         if not match:
             continue
         puesto = re.sub(r"(, | y )de (?=[A-ZÁÉÍÓÚÑ])", r"\1", match.group(1))
         if puesto.lower().startswith("personal laboral"):
-            concreto = _PUESTO_EN_TEXTO.search(texto[:3000])
-            puesto = concreto.group(1) if concreto else puesto
+            puesto = _puesto_laboral(texto) or puesto
         return _recorta(puesto)
     resto = re.split(r"por la que se convoca\w*\s+", titulo, maxsplit=1, flags=re.IGNORECASE)
     return _recorta(resto[-1])
