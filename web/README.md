@@ -208,13 +208,14 @@ Configuración inicial (una vez):
 
 ### A qué hora se publica
 
-GitHub lanza sus horarios con horas de retraso, así que el flujo lo lanza Vercel ([Schedules](https://vercel.com/docs/schedules)) a las 08:30 y a
-las 09:15, hora española; en el plan gratuito, cada uno hasta 15 minutos después. Están en `vercel.json` y llaman a `/api/cron/publicar/primero` y
-`/api/cron/publicar/ultimo`, que solo pueden lanzar `web.yml` en `main`. Los horarios de GitHub quedan como reserva.
+GitHub lanza sus horarios con horas de retraso, así que el flujo lo lanza Vercel ([Schedules](https://vercel.com/docs/schedules)) a las 08:30,
+08:50 y 09:15, hora española; en el plan gratuito, cada uno hasta 15 minutos después. Están en `vercel.json` y llaman a `/api/cron/publicar/primero`,
+`intermedio` y `ultimo`, que solo pueden lanzar `web.yml` en `main`. Los horarios de GitHub quedan como reserva.
 
 - Una ejecución automática no hace nada si hoy ya se ha publicado con el BOE del día. Las que se lanzan a mano publican siempre.
 - Si aún no está el sumario del BOE, no se publica ni se envía nada hasta el siguiente intento. El último publica con lo que haya (domingos
   y días sin BOE); si el BOE sale después, lo recoge la reserva de GitHub.
+- Si el BOE no contesta (conexión, espera agotada o 5xx), se insiste unos dos minutos antes de darlo por perdido. Si contesta que no hay sumario, no.
 - Las ejecuciones van de una en una, así que dos casi a la vez no publican dos veces.
 
 Variables, en Vercel → Settings → Environment Variables, solo para Production y de tipo Secret:

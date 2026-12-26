@@ -8,6 +8,12 @@
       "path": "/api/cron/publicar/primero",
       "requestMethod": "GET"
     },
+    "publicar-intermedio": {
+      "schedule": "50 8 * * *",
+      "timezone": "Europe/Madrid",
+      "path": "/api/cron/publicar/intermedio",
+      "requestMethod": "GET"
+    },
     "publicar-ultimo": {
       "schedule": "15 9 * * *",
       "timezone": "Europe/Madrid",

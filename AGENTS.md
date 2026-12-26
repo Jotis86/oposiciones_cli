@@ -92,7 +92,7 @@ cambiar comportamiento.
   guarda en `web/data` ni en las páginas. Separa apartados y busca, pero no deduce requisitos (eso, en Python).
   Todo lo que lee, también lo abierto, pasa por `sinPersonas`, que quita nombres y DNI: no se debe saltar. Si la cambias, compárala con
   anuncios reales: «I+D. Fases» o «D. Las personas…» no son nombres. `limite.ts` frena las descargas a los diarios: no lo subas sin medir.
-- `web/src/lib/lanzador.ts` y `web/vercel.json` (`schedules`): Vercel lanza `web.yml` en main a las 08:30 y a las 09:15, hora española; los
+- `web/src/lib/lanzador.ts` y `web/vercel.json` (`schedules`): Vercel lanza `web.yml` en main a las 08:30, 08:50 y 09:15, hora española; los
   horarios de GitHub son la reserva. Es la única ruta con un secreto: exige `CRON_SECRET` y el token no puede salir en respuestas ni registros.
 - Direcciones que vienen de los datos: en las fichas, siempre con `enlaceWeb()` (`formato.ts`). Las acciones de GitHub van fijadas por commit, con la
   versión al lado, y los secretos se pasan por `env`, nunca dentro de `run` (`web/tests/seguridad.test.ts`).
