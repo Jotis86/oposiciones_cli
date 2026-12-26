@@ -449,6 +449,44 @@ def test_titulo_con_especialidad_o_con_comas(titulo, esperado):
     assert bc._titulo({"titulo": titulo}, []) == esperado
 
 
+LABORAL = "proceso selectivo para ingreso, por el sistema general de acceso libre, en plazas de personal laboral fijo."
+ESCALA = "ingreso, por el sistema general de acceso libre, en la Escala de Técnicos Especialistas de Laboratorio y Talleres."
+
+
+@pytest.mark.parametrize(
+    ("titulo", "texto", "esperado"),
+    [
+        # BOE-A-2026-27243: un anexo por plaza, con las siglas del organismo al final.
+        (LABORAL,
+         "Tres plazas.\n\nANEXO I\n\nRequisitos específicos de la plaza de Asesor/a Jurídico/a del CZFV\n\n"
+         "IV. Requisitos específicos\n\nANEXO II\n\n"
+         "Requisitos específicos de la plaza de Técnico/a de Gestión del CZFV\n\nPrograma",
+         "Asesor/a Jurídico/a; Técnico/a de Gestión"),
+        # BOE-A-2026-23650.
+        ("acceso libre, de plazas de personal laboral de la Escala A.",
+         "la provisión de dos plazas de Personal Técnico, de Gestión y de Administración y Servicios Laboral "
+         "de la Escala A, Grupo Profesional Titulado/a Universitario. Técnico/a de Proyecto EUNICE, en el "
+         "Vicerrectorado de Transformación Universitaria.", "Técnico/a de Proyecto EUNICE"),
+        # El anuncio no lo dice: se queda como estaba.
+        (LABORAL, "Tres plazas de personal laboral fijo, según las bases.", "Personal laboral fijo"),
+        # BOE-A-2026-27265 y 27264: solo se distinguían por la especialidad.
+        (ESCALA, "en la de Escala de Técnicos Especialistas de Laboratorio y Talleres, especialidad "
+         "Electricidad de la Universidad de Zaragoza, mediante el sistema de concurso-oposición.",
+         "Escala de Técnicos Especialistas de Laboratorio y Talleres, especialidad Electricidad"),
+        (ESCALA, "Escala de Técnicos Especialistas de Laboratorio y Talleres, Especialidad Resto de "
+         "especialidades (Servicio de Líquidos Criogénicos) de la Universidad de Zaragoza, mediante",
+         "Escala de Técnicos Especialistas de Laboratorio y Talleres, especialidad Resto de especialidades "
+         "(Servicio de Líquidos Criogénicos)"),
+        # Con varias especialidades no se elige una.
+        (ESCALA, "Escala de Técnicos Especialistas de Laboratorio y Talleres, especialidad Electricidad. "
+         "Escala de Técnicos Especialistas de Laboratorio y Talleres, especialidad Mecánica.",
+         "Escala de Técnicos Especialistas de Laboratorio y Talleres"),
+    ],
+)
+def test_puesto_que_solo_dice_el_texto(titulo, texto, esperado):
+    assert bc._titulo({"titulo": titulo}, [], texto) == esperado
+
+
 def test_plaza_solo_para_discapacidad_intelectual():
     titulo = "en la Escala Básica de Apoyo, para personas con discapacidad intelectual."
     assert bc.plazas_por_turno("", [], titulo, 1) == {"discapacidad_intelectual": 1}

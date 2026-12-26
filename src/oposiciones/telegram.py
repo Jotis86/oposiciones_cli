@@ -41,7 +41,8 @@ DATOS = Path("web/data/convocatorias.json")
 # Telegram cuenta el texto que se ve, en unidades UTF-16, y hace caso como mucho a 100 formatos.
 MAX_TEXTO = 4096
 MAX_FORMATOS = 100
-MAX_PUESTO = 110
+# Cabe una escala con su especialidad: «…, especialidad Resto de especialidades (Servicio de…)».
+MAX_PUESTO = 140
 ABIERTAS = ("abierto", "proximo")
 ESTATALES = "Estatales"
 MESES = ("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic")
@@ -52,6 +53,7 @@ MESES_LARGOS = (
 AVISO_ESTIMADA = "≈ cierre estimado: confírmalo en el boletín"
 # Quien no trabaja ya en la Administración no se puede presentar.
 SOLO_INTERNA = "solo promoción interna"
+SOLO_INTERNA_FRASE = "solo de promoción interna"
 DESPEDIDA = "¡Mucho ánimo con el estudio! 💪"
 
 # Los mismos nombres que enseña la web (``web/src/lib/formato.ts``).
@@ -203,11 +205,13 @@ def _linea(iguales: Sequence[Ficha], sitio: str, laboral: bool = False) -> str:
     """Una convocatoria, o varias distintas que se leerían igual, cada una con su enlace."""
     primera, *otras = iguales
     puesto = _enlace(primera, _puesto(primera), sitio)
+    cuantas = f"{len(iguales)} convocatorias"
     if len(otras) == 1:
-        puesto += f" y {_enlace(otras[0], 'otra con el mismo nombre', sitio)}"
+        # El nombre lleva a la primera y «2 convocatorias», a la segunda.
+        puesto += f" ({_enlace(otras[0], cuantas, sitio)})"
     elif otras:
         enlaces = ", ".join(_enlace(f, f"{n}.ª", sitio) for n, f in enumerate(otras, start=2))
-        puesto += f" y otras {len(otras)} con el mismo nombre ({enlaces})"
+        puesto += f" ({cuantas}: {enlaces})"
     return "• " + " · ".join([puesto, *_datos(primera, bool(otras), laboral)])
 
 
@@ -262,6 +266,23 @@ def _saludo(momento: datetime) -> str:
     return "¡Buenas tardes" if hora < 21 else "¡Buenas noches"
 
 
+def _de_interna(fichas: Sequence[Ficha], plazas: int) -> str:
+    """Cuántas de las plazas de hoy son solo para quien ya trabaja en la Administración."""
+    if all(f.get("via") == "Promoción interna" for f in fichas):
+        return f", {'todas ' if plazas > 1 or len(fichas) > 1 else ''}{SOLO_INTERNA_FRASE}"
+    con_interna = [f for f in fichas if "promoción interna" in str(f.get("via") or "").lower()]
+    # En las que son solo de promoción interna cuentan todas; en las mixtas, las de ese turno.
+    suyas = [
+        f.get("plazas" if f.get("via") == "Promoción interna" else "plazas_internas")
+        for f in con_interna
+    ]
+    internas = sum(n or 0 for n in suyas)
+    if not internas:
+        return ""
+    minimo = "al menos " if None in suyas else ""
+    return f", {minimo}{_numero(internas)} de ellas {SOLO_INTERNA_FRASE}"
+
+
 def _introduccion(fichas: Sequence[Ficha], dia: date) -> str:
     totales = f"<b>{_plural(len(fichas), 'convocatoria nueva', 'convocatorias nuevas')}</b>"
     plazas = sum(f.get("plazas") or 0 for f in fichas)
@@ -269,6 +290,7 @@ def _introduccion(fichas: Sequence[Ficha], dia: date) -> str:
         # Si alguna no dice cuántas plazas tiene, el total es un mínimo.
         minimo = "" if all(f.get("plazas") is not None for f in fichas) else "al menos "
         totales += f" con {minimo}<b>{_plural(plazas, 'plaza', 'plazas')}</b>"
+    totales += _de_interna(fichas, plazas)
     toca = "Tócala" if len(fichas) == 1 else "Toca la que te interese"
     return (
         f"👋 <b>{_saludo(_ahora())}, opositores!</b>\n"

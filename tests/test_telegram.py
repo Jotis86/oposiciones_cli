@@ -234,6 +234,33 @@ def test_introduccion(plazas, frase):
     assert frase in componer(*(ficha(f"R{n}", plazas=p) for n, p in enumerate(plazas)))
 
 
+INTERNA, MIXTA = "Promoción interna", "Acceso libre y promoción interna"
+
+
+@pytest.mark.parametrize(("fichas", "frase"), [
+    # Sin ninguna, como siempre.
+    ([{"plazas": 5, "via": "Acceso libre"}, {"plazas": 1}], "con <b>6 plazas</b>. Toca"),
+    ([{"plazas": 74, "via": INTERNA}, {"plazas": 77}],
+     "con <b>151 plazas</b>, 74 de ellas solo de promoción interna. Toca"),
+    # De las mixtas, solo las de ese turno.
+    ([{"plazas": 10, "plazas_internas": 4, "via": MIXTA}, {"plazas": 3, "via": INTERNA}],
+     "con <b>13 plazas</b>, 7 de ellas solo de promoción interna. Toca"),
+    # Si de alguna no se sabe cuántas son, el número es un mínimo o no se dice.
+    ([{"plazas": 10, "plazas_internas": None, "via": MIXTA}, {"plazas": 3, "via": INTERNA}],
+     "con <b>13 plazas</b>, al menos 3 de ellas solo de promoción interna. Toca"),
+    ([{"plazas": 10, "plazas_internas": None, "via": MIXTA}], "con <b>10 plazas</b>. Tócala"),
+    ([{"plazas": None, "via": INTERNA}, {"plazas": 3}], "con al menos <b>3 plazas</b>. Toca"),
+    # Todas.
+    ([{"plazas": 60, "via": INTERNA}, {"plazas": 14, "via": INTERNA}],
+     "con <b>74 plazas</b>, todas solo de promoción interna. Toca"),
+    ([{"plazas": 1, "via": INTERNA}], "con <b>1 plaza</b>, solo de promoción interna. Tócala"),
+    ([{"plazas": None, "via": INTERNA}],
+     "<b>1 convocatoria nueva</b>, solo de promoción interna. Tócala"),
+])
+def test_introduccion_con_promocion_interna(fichas, frase):
+    assert frase in componer(*(ficha(f"R{n}", **f) for n, f in enumerate(fichas)))
+
+
 DIAS, TARDES, NOCHES = "¡Buenos días", "¡Buenas tardes", "¡Buenas noches"
 
 
@@ -300,15 +327,15 @@ def test_las_que_se_leen_igual_van_juntas():
     """Dos plazas distintas de la Universidad de Oviedo parecían una línea repetida."""
     texto = componer(ficha("A"), ficha("B"), ficha("C", plazas=1))
     assert (
-        f'• <a href="{SITIO}/convocatoria/A/">Administrativo</a> y '
-        f'<a href="{SITIO}/convocatoria/B/">otra con el mismo nombre</a> · Ayto. de Lugo · C1 · '
+        f'• <a href="{SITIO}/convocatoria/A/">Administrativo</a> ('
+        f'<a href="{SITIO}/convocatoria/B/">2 convocatorias</a>) · Ayto. de Lugo · C1 · '
         "2 plazas cada una · cierra el 23 ene\n"
         f'• <a href="{SITIO}/convocatoria/C/">Administrativo</a> · Ayto. de Lugo · C1 · 1 plaza ·'
     ) in texto
     assert "<b>3 convocatorias nuevas</b> con <b>5 plazas</b>" in texto
 
     texto = componer(ficha("A"), ficha("B"), ficha("C"))
-    assert "</a> y otras 2 con el mismo nombre (<a " in texto
+    assert "Administrativo (3 convocatorias: 2.ª, 3.ª) · Ayto. de Lugo" in re.sub("<[^>]+>", "", texto)
     assert re.findall(r"convocatoria/(.)/", texto) == ["A", "B", "C"]
 
 
@@ -326,7 +353,8 @@ def test_personal_laboral_solo_si_hace_falta_para_distinguirlas():
     assert dos.count("personal laboral") == 1 and "Ayto. de Lugo · personal laboral · 2 plazas" in dos
     assert "personal laboral" not in componer(ficha("A", titulo="Peón"), ficha("B", laboral=True))
     # Mismos datos, una funcionaria y otra laboral: tampoco se juntan.
-    assert "otra con el mismo nombre" not in componer(ficha("A"), ficha("B", laboral=True))
+    assert "(2 convocatorias)" not in re.sub(
+        "<[^>]+>", "", componer(ficha("A"), ficha("B", laboral=True)))
 
 
 @pytest.mark.parametrize(("organismo", "sale"), [
