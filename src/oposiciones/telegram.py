@@ -154,9 +154,9 @@ def _recortar(texto: str, largo: int) -> str:
 
 
 def _grupo(ficha: Ficha) -> str:
-    """Bajo qué título va: estatales o el nombre de su comunidad."""
+    """Bajo qué título va: el nombre de su comunidad o, si es para toda España, estatales."""
     comunidad = ficha.get("comunidad")
-    if ficha.get("ambito") == "NACIONAL":
+    if ficha.get("ambito") == "NACIONAL" and not comunidad:
         return ESTATALES
     if not comunidad:
         return "Internacional" if ficha.get("ambito") == "INTERNACIONAL" else "Sin ubicación"

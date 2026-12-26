@@ -111,6 +111,17 @@ def comunidad_de_universidad(organismo: str | None) -> str | None:
     return next((c for nombre, c in _UNIVERSIDADES.items() if f" {nombre}" in clave), None)
 
 
+# Consorcios del Estado con sede en una ciudad que no da nombre a su provincia.
+_CONSORCIOS = {"zona franca de vigo": "PONTEVEDRA"}
+
+
+def provincia_de_consorcio(organismo: str | None) -> str | None:
+    clave = norm(organismo)
+    if not clave.startswith("consorcio"):
+        return None
+    return next((p for nombre, p in _CONSORCIOS.items() if clave.endswith(nombre)), None)
+
+
 # Otras formas de pedir una comunidad o una provincia. No están en ``_VARIANTES`` porque ahí se
 # reconoce la provincia de un anuncio, y estas no lo son ("Castellón de la Plana" sí es capital).
 _OTRAS_COMUNIDADES = {

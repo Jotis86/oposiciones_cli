@@ -310,6 +310,11 @@ def test_nombre_del_grupo(cambios, grupo):
     assert f"<b>{grupo}</b>" in componer(ficha(**cambios))
 
 
+def test_estatal_con_sitio_va_en_su_comunidad():
+    texto = componer(ficha("A", ambito="NACIONAL"), ficha("B", ambito="NACIONAL", comunidad=None))
+    assert _por_grupo(texto) == {"Estatales": ["B"], "Galicia": ["A"]}
+
+
 def test_titulo_largo_o_reabierto():
     texto = componer(ficha(titulo="Reapertura para algunas de estas plazas: " + "Conserje; " * 40))
     assert ">Conserje; Conserje" in texto
@@ -375,8 +380,8 @@ def test_las_juntas_cuentan_todas_si_no_caben():
 
 def test_corte_por_turnos():
     fichas = [
-        ficha(f"{c[:3]}-{n}", comunidad=c, ambito="NACIONAL" if c == "ESTADO" else "LOCAL", plazas=n,
-              titulo=f"Técnico & especialista número {n}")
+        ficha(f"{c[:3]}-{n}", comunidad=None if c == "ESTADO" else c, plazas=n,
+              ambito="NACIONAL" if c == "ESTADO" else "LOCAL", titulo=f"Técnico & especialista número {n}")
         for c, cuantas in (("ANDALUCÍA", 60), ("GALICIA", 40), ("ESTADO", 30), ("ARAGÓN", 2))
         for n in range(1, cuantas + 1)
     ]

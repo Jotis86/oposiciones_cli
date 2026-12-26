@@ -3181,10 +3181,10 @@
    "boe_id": "BOE-A-2026-26268",
    "muestra": "control",
    "verificado": {
-    "organismo": "Ministerio de Hacienda",
+    "organismo": "Consorcio Zona Franca de Cádiz",
     "ambito": "NACIONAL",
-    "provincia": null,
-    "comunidad": null,
+    "provincia": "CÁDIZ",
+    "comunidad": "ANDALUCÍA",
     "plazas": 1,
     "grupo": null,
     "grupos": [],
@@ -3195,7 +3195,7 @@
     },
     "plazo_desde": "BOE"
    },
-   "nota": "AGE (Ministerio de Hacienda según el BOE); «una (1) plaza»; el nivel D-2 es laboral, sin grupo"
+   "nota": "el BOE lo publica bajo el Ministerio de Hacienda, pero convoca y contrata el Consorcio; «una (1) plaza»; el nivel D-2 es laboral, sin grupo"
   },
   {
    "boe_id": "BOE-A-2026-26393",
@@ -4644,6 +4644,19 @@
     "plazo_desde": "fechas"
    },
    "nota": "igual que la 27092",
+   "parcial": true
+  },
+  {
+   "boe_id": "BOE-A-2026-27243",
+   "muestra": "ajuste",
+   "verificado": {
+    "organismo": "Consorcio de la Zona Franca de Vigo",
+    "ambito": "NACIONAL",
+    "provincia": "PONTEVEDRA",
+    "comunidad": "GALICIA",
+    "plazas": 3
+   },
+   "nota": "bajo el Ministerio de Hacienda en el BOE; el anuncio da la sede: Vigo, CP 36201",
    "parcial": true
   }
  ]
