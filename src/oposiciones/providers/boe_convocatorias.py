@@ -421,7 +421,22 @@ _DEPENDIENTE = re.compile(
 )
 
 
+# «de la Delegación Especial del Estado en el Consorcio de la Zona Franca de Vigo, por la que…»: el BOE
+# lo publica bajo el ministerio, pero convoca el consorcio y las plazas son suyas.
+_CONSORCIO_DEL_ESTADO = re.compile(
+    r",\s+de la Delegaci[oó]n Especial del Estado en el (Consorcio [^,;.()]+?)(?=,\s+por la que\b)",
+    re.IGNORECASE,
+)
+
+
+def _consorcio_del_estado(titulo: str) -> str | None:
+    match = _CONSORCIO_DEL_ESTADO.search(titulo)
+    return clean_text(match.group(1)) if match else None
+
+
 def _organismo(titulo: str, departamento: str) -> str:
+    if consorcio := _consorcio_del_estado(titulo):
+        return consorcio
     match = _ORGANISMO.search(titulo)
     if match:
         nombre = clean_text(re.sub(r"\s*\([^)]*\)\s*$", "", match.group(1)))
@@ -1211,6 +1226,11 @@ def registro(item: dict[str, Any], documento: dict[str, Any], publicado: date) -
         provincia = (
             _provincia(titulo_boe) or _provincia_de_organismo(organismo)
             or _provincia_del_boletin(texto)
+        )
+    elif _consorcio_del_estado(titulo_boe):
+        # Sigue siendo estatal, pero las plazas están en un sitio.
+        provincia = (
+            _provincia_de_organismo(organismo) or geografia.provincia_de_consorcio(organismo)
         )
     comunidad = (
         geografia.comunidad_de(provincia) if provincia

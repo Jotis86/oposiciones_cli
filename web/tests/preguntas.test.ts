@@ -98,6 +98,22 @@ describe("puestos", () => {
   });
 });
 
+describe("estatal con sitio", () => {
+  // Consorcio de la Zona Franca de Vigo: del Estado, pero las plazas están en Pontevedra.
+  const zona = en("zona", "Asesor/a Jurídico/a", "Consorcio de la Zona Franca de Vigo", "PONTEVEDRA", "GALICIA", { ambito: "NACIONAL" });
+  const con = { ...datos, convocatorias: [zona, en("abogacia", "Asesor/a Jurídico/a", "Ministerio de Justicia", null, null, { ambito: "NACIONAL" })] };
+  const total = (f: Parameters<typeof buscar>[1]) => buscar(con, { texto: "asesor juridico", ...f }, ctx);
+
+  it.each(["Vigo", "Pontevedra", "Galicia"])("sale al buscar en %s y no cuenta como «Toda España»", (lugar) => {
+    expect(total({ lugar })).toMatchObject({ total: 1, estatales: { total: 1 } });
+  });
+
+  it("no sale en otro sitio y sigue siendo del Estado", () => {
+    expect(total({ lugar: "Sevilla", incluir_estatales: true }).total).toBe(1);
+    expect(total({ administracion: "estatal" }).total).toBe(2);
+  });
+});
+
 describe("estatales", () => {
   it("al filtrar por lugar avisa de las que son para toda España", () => {
     const r = buscar(datos, { texto: "administrativo", lugar: "Vigo" }, ctx);

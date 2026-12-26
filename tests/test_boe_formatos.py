@@ -519,3 +519,28 @@ def test_comunidad_de_una_universidad_que_no_la_nombra():
     assert geografia.comunidad_de_universidad("Universidad de Castilla-La Mancha") == "CASTILLA-LA MANCHA"
     assert geografia.comunidad_de_universidad("Universidad Internacional Menéndez Pelayo") is None
     assert geografia.comunidad_de_universidad("Ayuntamiento de Vigo") is None
+
+
+# --- quién convoca ----------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(("firma", "organismo", "comunidad", "provincia"), [
+    # BOE-A-2026-27243 y 26268.
+    ("Delegación Especial del Estado en el Consorcio de la Zona Franca de Vigo",
+     "Consorcio de la Zona Franca de Vigo", "GALICIA", "PONTEVEDRA"),
+    ("Delegación Especial del Estado en el Consorcio Zona Franca de Cádiz",
+     "Consorcio Zona Franca de Cádiz", "ANDALUCÍA", "CÁDIZ"),
+    # Sin saber dónde está, no se inventa.
+    ("Delegación Especial del Estado en el Consorcio de la Zona Franca de Aguaclara",
+     "Consorcio de la Zona Franca de Aguaclara", "", ""),
+    # Son el propio ministerio.
+    ("Subsecretaría", "Ministerio de Hacienda", "", ""),
+    ("Secretaría de Estado de Función Pública", "Ministerio de Hacienda", "", ""),
+])
+def test_consorcio_que_el_boe_publica_bajo_un_ministerio(firma, organismo, comunidad, provincia):
+    titulo = (f"Resolución de 21 de diciembre de 2026, de la {firma}, por la que se convoca proceso "
+              "selectivo para ingreso, por el sistema general de acceso libre, en plazas de personal "
+              "laboral fijo.")
+    r = _registro("Tres plazas.", titulo=titulo, departamento="MINISTERIO DE HACIENDA")
+    assert (r["organismo"], r["comunidad"], r["provincia"]) == (organismo, comunidad, provincia)
+    assert r["ambito"] == "NACIONAL"
