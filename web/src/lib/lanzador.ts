@@ -5,7 +5,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 
 // Fijo: con esta dirección solo se puede lanzar web.yml en main.
 const DESTINO = "https://api.github.com/repos/Jotis86/oposiciones_cli/actions/workflows/web.yml/dispatches";
-export const INTENTOS = ["primero", "ultimo"] as const;
+export const INTENTOS = ["primero", "intermedio", "ultimo"] as const;
 const DIAS_DE_AVISO = 14;
 
 export interface Entorno {

@@ -5,6 +5,7 @@ reservas de GitHub, `schedule`):
 
 - no hacen nada si hoy ya se ha publicado con el BOE del día;
 - publican si ya está el sumario del BOE de hoy;
+- si el BOE no contesta, insisten un par de minutos; si contesta que no hay sumario, no;
 - sin sumario lo dejan para el siguiente intento, salvo el último, que publica con lo que haya
   (domingos y días sin BOE) si hoy no se ha publicado nada.
 
@@ -15,9 +16,11 @@ Telegram (``PASO_PRUEBA``) no cuentan: no mandan el mensaje del día y, si conta
 
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import sys
+import time as reloj
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -36,17 +39,22 @@ ULTIMA_RESERVA = "17 9 * * *"
 SUMARIO = "https://www.boe.es/datosabiertos/api/boe/sumario/{:%Y%m%d}"
 UA = "oposiciones-cli/0.1 (+https://github.com/Jotis86/oposiciones_cli)"
 
+# Pausas entre intentos si el BOE no contesta. Con ESPERA por intento, algo más de dos minutos como mucho:
+# el trabajo «comprobar» de web.yml tiene cinco.
+PAUSAS = (10, 20, 30)
+ESPERA = 20
+
 Leer = Callable[[str, dict[str, str]], Any]
 
 
 def leer_json(url: str, cabeceras: dict[str, str]) -> Any:
     peticion = urllib.request.Request(url, headers={"User-Agent": UA, **cabeceras})
-    with urllib.request.urlopen(peticion, timeout=30) as respuesta:
+    with urllib.request.urlopen(peticion, timeout=ESPERA) as respuesta:
         return json.load(respuesta)
 
 
 def decidir(
-    *, manual: bool, ultimo: bool, publicada: bool, con_boe: bool, hay_boe: bool
+    *, manual: bool, ultimo: bool, publicada: bool, con_boe: bool, hay_boe: bool | None
 ) -> tuple[bool, str]:
     if manual:
         return True, "lanzada a mano: se publica siempre"
@@ -54,25 +62,40 @@ def decidir(
         return False, "hoy ya se ha publicado con el BOE del día"
     if hay_boe:
         return True, "ya está el sumario del BOE de hoy"
+    falta = "el BOE no contesta" if hay_boe is None else "no está el sumario del BOE"
     if not ultimo:
-        return False, "aún no está el sumario del BOE: se deja para el siguiente intento"
+        return False, f"{falta}: se deja para el siguiente intento"
     if publicada:
-        return False, "no hay sumario del BOE y hoy ya se ha publicado sin él"
-    return True, "no hay sumario del BOE, pero es el último intento: se publica con lo que haya"
+        return False, f"{falta} y hoy ya se ha publicado sin él"
+    return True, f"{falta}, pero es el último intento: se publica con lo que haya"
 
 
-def hay_sumario(ahora: datetime, leer: Leer = leer_json) -> bool:
-    """El BOE contesta 404 si ese día no hay sumario o aún no está. Ante un fallo, no se da por
-    publicado: lo mirará el siguiente intento."""
-    try:
-        datos = leer(SUMARIO.format(ahora.astimezone(MADRID)), {"Accept": "application/json"})
-        return bool(datos["data"]["sumario"]["diario"])
-    except urllib.error.HTTPError as error:
-        if error.code != 404:
-            print(f"::warning::El BOE ha contestado HTTP {error.code} al pedir el sumario de hoy")
-    except (OSError, ValueError, KeyError, TypeError) as error:
-        print(f"::warning::No se ha podido mirar el sumario del BOE ({type(error).__name__})")
-    return False
+def hay_sumario(
+    ahora: datetime, leer: Leer = leer_json, esperar: Callable[[float], None] = reloj.sleep
+) -> bool | None:
+    """Si está el sumario de hoy; ``None`` si no se ha podido saber.
+
+    El BOE contesta 404 si ese día no hay sumario o aún no está: no se insiste. Si no contesta o
+    da un 5xx, sí."""
+    url = SUMARIO.format(ahora.astimezone(MADRID))
+    for pausa in (*PAUSAS, None):
+        try:
+            datos = leer(url, {"Accept": "application/json"})
+            return bool(datos["data"]["sumario"]["diario"])
+        except urllib.error.HTTPError as error:
+            if error.code == 404:
+                return False
+            fallo, insistir = f"HTTP {error.code}", error.code >= 500
+        except (OSError, http.client.HTTPException) as error:
+            fallo, insistir = type(error).__name__, True
+        except (ValueError, KeyError, TypeError) as error:
+            fallo, insistir = type(error).__name__, False
+        if not insistir or pausa is None:
+            break
+        print(f"El BOE no contesta ({fallo}): se vuelve a intentar en {pausa} s")
+        esperar(pausa)
+    print(f"::warning::No se ha podido mirar el sumario del BOE ({fallo})")
+    return None
 
 
 def publicaciones_de_hoy(
@@ -110,7 +133,11 @@ def publicaciones_de_hoy(
     return PASO_PUBLICAR in hechos, PASO_CON_BOE in hechos
 
 
-def main(ahora: datetime | None = None, leer: Leer = leer_json) -> int:
+def main(
+    ahora: datetime | None = None,
+    leer: Leer = leer_json,
+    esperar: Callable[[float], None] = reloj.sleep,
+) -> int:
     ahora = ahora or datetime.now(timezone.utc)
     entorno = os.environ
     programado = entorno.get("PROGRAMADO") or "no"
@@ -121,7 +148,8 @@ def main(ahora: datetime | None = None, leer: Leer = leer_json) -> int:
         publicada, con_boe = publicaciones_de_hoy(
             ahora, entorno["GITHUB_REPOSITORY"], entorno["GH_TOKEN"], entorno["GITHUB_RUN_ID"], leer
         )
-    hay_boe = hay_sumario(ahora, leer)
+    # A mano, o si ya se ha publicado con él, da igual: no se le pregunta.
+    hay_boe = None if manual or con_boe else hay_sumario(ahora, leer, esperar)
     publicar, motivo = decidir(
         manual=manual, ultimo=ultimo, publicada=publicada, con_boe=con_boe, hay_boe=hay_boe
     )
