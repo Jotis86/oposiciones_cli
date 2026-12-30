@@ -3,7 +3,7 @@
 import { enlace } from "../src/lib/mcp/presentacion";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { buscar, hoyEnEspana, proximosCierres, resumen, verConvocatoria, type Datos } from "../src/lib/mcp/consultas";
 import { MAXIMO_LOTE, manejar } from "../src/lib/mcp/servidor";
 import { HOY, conv, meta } from "./datos-prueba";
@@ -114,6 +114,13 @@ describe("consultas", () => {
 });
 
 describe("protocolo MCP", () => {
+  beforeAll(() => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(`${HOY}T10:00:00Z`) });
+  });
+  afterAll(() => {
+    vi.useRealTimers();
+  });
+
   const conectar = async () => {
     const fetchLocal = (input: string | URL | Request, init?: RequestInit) => manejar(new Request(input, init), datos, "/", async () => { throw new Error("sin red"); });
     const cliente = new Client({ name: "test", version: "1.0.0" });
